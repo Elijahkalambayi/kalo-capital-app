@@ -1,0 +1,27 @@
+import { describe, expect, it } from 'vitest'
+import { creditDrawBody, investBody, moneyMovementBody, signupBody } from '../src'
+
+describe('Request schemas', () => {
+  it('requires prototype acknowledgement and a decent password', () => {
+    expect(signupBody.safeParse({ email: 'A@Example.com ', password: 'correct horse', acceptPrototypeTerms: true })).toMatchObject({
+      success: true,
+      data: { email: 'a@example.com' },
+    })
+    expect(signupBody.safeParse({ email: 'a@example.com', password: 'short', acceptPrototypeTerms: true }).success).toBe(false)
+    expect(signupBody.safeParse({ email: 'a@example.com', password: 'aaaaaaaaaaaa', acceptPrototypeTerms: true }).success).toBe(false)
+    expect(signupBody.safeParse({ email: 'a@example.com', password: 'correct horse', acceptPrototypeTerms: false }).success).toBe(false)
+  })
+
+  it('accepts only positive integer minor units and defaults currency to GBP', () => {
+    expect(moneyMovementBody.parse({ amount: 100 })).toEqual({ amount: 100, currency: 'GBP' })
+    expect(moneyMovementBody.safeParse({ amount: 1.5 }).success).toBe(false)
+    expect(moneyMovementBody.safeParse({ amount: -1 }).success).toBe(false)
+    expect(moneyMovementBody.safeParse({ amount: 100, currency: 'EUR' }).success).toBe(false)
+    expect(investBody.safeParse({ opportunityId: 'x', amount: '100' }).success).toBe(false)
+  })
+
+  it('only allows 3 or 6 month terms', () => {
+    expect(creditDrawBody.safeParse({ amount: 500, term: 3 }).success).toBe(true)
+    expect(creditDrawBody.safeParse({ amount: 500, term: 4 }).success).toBe(false)
+  })
+})
