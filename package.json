@@ -11,7 +11,7 @@
     "node": ">=20.19"
   },
   "scripts": {
-    "dev": "node scripts/dev-setup.mjs && concurrently -k -n api,app -c green,cyan \"npm:dev:api\" \"npm:dev:mobile\"",
+    "dev": "concurrently -k -n api,cron,app -c green,gray,cyan \"npm:dev:api\" \"npm:dev:cron\" \"npm:dev:mobile\"",
     "dev:api": "npm run dev -w @kalo/api",
     "dev:mobile": "npm run start -w @kalo/mobile",
     "test": "npm run test -w @kalo/shared && npm run test -w @kalo/api",
@@ -20,7 +20,9 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "check": "npm run typecheck && npm run lint && npm run format:check && npm test",
-    "loadtest": "npm run loadtest -w @kalo/api"
+    "loadtest": "npm run loadtest -w @kalo/api",
+    "dev:cron": "npm run cron:tick -w @kalo/api",
+    "test:e2e": "npm run test:e2e -w @kalo/mobile"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.0",

@@ -8,6 +8,7 @@ export default tseslint.config(
     ignores: [
       '**/node_modules/**',
       '**/dist/**',
+      '**/dist-e2e/**',
       '**/.expo/**',
       '**/.wrangler/**',
       '**/web-build/**',
@@ -39,6 +40,9 @@ export default tseslint.config(
         console: 'readonly',
         fetch: 'readonly',
         setTimeout: 'readonly',
+        setInterval: 'readonly',
+        clearInterval: 'readonly',
+        clearTimeout: 'readonly',
         URL: 'readonly',
         Buffer: 'readonly',
         __dirname: 'readonly',

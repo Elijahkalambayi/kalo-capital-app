@@ -24,3 +24,5 @@ npm-debug.*
 coverage/
 *.log
 /kalo-app-source.zip
+dist-e2e/
+apps/mobile/screenshots/failure.png

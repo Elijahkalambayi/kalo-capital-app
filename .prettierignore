@@ -6,3 +6,4 @@ package-lock.json
 apps/mobile/screenshots
 *.png
 docs/loadtest-results.json
+dist-e2e
