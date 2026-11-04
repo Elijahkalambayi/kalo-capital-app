@@ -1,0 +1,92 @@
+import { signupBody } from '@kalo/shared'
+import { router } from 'expo-router'
+import { useRef, useState } from 'react'
+import { KeyboardAvoidingView, Platform, View } from 'react-native'
+import { Header } from '@/components/Header'
+import { T } from '@/components/Text'
+import { Button, Checkbox, Field, Notice, Screen, type InputRef } from '@/components/ui'
+import { serverErrors, validate } from '@/lib/forms'
+import { useSession } from '@/lib/session'
+import { S } from '@/theme/tokens'
+
+export default function Signup() {
+  const { signup } = useSession()
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [accept, setAccept] = useState(false)
+  const [fields, setFields] = useState<Record<string, string>>({})
+  const [form, setForm] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  const pw = useRef<InputRef>(null)
+
+  const submit = async () => {
+    setForm(null)
+    const v = validate(signupBody, { email, password, acceptPrototypeTerms: accept })
+    if (!v.ok) return setFields(v.fields)
+    setFields({})
+    setBusy(true)
+    try {
+      await signup(v.data)
+    } catch (e) {
+      const s = serverErrors(e)
+      setFields(s.fields)
+      setForm(s.form)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <Header title="Create account" />
+      <Screen testID="signup" padTop={false}>
+        <View style={{ gap: S.sm }}>
+          <T v="title">Start with £100 of test money</T>
+          <T v="muted">A demo account takes under a minute. Use any email — nothing is sent to it.</T>
+        </View>
+        <Field
+          testID="signup-email"
+          label="Email"
+          value={email}
+          onChangeText={(t) => (setEmail(t), fields.email && setFields({ ...fields, email: '' }))}
+          error={fields.email}
+          autoCapitalize="none"
+          autoComplete="email"
+          keyboardType="email-address"
+          textContentType="emailAddress"
+          returnKeyType="next"
+          onSubmitEditing={() => pw.current?.focus()}
+          placeholder="you@example.com"
+        />
+        <Field
+          ref={pw}
+          testID="signup-password"
+          label="Password"
+          value={password}
+          onChangeText={(t) => (setPassword(t), fields.password && setFields({ ...fields, password: '' }))}
+          error={fields.password}
+          hint="At least 10 characters. A short phrase works well."
+          secureTextEntry
+          autoComplete="new-password"
+          textContentType="newPassword"
+          returnKeyType="go"
+          onSubmitEditing={submit}
+        />
+        <Checkbox
+          testID="signup-accept"
+          label="I understand this is a prototype using test money only. Kalo Capital is not authorised by the FCA and no real money or credit is offered."
+          value={accept}
+          onChange={(v) => (setAccept(v), setFields({ ...fields, acceptPrototypeTerms: '' }))}
+          error={fields.acceptPrototypeTerms}
+        />
+        {form ? (
+          <Notice testID="signup-error" tone="bad">
+            {form}
+          </Notice>
+        ) : null}
+        <Button testID="signup-submit" label="Create account" icon="arrowRight" loading={busy} onPress={submit} />
+        <Button label="I already have an account" variant="ghost" onPress={() => router.replace('/login')} />
+      </Screen>
+    </KeyboardAvoidingView>
+  )
+}

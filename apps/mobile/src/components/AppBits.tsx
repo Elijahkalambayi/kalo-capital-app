@@ -1,0 +1,116 @@
+import type { ActivityDTO, ActivityKind, StateDTO } from '@kalo/shared'
+import { formatSignedMoney } from '@kalo/shared'
+import type { ReactNode } from 'react'
+import { View } from 'react-native'
+import { useToast } from '@/components/chrome'
+import { errorMessage } from '@/lib/api'
+import { gbp } from '@/lib/format'
+import { useAppState, useKaloMutation } from '@/lib/queries'
+import { C, S } from '@/theme/tokens'
+import { Icon, type IconName } from './Icon'
+import { T } from './Text'
+import { Button, ErrorState, Glass, LoadingScreen, Row } from './ui'
+
+/** Renders loading / error / data for the account state, with cached data shown while refetching. */
+export function WithState({ children }: { children: (s: StateDTO, refetch: () => void, refreshing: boolean) => ReactNode }) {
+  const q = useAppState()
+  if (q.data) return <>{children(q.data, () => void q.refetch(), q.isRefetching)}</>
+  if (q.isError) return <ErrorState error={q.error} onRetry={() => void q.refetch()} />
+  return <LoadingScreen />
+}
+
+const ICON: Record<ActivityKind, IconName> = {
+  welcome: 'sparkle',
+  deposit: 'arrowDown',
+  withdraw: 'arrowUpRight',
+  withdraw_returned: 'repeat',
+  invest: 'seed',
+  return: 'chart',
+  late: 'clock',
+  credit_approved: 'check',
+  credit_declined: 'info',
+  credit_draw: 'credit',
+  credit_repay: 'check',
+  credit_missed: 'alert',
+  month: 'calendar',
+  identity: 'passport',
+  reset: 'repeat',
+}
+
+export function ActivityRow({ a, hide }: { a: ActivityDTO; hide?: boolean }) {
+  const tone = a.kind === 'late' || a.kind === 'credit_missed' ? C.warn : a.amount && a.amount > 0 ? C.accentHi : C.onDark
+  return (
+    <Row style={{ minHeight: 52, alignItems: 'center' }} gap={S.md}>
+      <View
+        style={{
+          width: 38,
+          height: 38,
+          borderRadius: 19,
+          alignItems: 'center',
+          justifyContent: 'center',
+          backgroundColor: 'rgba(245,245,242,0.05)',
+          borderWidth: 1,
+          borderColor: C.line,
+        }}
+      >
+        <Icon name={ICON[a.kind] ?? 'info'} size={17} color={C.onDark2} />
+      </View>
+      <View style={{ flex: 1, gap: 1 }}>
+        <T v="body" style={{ fontSize: 15 }} numberOfLines={1}>
+          {a.title}
+        </T>
+        <T v="small" numberOfLines={2}>
+          {[a.detail, a.monthLabel].filter(Boolean).join(' · ')}
+        </T>
+      </View>
+      {a.amount !== null && a.amount !== 0 ? (
+        <T v="num" style={{ fontSize: 15, color: tone }}>
+          {hide ? '•••' : formatSignedMoney(a.amount, a.currency)}
+        </T>
+      ) : null}
+    </Row>
+  )
+}
+
+/**
+ * Time travel for the demo: the server closes out the month (repayments in,
+ * instalments due, score recalculated) and returns the new state.
+ */
+export function AdvanceMonth({ s, compact }: { s: StateDTO; compact?: boolean }) {
+  const toast = useToast()
+  const m = useKaloMutation<
+    Record<string, never>,
+    { label: string; repaymentsReceived: number; instalmentsMissed: number; instalmentsAutopaid: number; score: number; scoreChange: number }
+  >('POST', '/v1/me/simulation/advance-month')
+  const go = () =>
+    m.run(
+      {},
+      {
+        onSuccess: (r) => {
+          const x = r.result
+          const parts = [`Now ${x.label}.`]
+          if (x.repaymentsReceived > 0) parts.push(`${gbp(x.repaymentsReceived)} repaid to you.`)
+          if (x.instalmentsAutopaid > 0) parts.push('Instalment paid by autopay.')
+          if (x.instalmentsMissed > 0) parts.push('An instalment was missed.')
+          if (x.scoreChange) parts.push(`Score ${x.scoreChange > 0 ? '+' : ''}${x.scoreChange}.`)
+          toast(parts.join(' '), x.instalmentsMissed > 0 ? 'bad' : 'good')
+        },
+        onError: (e) => toast(errorMessage(e), 'bad'),
+      },
+    )
+  if (compact) return <Button testID="advance-month" small variant="ghost" icon="forward" label="Advance a month" loading={m.isPending} onPress={go} />
+  return (
+    <Glass testID="sim-card">
+      <Row style={{ justifyContent: 'space-between' }}>
+        <View style={{ gap: 2, flex: 1 }}>
+          <T v="eyebrow">Simulated time</T>
+          <T v="h3" testID="sim-month">
+            {s.sim.label}
+          </T>
+          <T v="small">Skip ahead to see repayments arrive, instalments fall due and your score change.</T>
+        </View>
+      </Row>
+      <Button testID="advance-month" variant="ghost" icon="forward" label="Advance a month" loading={m.isPending} onPress={go} />
+    </Glass>
+  )
+}

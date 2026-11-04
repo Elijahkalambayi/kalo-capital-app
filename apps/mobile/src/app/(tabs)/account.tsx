@@ -1,0 +1,269 @@
+import { deleteAccountBody, profilePatchBody, resetBody, type StateDTO } from '@kalo/shared'
+import { useState } from 'react'
+import { Platform, Share, View } from 'react-native'
+import { WithState } from '@/components/AppBits'
+import { useToast } from '@/components/chrome'
+import { Icon } from '@/components/Icon'
+import { T } from '@/components/Text'
+import { Button, Chip, Divider, Field, Glass, KV, Notice, Row, Screen, SectionTitle, Tag, Toggle } from '@/components/ui'
+import { api, errorMessage, session } from '@/lib/api'
+import { API_URL, APP_VERSION } from '@/lib/config'
+import { serverErrors, validate } from '@/lib/forms'
+import { useHealth, useKaloMutation } from '@/lib/queries'
+import { useSession } from '@/lib/session'
+import { C, S } from '@/theme/tokens'
+
+const GOALS = [
+  ['invest', 'Grow money'],
+  ['credit', 'Fair credit'],
+  ['save', 'Saving habit'],
+  ['learn', 'Learning'],
+] as const
+const RISKS = [
+  ['cautious', 'Cautious'],
+  ['balanced', 'Balanced'],
+  ['adventurous', 'Adventurous'],
+] as const
+
+export default function Account() {
+  return (
+    <WithState>
+      {(s, refetch, refreshing) => (
+        <Screen testID="account" onRefresh={refetch} refreshing={refreshing}>
+          <View style={{ gap: 4 }}>
+            <T v="eyebrow">Account</T>
+            <T v="title">{s.user.name}</T>
+            <T v="small">{s.user.email}</T>
+          </View>
+          <Profile s={s} />
+          <Settings s={s} />
+          <Data />
+          <Status s={s} />
+          <Danger />
+        </Screen>
+      )}
+    </WithState>
+  )
+}
+
+function Profile({ s }: { s: StateDTO }) {
+  const toast = useToast()
+  const [name, setName] = useState(s.user.name)
+  const [goal, setGoal] = useState(s.user.goal ?? 'invest')
+  const [risk, setRisk] = useState(s.user.risk ?? 'balanced')
+  const [err, setErr] = useState<Record<string, string>>({})
+  const m = useKaloMutation<{ name?: string; goal?: string; risk?: string }>('PATCH', '/v1/me/profile')
+  const dirty = name.trim() !== s.user.name || goal !== s.user.goal || risk !== s.user.risk
+  const save = () => {
+    const v = validate(profilePatchBody, { name, goal, risk })
+    if (!v.ok) return setErr(v.fields)
+    setErr({})
+    m.run(v.data, { onSuccess: () => toast('Profile saved.'), onError: (e) => setErr(serverErrors(e).fields) })
+  }
+  return (
+    <Glass testID="profile">
+      <SectionTitle title="Profile" />
+      <Field testID="profile-name" label="First name" value={name} onChangeText={setName} error={err.name} />
+      <T v="label">Goal</T>
+      <Row gap={S.sm} style={{ flexWrap: 'wrap' }}>
+        {GOALS.map(([k, l]) => (
+          <Chip key={k} testID={`profile-goal-${k}`} label={l} selected={goal === k} onPress={() => setGoal(k)} />
+        ))}
+      </Row>
+      <T v="label">Risk comfort</T>
+      <Row gap={S.sm} style={{ flexWrap: 'wrap' }}>
+        {RISKS.map(([k, l]) => (
+          <Chip key={k} testID={`profile-risk-${k}`} label={l} selected={risk === k} onPress={() => setRisk(k)} />
+        ))}
+      </Row>
+      <Button testID="profile-save" label="Save profile" small disabled={!dirty} loading={m.isPending} onPress={save} />
+    </Glass>
+  )
+}
+
+function Settings({ s }: { s: StateDTO }) {
+  const toast = useToast()
+  const m = useKaloMutation<{ autopay?: boolean; hideBalances?: boolean }>('PATCH', '/v1/me/settings')
+  const set = (body: { autopay?: boolean; hideBalances?: boolean }) => m.run(body, { onError: (e) => toast(errorMessage(e), 'bad') })
+  const pending = m.isPending ? m.variables?.body : undefined
+  return (
+    <Glass testID="settings">
+      <SectionTitle title="Settings" />
+      <Toggle
+        testID="toggle-autopay"
+        label="Autopay instalments"
+        detail="Pay credit instalments from your wallet automatically at month end."
+        value={pending?.autopay ?? s.settings.autopay}
+        onChange={(v) => set({ autopay: v })}
+      />
+      <Divider />
+      <Toggle
+        testID="toggle-hide"
+        label="Hide balances"
+        detail="Mask amounts on the home screen — handy in public."
+        value={pending?.hideBalances ?? s.settings.hideBalances}
+        onChange={(v) => set({ hideBalances: v })}
+      />
+    </Glass>
+  )
+}
+
+function Data() {
+  const toast = useToast()
+  const [busy, setBusy] = useState<'export' | 'ledger' | null>(null)
+  const [ledger, setLedger] = useState<{ ok: boolean; accounts?: number } | null>(null)
+  const doExport = async () => {
+    setBusy('export')
+    try {
+      const data = await api<unknown>('GET', '/v1/me/account/export')
+      const json = JSON.stringify(data, null, 2)
+      if (Platform.OS === 'web') {
+        const url = URL.createObjectURL(new Blob([json], { type: 'application/json' }))
+        const a = document.createElement('a')
+        a.href = url
+        a.download = 'kalo-demo-export.json'
+        a.click()
+        setTimeout(() => URL.revokeObjectURL(url), 1000)
+      } else await Share.share({ title: 'Kalo demo export', message: json })
+      toast('Export ready.')
+    } catch (e) {
+      toast(errorMessage(e), 'bad')
+    } finally {
+      setBusy(null)
+    }
+  }
+  const check = async () => {
+    setBusy('ledger')
+    try {
+      setLedger(await api<{ ok: boolean; accounts?: number }>('GET', '/v1/me/ledger/check'))
+    } catch (e) {
+      toast(errorMessage(e), 'bad')
+    } finally {
+      setBusy(null)
+    }
+  }
+  return (
+    <Glass>
+      <SectionTitle title="Your data" />
+      <T v="small">Download everything Kalo holds about this demo account, or verify your balances against the double-entry ledger.</T>
+      <Button testID="export" small variant="ghost" icon="download" label="Export my data (JSON)" loading={busy === 'export'} onPress={() => void doExport()} />
+      <Button testID="ledger-check" small variant="ghost" icon="shield" label="Verify my ledger" loading={busy === 'ledger'} onPress={() => void check()} />
+      {ledger ? (
+        <Notice testID="ledger-result" tone={ledger.ok ? 'good' : 'bad'} title={ledger.ok ? 'Ledger balanced' : 'Ledger mismatch'}>
+          {ledger.ok ? 'Every entry balances and your cached balances match the sum of postings.' : 'Something doesn’t add up. This has been logged.'}
+        </Notice>
+      ) : null}
+    </Glass>
+  )
+}
+
+function Status({ s }: { s: StateDTO }) {
+  const h = useHealth()
+  return (
+    <Glass testID="status">
+      <SectionTitle title="Prototype status" />
+      <Row style={{ justifyContent: 'space-between' }}>
+        <T v="muted">Money provider</T>
+        <Tag tone="neutral">{s.provider.label}</Tag>
+      </Row>
+      <Row style={{ justifyContent: 'space-between' }}>
+        <T v="muted">API</T>
+        <Tag tone={h.isSuccess ? 'good' : h.isError ? 'bad' : 'neutral'}>{h.isSuccess ? 'Online' : h.isError ? 'Unreachable' : 'Checking…'}</Tag>
+      </Row>
+      <KV k="Endpoint" v={API_URL.replace(/^https?:\/\//, '')} />
+      <KV k="App version" v={APP_VERSION} />
+      <Divider />
+      <Row style={{ alignItems: 'flex-start' }}>
+        <Icon name="info" size={16} color={C.onDark2} />
+        <T v="small" style={{ flex: 1 }}>
+          Sandbox tips: £13.13 deposits are declined; £66.66 hits a one-off provider outage: the payment shows as processing and the outbox retries it
+          automatically within about a minute. A legal name containing “reject” fails the ID check and “sanction test” sends it to review.
+        </T>
+      </Row>
+    </Glass>
+  )
+}
+
+function Danger() {
+  const toast = useToast()
+  const { logout } = useSession()
+  const [mode, setMode] = useState<'reset' | 'delete' | null>(null)
+  const [confirm, setConfirm] = useState('')
+  const [password, setPassword] = useState('')
+  const [err, setErr] = useState<Record<string, string>>({})
+  const [busy, setBusy] = useState(false)
+  const reset = useKaloMutation<{ confirm: 'RESET' }>('POST', '/v1/me/account/reset')
+  const close = () => (setMode(null), setConfirm(''), setPassword(''), setErr({}))
+
+  const doReset = () => {
+    const v = validate(resetBody, { confirm })
+    if (!v.ok) return setErr(v.fields)
+    reset.run(v.data, {
+      onSuccess: () => (toast('Demo reset. You have a fresh £100.'), close()),
+      onError: (e) => setErr({ confirm: errorMessage(e) }),
+    })
+  }
+  const doDelete = async () => {
+    const v = validate(deleteAccountBody, { password, confirm })
+    if (!v.ok) return setErr(v.fields)
+    setBusy(true)
+    try {
+      await api('POST', '/v1/me/account/delete', { body: v.data })
+      await session.clear()
+    } catch (e) {
+      const s = serverErrors(e)
+      setErr(Object.keys(s.fields).length ? s.fields : { password: s.form ?? 'Couldn’t delete the account.' })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <Glass testID="danger">
+      <SectionTitle title="Account actions" />
+      <Button testID="logout" variant="ghost" icon="logout" label="Log out" onPress={() => void logout()} />
+      {mode === null ? (
+        <>
+          <Button testID="reset-open" variant="ghost" icon="repeat" label="Reset demo" onPress={() => setMode('reset')} />
+          <Button testID="delete-open" variant="danger" icon="trash" label="Delete account" onPress={() => setMode('delete')} />
+        </>
+      ) : (
+        <View style={{ gap: S.md }}>
+          <Notice tone={mode === 'reset' ? 'warn' : 'bad'} title={mode === 'reset' ? 'Reset your demo?' : 'Delete your account?'}>
+            {mode === 'reset'
+              ? 'Your wallet goes back to £100 and all investments, credit and history are cleared. Your login stays the same.'
+              : 'This permanently removes your demo account and signs you out on every device. It can’t be undone.'}
+          </Notice>
+          {mode === 'delete' ? (
+            <Field
+              testID="delete-password"
+              label="Password"
+              secureTextEntry
+              value={password}
+              onChangeText={setPassword}
+              error={err.password}
+              autoComplete="current-password"
+            />
+          ) : null}
+          <Field
+            testID="confirm-word"
+            label={`Type ${mode === 'reset' ? 'RESET' : 'DELETE'} to confirm`}
+            value={confirm}
+            onChangeText={setConfirm}
+            autoCapitalize="characters"
+            autoCorrect={false}
+            error={err.confirm}
+          />
+          <Button
+            testID={mode === 'reset' ? 'reset-confirm' : 'delete-confirm'}
+            variant="danger"
+            label={mode === 'reset' ? 'Reset demo' : 'Delete permanently'}
+            loading={reset.isPending || busy}
+            onPress={() => (mode === 'reset' ? doReset() : void doDelete())}
+          />
+          <Button variant="ghost" label="Cancel" onPress={close} />
+        </View>
+      )}
+    </Glass>
+  )
+}

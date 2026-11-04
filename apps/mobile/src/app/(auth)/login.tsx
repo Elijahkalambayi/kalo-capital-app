@@ -1,0 +1,82 @@
+import { loginBody } from '@kalo/shared'
+import { router } from 'expo-router'
+import { useRef, useState } from 'react'
+import { KeyboardAvoidingView, Platform, View } from 'react-native'
+import { Header } from '@/components/Header'
+import { T } from '@/components/Text'
+import { Button, Field, Notice, Screen, type InputRef } from '@/components/ui'
+import { serverErrors, validate } from '@/lib/forms'
+import { useSession } from '@/lib/session'
+import { S } from '@/theme/tokens'
+
+export default function Login() {
+  const { login } = useSession()
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [fields, setFields] = useState<Record<string, string>>({})
+  const [form, setForm] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  const pw = useRef<InputRef>(null)
+
+  const submit = async () => {
+    setForm(null)
+    const v = validate(loginBody, { email, password })
+    if (!v.ok) return setFields(v.fields)
+    setFields({})
+    setBusy(true)
+    try {
+      await login(v.data)
+    } catch (e) {
+      const s = serverErrors(e)
+      setFields(s.fields)
+      setForm(s.form)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <Header title="Log in" />
+      <Screen testID="login" padTop={false}>
+        <View style={{ gap: S.sm }}>
+          <T v="title">Welcome back</T>
+          <T v="muted">Log in to your Kalo demo account.</T>
+        </View>
+        <Field
+          testID="login-email"
+          label="Email"
+          value={email}
+          onChangeText={setEmail}
+          error={fields.email}
+          autoCapitalize="none"
+          autoComplete="email"
+          keyboardType="email-address"
+          textContentType="emailAddress"
+          returnKeyType="next"
+          onSubmitEditing={() => pw.current?.focus()}
+        />
+        <Field
+          ref={pw}
+          testID="login-password"
+          label="Password"
+          value={password}
+          onChangeText={setPassword}
+          error={fields.password}
+          secureTextEntry
+          autoComplete="current-password"
+          textContentType="password"
+          returnKeyType="go"
+          onSubmitEditing={submit}
+        />
+        {form ? (
+          <Notice testID="login-error" tone="bad">
+            {form}
+          </Notice>
+        ) : null}
+        <Button testID="login-submit" label="Log in" icon="arrowRight" loading={busy} onPress={submit} />
+        <Button label="Create a demo account" variant="ghost" onPress={() => router.replace('/signup')} />
+      </Screen>
+    </KeyboardAvoidingView>
+  )
+}
