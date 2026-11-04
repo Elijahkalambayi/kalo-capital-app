@@ -1,0 +1,67 @@
+{
+  "when": "2026-11-04T18:41:59.150Z",
+  "machine": {
+    "cpus": 8,
+    "cpuModel": "Intel(R) Xeon(R) Processor",
+    "memoryGb": 16
+  },
+  "config": {
+    "duration_s": 15,
+    "connections": 50,
+    "users": 120,
+    "target": "http://127.0.0.1:8788"
+  },
+  "results": [
+    {
+      "scenario": "GET /health (no DB)",
+      "requests": 10673,
+      "rps_avg": 712,
+      "latency_ms_p50": 64,
+      "latency_ms_p97_5": 132,
+      "latency_ms_p99": 175,
+      "latency_ms_max": 227,
+      "non2xx": 0,
+      "errors": 0,
+      "timeouts": 0,
+      "statusCodes": {
+        "200": 10673
+      }
+    },
+    {
+      "scenario": "GET /v1/me/state (authenticated read: ~12 queries)",
+      "requests": 4831,
+      "rps_avg": 322,
+      "latency_ms_p50": 146,
+      "latency_ms_p97_5": 246,
+      "latency_ms_p99": 280,
+      "latency_ms_max": 290,
+      "non2xx": 0,
+      "errors": 0,
+      "timeouts": 0,
+      "statusCodes": {
+        "200": 4831
+      }
+    },
+    {
+      "scenario": "POST deposit/withdraw £1 (ledger write: idempotency + balanced batch)",
+      "requests": 589,
+      "rps_avg": 39,
+      "latency_ms_p50": 1240,
+      "latency_ms_p97_5": 1446,
+      "latency_ms_p99": 1531,
+      "latency_ms_max": 1531,
+      "non2xx": 0,
+      "errors": 0,
+      "timeouts": 0,
+      "statusCodes": {
+        "200": 589
+      }
+    }
+  ],
+  "ledgerCheckAfterRun": {
+    "ok": true,
+    "unbalancedEntries": 0,
+    "accountsChecked": 374
+  },
+  "caveat": "Local wrangler dev (workerd + SQLite file) on one machine. Production D1 has network latency per query and a single-writer primary per database; numbers here are for regressions, not capacity planning."
+}
