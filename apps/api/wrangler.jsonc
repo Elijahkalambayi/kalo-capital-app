@@ -10,8 +10,8 @@
     {
       "binding": "DB",
       "database_name": "kalo-capital-db",
-      // Replace with the id printed by `wrangler d1 create kalo-capital-db` before the first remote deploy.
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      // Remote D1 database (created 4 Nov 2026).
+      "database_id": "7d3fdc61-93b7-4a46-af30-9fb68c3fe4f3",
       "migrations_dir": "migrations",
     },
   ],

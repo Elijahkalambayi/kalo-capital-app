@@ -45,6 +45,7 @@
     "typecheck": "tsc --noEmit",
     "export:web": "expo export -p web && node scripts/postexport.mjs",
     "test:e2e": "node scripts/e2e.mjs",
+    "test:e2e:live": "node scripts/e2e-live.mjs",
     "doctor": "npx expo-doctor"
   },
   "private": true

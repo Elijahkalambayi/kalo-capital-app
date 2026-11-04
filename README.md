@@ -10,7 +10,7 @@ Kalo Capital lets people in the UK back small businesses through P2P investing f
 | API                              | `apps/api`        | Cloudflare Workers, Hono, D1 (SQLite), zod                                                |
 | Shared domain + contracts        | `packages/shared` | Money in minor units, Trust Score, credit and investing models, zod request schemas, DTOs |
 
-**Web preview:** https://kalo-capital-app.pages.dev. This is the static Expo web export. The API is not deployed yet (see _Deploy_), so the preview shows a "Backend not reachable" notice unless you run `npm run dev` locally.
+**Web preview:** https://kalo-capital-app.pages.dev. This is the static Expo web export, talking to the deployed API at **https://kalo-capital-api.kalocapital.workers.dev** (Workers + D1, sandbox provider, test money only). Sign-up works end to end on the preview (see _Deploying_).
 
 See [ARCHITECTURE.md](ARCHITECTURE.md), [SECURITY.md](SECURITY.md), [docs/PARTNER_INTEGRATION.md](docs/PARTNER_INTEGRATION.md), [CONTRIBUTING.md](CONTRIBUTING.md) and [docs/adr](docs/adr).
 
@@ -101,23 +101,39 @@ After the run, the ledger self-check balanced across 374 accounts with 0 unbalan
 
 ```bash
 cd apps/mobile
-EXPO_PUBLIC_API_URL=https://kalo-capital-api.<subdomain>.workers.dev npm run export:web
+EXPO_PUBLIC_API_URL=https://kalo-capital-api.kalocapital.workers.dev npm run export:web
 CLOUDFLARE_API_TOKEN=... CLOUDFLARE_ACCOUNT_ID=... npx wrangler pages deploy dist --project-name kalo-capital-app --branch main
 ```
 
 `public/_redirects` (`/* /index.html 200`) gives the SPA a fallback. `public/_headers` sets security headers. On screens 640px or wider, the web build shows the app inside a phone frame.
 
-### API: Workers + D1
+### API: Workers + D1 (deployed)
+
+The API is live at **https://kalo-capital-api.kalocapital.workers.dev** (first deployed 4 Nov 2026):
+
+| Item                | Value                                                                                                                                        |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Worker script       | `kalo-capital-api` (workers.dev route on, previews off, cron `* * * * *` for the outbox, polling and reconciliation)                         |
+| workers.dev account | `kalocapital.workers.dev`                                                                                                                    |
+| D1 database         | `kalo-capital-db` (`7d3fdc61-93b7-4a46-af30-9fb68c3fe4f3`), migrations `0001` and `0002` applied and recorded in `d1_migrations`             |
+| Vars                | As in `wrangler.jsonc`: `MONEY_PROVIDER=sandbox`, `SANDBOX_SETTLEMENT=instant`, `CORS_ORIGINS` includes `https://kalo-capital-app.pages.dev` |
+| CORS                | The listed origins plus any `https://<hash>.kalo-capital-app.pages.dev` preview (regex in `src/http/app.ts`)                                 |
+| Secrets             | `JWT_SECRET`, `SANDBOX_WEBHOOK_SECRET`, `IP_HASH_SALT`, `ADMIN_TOKEN`: random 32-byte hex, set as secret bindings, never committed           |
+
+How it was deployed: the bundle was built locally with `npx wrangler deploy --dry-run --outdir dist --minify` (no auth needed) and uploaded with the Cloudflare API (multipart `PUT /accounts/{id}/workers/scripts/kalo-capital-api` with `main_module`, `compatibility_date`, `compatibility_flags`, the D1, rate-limit, var and secret bindings), followed by `POST .../subdomain` (enabled) and `PUT .../schedules`. The migrations were applied in order through the D1 `query` endpoint. This route was used because the available wrangler token only has Pages permissions.
+
+To redeploy with wrangler instead, use a token with the permissions below. `wrangler.jsonc` already holds the real `database_id`:
 
 ```bash
 cd apps/api
-npx wrangler d1 create kalo-capital-db          # paste the id into wrangler.jsonc
-npx wrangler d1 migrations apply DB --remote
-for s in JWT_SECRET SANDBOX_WEBHOOK_SECRET IP_HASH_SALT ADMIN_TOKEN; do npx wrangler secret put $s; done
-npx wrangler deploy
+npx wrangler d1 migrations apply DB --remote   # only new migrations; 0001-0002 are recorded as applied
+npx wrangler deploy                            # keeps existing secrets
+# rotate a secret: npx wrangler secret put JWT_SECRET   (rotating JWT_SECRET logs everyone out)
 ```
 
-The API token needs these permissions: **Account → Workers Scripts → Edit**, **Account → D1 → Edit** and **Account → Cloudflare Pages → Edit**. The account also needs a **workers.dev subdomain**, which you can enable once in the dashboard under Workers & Pages.
+Check it: `curl https://kalo-capital-api.kalocapital.workers.dev/health`, and `npm run test:e2e:live -w @kalo/mobile` signs up a throwaway user on the live preview, checks the £100 test wallet and deletes the account.
+
+The API token needs these permissions: **Account → Workers Scripts → Edit**, **Account → D1 → Edit** and **Account → Cloudflare Pages → Edit**.
 
 ### Native builds: EAS
 

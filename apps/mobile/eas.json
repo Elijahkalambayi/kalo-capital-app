@@ -10,11 +10,11 @@
       "distribution": "internal",
       "android": { "buildType": "apk" },
       "ios": { "simulator": false },
-      "env": { "EXPO_PUBLIC_API_URL": "https://kalo-api.YOUR-SUBDOMAIN.workers.dev" }
+      "env": { "EXPO_PUBLIC_API_URL": "https://kalo-capital-api.kalocapital.workers.dev" }
     },
     "production": {
       "autoIncrement": true,
-      "env": { "EXPO_PUBLIC_API_URL": "https://kalo-api.YOUR-SUBDOMAIN.workers.dev" }
+      "env": { "EXPO_PUBLIC_API_URL": "https://kalo-capital-api.kalocapital.workers.dev" }
     }
   },
   "submit": {
