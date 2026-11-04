@@ -1,0 +1,11 @@
+# Local secrets for `wrangler dev`. Copy to .dev.vars (git-ignored) or run `npm run setup`,
+# which generates random values. In production set them with `wrangler secret put NAME`.
+JWT_SECRET=replace-with-at-least-32-random-characters
+SANDBOX_WEBHOOK_SECRET=replace-with-a-random-secret
+IP_HASH_SALT=replace-with-a-random-salt
+# Optional: enables /admin/* (reconciliation, outbox, ledger check). >= 32 chars.
+ADMIN_TOKEN=
+# Only when MONEY_PROVIDER=partner (see docs/PARTNER_INTEGRATION.md)
+PARTNER_API_BASE_URL=
+PARTNER_API_KEY=
+PARTNER_WEBHOOK_SECRET=

@@ -1,0 +1,37 @@
+{
+  // Kalo Capital API: Cloudflare Worker + D1. See ../../ARCHITECTURE.md.
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "kalo-capital-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "kalo-capital-db",
+      // Replace with the id printed by `wrangler d1 create kalo-capital-db` before the first remote deploy.
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations",
+    },
+  ],
+  // Per-colo token-bucket limits (Workers Rate Limiting binding).
+  "ratelimits": [
+    { "name": "RL_AUTH", "namespace_id": "1001", "simple": { "limit": 20, "period": 60 } },
+    { "name": "RL_API", "namespace_id": "1002", "simple": { "limit": 300, "period": 60 } },
+  ],
+  // Outbox delivery, polling fallback and (hourly) reconciliation.
+  "triggers": { "crons": ["* * * * *"] },
+  "vars": {
+    "ENVIRONMENT": "development",
+    "MONEY_PROVIDER": "sandbox",
+    "SANDBOX_SETTLEMENT": "instant",
+    "CORS_ORIGINS": "http://localhost:8081,http://localhost:19006,https://kalo-capital-app.pages.dev",
+    "PBKDF2_ITERATIONS": "100000",
+    "ACCESS_TOKEN_TTL_SECONDS": "900",
+    "REFRESH_TOKEN_TTL_DAYS": "30",
+  },
+  // Secrets (never in this file): JWT_SECRET, ADMIN_TOKEN, SANDBOX_WEBHOOK_SECRET, IP_HASH_SALT,
+  // and for MONEY_PROVIDER=partner: PARTNER_API_BASE_URL, PARTNER_API_KEY, PARTNER_WEBHOOK_SECRET.
+  // Set with `wrangler secret put NAME`; locally they come from .dev.vars (see .dev.vars.example).
+}
