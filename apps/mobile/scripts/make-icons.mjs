@@ -21,12 +21,17 @@ const out = [
   ['android-icon-foreground.png', 1024, mk({ scale: 0.72 })],
   ['android-icon-background.png', 1024, mk({ bg: '#0C0C0B', fill: 'transparent' })],
   ['android-icon-monochrome.png', 1024, mk({ scale: 0.72, fill: '#000000' })],
+  // Web / PWA: solid brand background, no transparency (iOS fills transparent pixels with black).
+  ['../../public/apple-touch-icon.png', 180, mk({ bg: '#0C0C0B', scale: 0.86 })],
+  ['../../public/icon-192.png', 192, mk({ bg: '#0C0C0B', scale: 0.86 })],
+  ['../../public/icon-512.png', 512, mk({ bg: '#0C0C0B', scale: 0.86 })],
 ]
 const b = await chromium.launch()
 for (const [name, size, s] of out) {
   const p = await b.newPage({ viewport: { width: size, height: size } })
   await p.setContent(`<html><body style="margin:0;background:transparent">${s.replace('<svg ', `<svg width="${size}" height="${size}" `)}</body></html>`)
-  await p.screenshot({ path: join(root, 'assets/images', name), omitBackground: true })
+  const opaque = name.startsWith('../../public/')
+  await p.screenshot({ path: join(root, 'assets/images', name), omitBackground: !opaque })
   await p.close()
   console.log('wrote', name)
 }
