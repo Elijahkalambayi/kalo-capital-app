@@ -10,6 +10,8 @@ Kalo Capital lets people in the UK back small businesses through P2P investing f
 | API                              | `apps/api`        | Cloudflare Workers, Hono, D1 (SQLite), zod                                                |
 | Shared domain + contracts        | `packages/shared` | Money in minor units, Trust Score, credit and investing models, zod request schemas, DTOs |
 
+**Web preview:** https://kalo-capital-app.pages.dev. This is the static Expo web export. The API is not deployed yet (see _Deploy_), so the preview shows a "Backend not reachable" notice unless you run `npm run dev` locally.
+
 See [ARCHITECTURE.md](ARCHITECTURE.md), [SECURITY.md](SECURITY.md), [docs/PARTNER_INTEGRATION.md](docs/PARTNER_INTEGRATION.md), [CONTRIBUTING.md](CONTRIBUTING.md) and [docs/adr](docs/adr).
 
 ## Quick start (one command)
@@ -75,8 +77,9 @@ Credit tiers are worked out on the server from your Trust Score:
 
 ## Test results (local, 4 Nov 2026)
 
-- **API + shared:** Vitest suite passes. It covers ledger invariants, concurrent spend, idempotency replay and conflicts, auth and refresh rotation, lending, webhooks with signature checks, the outbox, reconciliation and adapter contracts.
-- **E2E (Playwright, 390×844):** covers sign-up validation, sign-up, onboarding (a rejected ID check, then a pass), the dashboard, a declined deposit, an outage deposit settled by an outbox retry, a withdrawal with validation, investing with the £1 minimum, advancing a month, credit (apply, draw, repay, settle), Trust, hide balances, the ledger self-check, reset, log out, a failed log-in followed by a successful one, a reload keeping the session, offline mode, account deletion, the desktop phone frame, and the API-unreachable state.
+- **Static checks:** `tsc` passes in all workspaces, ESLint reports 0 warnings, Prettier is clean, and `npx expo-doctor` passes 20/20 checks.
+- **API + shared:** Vitest passes 77/77 API tests and 23/23 shared tests. It covers ledger invariants, concurrent spend, idempotency replay and conflicts, auth and refresh rotation, lending, webhooks with signature checks, the outbox, reconciliation and adapter contracts.
+- **E2E (Playwright, 390×844):** 22/22 steps pass. They cover sign-up validation, sign-up, onboarding (a rejected ID check, then a pass), the dashboard, a declined deposit, an outage deposit settled by an outbox retry, a withdrawal with validation, investing with the £1 minimum, advancing a month, credit (apply, draw, repay, settle), Trust, hide balances, the ledger self-check, reset, log out, a failed log-in followed by a successful one, a reload keeping the session, offline mode, account deletion, the desktop phone frame, and the API-unreachable state.
 
 ## Load test (honest numbers)
 
