@@ -1,0 +1,8 @@
+node_modules
+dist
+.expo
+.wrangler
+package-lock.json
+apps/mobile/screenshots
+*.png
+docs/loadtest-results.json

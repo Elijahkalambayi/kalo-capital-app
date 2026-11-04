@@ -1,0 +1,38 @@
+{
+  "name": "kalo-capital",
+  "version": "0.3.0",
+  "private": true,
+  "description": "Kalo Capital prototype: Expo app + Cloudflare Workers/D1 API with a double-entry ledger and pluggable money providers. Test money only.",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=20.19"
+  },
+  "scripts": {
+    "dev": "node scripts/dev-setup.mjs && concurrently -k -n api,app -c green,cyan \"npm:dev:api\" \"npm:dev:mobile\"",
+    "dev:api": "npm run dev -w @kalo/api",
+    "dev:mobile": "npm run start -w @kalo/mobile",
+    "test": "npm run test -w @kalo/shared && npm run test -w @kalo/api",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "lint": "eslint . --max-warnings=0",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "check": "npm run typecheck && npm run lint && npm run format:check && npm test",
+    "loadtest": "npm run loadtest -w @kalo/api"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.0",
+    "concurrently": "^10.0.6",
+    "eslint": "^10.14.0",
+    "eslint-config-prettier": "^10.1.8",
+    "prettier": "^3.9.10",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.72.1"
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true,
+    "workerd@1.20261103.1": true
+  }
+}
