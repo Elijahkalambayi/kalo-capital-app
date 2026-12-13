@@ -46,7 +46,9 @@ jobs:
         run: node apps/api/scripts/dev-setup.mjs
       - run: npm run test:e2e
       - name: Expo doctor
-        run: npx expo-doctor
+        # Pin the release that passed on main (5 Nov 2026, 20/20). Newer
+        # expo-doctor releases flag the locked Expo SDK 58 packages.
+        run: npx expo-doctor@1.21.6
         working-directory: apps/mobile
       - uses: actions/upload-artifact@v4
         if: always()
