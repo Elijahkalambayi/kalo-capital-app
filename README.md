@@ -1,16 +1,46 @@
-# Kalo Capital — app prototype
+# Kalo Capital
 
-> **Prototype — test money only. Kalo Capital is not authorised by the FCA; no real money or credit is offered.**
+> **Prototype — test money only. Kalo Capital is not authorised by the FCA; no real money or credit is offered. Rates and projections in the demo are simulated. They are not guaranteed returns.**
 
-Kalo Capital lets people in the UK back small businesses through P2P investing from £1, get fair credit, and build a **behavioural Trust Score (0–100)** based on what they actually do with money. This repo is an investor-demo prototype: a React Native (Expo) app on iOS, Android and web, backed by a Cloudflare Workers + D1 API with a real double-entry ledger. All money is simulated, and the app never asks for or accepts bank or card details.
+Kalo Capital is a peer-to-peer lending prototype. One Expo / React Native app runs on iOS, Android and the web. A Cloudflare Workers API (Hono, D1) keeps a double-entry ledger. In the demo, someone in the UK can back a small business from £1 of test money, see a behavioural Trust Score (0–100) based on what they do with that money, and walk through simulated credit. The app never asks for or accepts bank or card details.
+
+**Landing page:** https://kalo-capital.pages.dev
+
+**Live app preview:** https://kalo-capital-app.pages.dev — the static Expo web export, talking to the deployed API at **https://kalo-capital-api.kalocapital.workers.dev** (Workers + D1, sandbox provider, test money only). Sign-up works end to end on the preview (see [Deploying](#deploying)).
+
+## Screenshots
+
+From `apps/mobile/screenshots` (Playwright, phone shots at 390×844). The desktop shot is the same web build on a wide viewport, inside the phone frame. Figures on Invest are simulated projections.
+
+| Home                                                                                                                                                                  | Invest                                                                                                                                                        |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| <img src="./apps/mobile/screenshots/03-dashboard.png" alt="Home dashboard with a £100 test wallet, Trust Score 33, and credit and portfolio summaries" width="230" /> | <img src="./apps/mobile/screenshots/04-invest.png" alt="Invest screen listing peer-to-peer opportunities from £1, with simulated annual rates" width="230" /> |
+
+| Trust Score                                                                                                                                 | Desktop web                                                                                                                                 |
+| ------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| <img src="./apps/mobile/screenshots/07-trust.png" alt="Trust Score of 57 out of 100 with the factors that make up the score" width="230" /> | <img src="./apps/mobile/screenshots/10-desktop-frame.png" alt="Desktop browser showing the web app centred in a phone frame" width="420" /> |
+
+## Highlights / what I built
+
+**One client for iOS, Android and web.** Expo SDK 58, Expo Router, React Native 0.88 and TypeScript. The same code runs in Expo Go, in EAS native builds and as a static export on Cloudflare Pages. At 640px and wider the web build sits in a phone frame. [ADR 0001](docs/adr/0001-expo-react-native-single-codebase.md).
+
+**Server-authoritative double-entry ledger.** The app is a thin client. Balances, the Trust Score, credit limits, schedules and projections are computed on the API and returned as one `StateDTO`. Money is integer minor units. Every movement is a journal entry whose postings sum to zero per currency, committed as one atomic D1 batch with an idempotency key and a compare-and-swap on the user row. The same request replays its stored result. Concurrent spends share one balance and cannot overdraw it. Domain maths lives in `packages/shared`, so a client preview matches the server. [ADR 0002](docs/adr/0002-server-authoritative-state-and-double-entry-ledger.md) and [ARCHITECTURE.md](ARCHITECTURE.md).
+
+**Ports, outbox and a payment state machine.** Domain code depends on ports for payments, accounts, KYC, lending, investments and notifications. A sandbox adapter simulates declines (£13.13), one-off outages (£66.66) and asynchronous settlement. The partner template is the seam for a licensed provider, and it refuses to run until it is implemented. Provider calls are written to a transactional outbox and retried with backoff. An inline response, a signed webhook and a poller all apply the same compare-and-swap transitions. Hourly reconciliation compares the ledger with the provider statement. [ADR 0004](docs/adr/0004-ports-adapters-outbox.md).
+
+**Own auth, rotating sessions.** Passwords are PBKDF2-SHA256 (100,000 iterations). Access tokens are 15-minute HS256 JWTs. Refresh tokens are opaque, stored as hashes, and rotate on every use; presenting a used token revokes the session. Native tokens use the Keychain or Keystore via expo-secure-store. Web uses `sessionStorage`. [ADR 0005](docs/adr/0005-auth-tokens.md) and [SECURITY.md](SECURITY.md).
+
+**Tests.** 77 API tests (Vitest on workerd + D1 through `@cloudflare/vitest-plugin`) and 23 shared tests cover ledger invariants, concurrent spend, idempotency replay and conflicts, auth and refresh rotation, lending, webhooks with signature checks, the outbox, reconciliation and adapter contracts. 22 Playwright steps drive the web build at 390×844 from sign-up through investing, credit, Trust, offline mode and account deletion. A full local run on 4 Nov 2026 passed these, plus typecheck, ESLint (0 warnings), Prettier and `expo-doctor` (20/20). Detail under [Tests](#tests).
+
+**CI.** [`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs on every push to `main` and every pull request, on Node 24. The check job runs typecheck, ESLint (`--max-warnings=0`), Prettier and `npm test`. The e2e job then installs Playwright, runs the web build and the 390×844 suite, runs `expo-doctor@1.21.6` with `EXPO_OFFLINE=1` (that release passed 20/20 on 5 Nov 2026; offline mode checks the installed SDK’s module map instead of the live Expo version list), and uploads screenshots.
+
+**Decision records.** Five ADRs in [docs/adr](docs/adr): the single Expo codebase, the ledger, D1’s single writer and how writes would scale (shard by user id, or a Durable Object per user), the outbox, and auth tokens. The local load test — about 39 ledger writes/s, 322 authenticated reads/s, 0 errors, ledger still balanced — is under [Load test](#load-test-honest-numbers). [ADR 0003](docs/adr/0003-d1-single-writer-and-scaling.md).
 
 | Part                             | Path              | Stack                                                                                     |
 | -------------------------------- | ----------------- | ----------------------------------------------------------------------------------------- |
 | Mobile app (iOS / Android / web) | `apps/mobile`     | Expo SDK 58, Expo Router, React Native 0.88, TypeScript, React Query, expo-secure-store   |
 | API                              | `apps/api`        | Cloudflare Workers, Hono, D1 (SQLite), zod                                                |
 | Shared domain + contracts        | `packages/shared` | Money in minor units, Trust Score, credit and investing models, zod request schemas, DTOs |
-
-**Web preview:** https://kalo-capital-app.pages.dev. This is the static Expo web export, talking to the deployed API at **https://kalo-capital-api.kalocapital.workers.dev** (Workers + D1, sandbox provider, test money only). Sign-up works end to end on the preview (see _Deploying_).
 
 See [ARCHITECTURE.md](ARCHITECTURE.md), [SECURITY.md](SECURITY.md), [docs/PARTNER_INTEGRATION.md](docs/PARTNER_INTEGRATION.md), [CONTRIBUTING.md](CONTRIBUTING.md) and [docs/adr](docs/adr).
 
@@ -28,22 +58,20 @@ npm run dev
 1. Generate `apps/api/.dev.vars` with random local secrets if it is missing. Secret values are never printed.
 2. Apply D1 migrations to a local SQLite database.
 3. Start the API on **http://localhost:8787**, with a local cron ticker that drives outbox retries and payment polling.
-4. Start Expo. Then either:
-   - press **w** to open the web app on http://localhost:8081, or
-   - scan the QR code with **Expo Go** on a phone on the same Wi-Fi.
+4. Start Expo. Then either press **w** for the web app on http://localhost:8081, or scan the QR code with **Expo Go** on a phone on the same Wi-Fi.
 
 On a phone, the app finds the API at `http://<your-computer-ip>:8787` automatically. To override this, set `EXPO_PUBLIC_API_URL` (see [`.env.example`](.env.example)).
 
 ### Try it
 
-Sign up with any email and a 10+ character password. You start with **£100 of test money**. From there:
+Sign up with any email and a password of 10 or more characters. You start with **£100 of test money**.
 
-- **Onboarding:** enter your name, goal and risk comfort, then pass a simulated identity check.
-- **Home:** see your wallet, Trust Score gauge, credit and portfolio summaries, and recent activity. Use **Advance a month** to fast-forward the simulation.
-- **Invest:** back a business from £1, preview projected interest, and follow your portfolio, repayments and late payments as months pass.
-- **Credit:** check eligibility, which is based on your Trust Score. Approved users can draw £5 up to their limit over 3 or 6 months, see the full schedule, then repay or settle early.
-- **Trust:** see the score breakdown by factor, your history chart and tips to improve.
-- **Account:** edit your profile, turn autopay on or off, hide balances, export your data as JSON, verify your own ledger, reset the demo, log out or delete your account.
+- **Onboarding:** name, goal and risk comfort, then a simulated identity check.
+- **Home:** wallet, Trust Score gauge, credit and portfolio summaries, and recent activity. **Advance a month** fast-forwards the simulation.
+- **Invest:** back a business from £1, preview projected interest (simulated, not a guaranteed return), and follow the portfolio, repayments and late payments as months pass.
+- **Credit:** eligibility comes from the Trust Score on the server. Approved users can draw £5 up to their limit over 3 or 6 months, see the full schedule, then repay or settle early.
+- **Trust:** score breakdown by factor, history chart and tips.
+- **Account:** edit profile, autopay, hide balances, export data as JSON, verify your own ledger, reset the demo, log out or delete the account.
 
 #### Sandbox magic values
 
@@ -54,7 +82,7 @@ Sign up with any email and a 10+ character password. You start with **£100 of t
 | Legal name containing **"reject"**        | The identity check fails. You can retry with another name.                                                                                                               |
 | Legal name containing **"sanction test"** | The identity check goes to manual review.                                                                                                                                |
 
-Credit tiers are worked out on the server from your Trust Score:
+Credit tiers are worked out on the server from the Trust Score:
 
 | Trust Score | Limit | APR   |
 | ----------- | ----- | ----- |
@@ -68,22 +96,26 @@ Credit tiers are worked out on the server from your Trust Score:
 | Command                              | What it does                                                                                                               |
 | ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
 | `npm run dev`                        | Starts the API, the cron ticker and the Expo dev server                                                                    |
-| `npm run check`                      | Runs typecheck, ESLint, the Prettier check and all unit/integration tests (the same as CI)                                 |
-| `npm test`                           | Runs the shared tests plus the API Vitest suite (running on workerd + D1 through `@cloudflare/vitest-plugin`)              |
+| `npm run check`                      | Runs typecheck, ESLint, the Prettier check and all unit/integration tests (the CI check job)                               |
+| `npm test`                           | Runs the shared tests plus the API Vitest suite (workerd + D1 through `@cloudflare/vitest-plugin`)                         |
 | `npm run test:e2e`                   | Runs the isolated API, a web build and headless Playwright at 390×844, and writes screenshots to `apps/mobile/screenshots` |
 | `npm run loadtest`                   | Runs an autocannon load test against an isolated local API and writes results to `docs/loadtest-results.json`              |
 | `npm run export:web -w @kalo/mobile` | Static web export to `apps/mobile/dist`, then checks `_redirects` and the banner                                           |
 | `npm run doctor -w @kalo/mobile`     | Runs `expo-doctor`                                                                                                         |
 
-## Test results (local, 4 Nov 2026)
+## Tests
+
+Counted in the repo. A local run on 4 Nov 2026 passed all of them.
 
 - **Static checks:** `tsc` passes in all workspaces, ESLint reports 0 warnings, Prettier is clean, and `npx expo-doctor` passes 20/20 checks.
-- **API + shared:** Vitest passes 77/77 API tests and 23/23 shared tests. It covers ledger invariants, concurrent spend, idempotency replay and conflicts, auth and refresh rotation, lending, webhooks with signature checks, the outbox, reconciliation and adapter contracts.
+- **API + shared:** Vitest passes 77/77 API tests and 23/23 shared tests. Coverage: ledger invariants, concurrent spend, idempotency replay and conflicts, auth and refresh rotation, lending, webhooks with signature checks, the outbox, reconciliation and adapter contracts. The 77 API tests include the provider-contract suite, run twice (instant settlement and webhook settlement).
 - **E2E (Playwright, 390×844):** 22/22 steps pass. They cover sign-up validation, sign-up, onboarding (a rejected ID check, then a pass), the dashboard, a declined deposit, an outage deposit settled by an outbox retry, a withdrawal with validation, investing with the £1 minimum, advancing a month, credit (apply, draw, repay, settle), Trust, hide balances, the ledger self-check, reset, log out, a failed log-in followed by a successful one, a reload keeping the session, offline mode, account deletion, the desktop phone frame, and the API-unreachable state.
+
+CI runs the same checks on every push to `main` and every pull request. See [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
 
 ## Load test (honest numbers)
 
-These numbers come from `npm run loadtest`, using autocannon with 50 connections for 15s per scenario and 120 users. They were measured on a local `wrangler dev` (workerd + SQLite) on an 8-vCPU box.
+These numbers come from `npm run loadtest` (`docs/loadtest-results.json`, 4 Nov 2026): autocannon, 50 connections, 15s per scenario, 120 users, on a local `wrangler dev` (workerd + SQLite) on an 8-vCPU box.
 
 | Scenario                                                         | Avg req/s | p50      | p99      | Errors |
 | ---------------------------------------------------------------- | --------- | -------- | -------- | ------ |
@@ -93,7 +125,7 @@ These numbers come from `npm run loadtest`, using autocannon with 50 connections
 
 After the run, the ledger self-check balanced across 374 accounts with 0 unbalanced entries.
 
-**Limitation:** writes are limited by SQLite's single writer. Every money movement is one atomic D1 batch that runs one at a time per database. A single production D1 database has the same single-writer primary, so its limit for writes per second is in the same order of magnitude. Reads scale out through D1 read replicas and Workers. The way to scale writes is to shard users across D1 databases (the user ID is already on every row) or to move the ledger to a Durable Object per user. See [ADR 0003](docs/adr/0003-d1-single-writer-and-scaling.md). These numbers are useful for spotting regressions, not for capacity planning.
+**Limitation:** writes are limited by SQLite's single writer. Every money movement is one atomic D1 batch that runs one at a time per database. A single production D1 database has the same single-writer primary, so its write rate sits in the same order of magnitude. Reads scale out through D1 read replicas and Workers. The way to scale writes is to shard users across D1 databases (the user id is already on every row) or to move the ledger to a Durable Object per user. See [ADR 0003](docs/adr/0003-d1-single-writer-and-scaling.md). These numbers are for spotting regressions, not for capacity planning.
 
 ## Deploying
 
@@ -105,7 +137,11 @@ EXPO_PUBLIC_API_URL=https://kalo-capital-api.kalocapital.workers.dev npm run exp
 CLOUDFLARE_API_TOKEN=... CLOUDFLARE_ACCOUNT_ID=... npx wrangler pages deploy dist --project-name kalo-capital-app --branch main
 ```
 
+`CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` are placeholders for your shell. They are not stored in this repo.
+
 `public/_redirects` (`/* /index.html 200`) gives the SPA a fallback. `public/_headers` sets security headers. On screens 640px or wider, the web build shows the app inside a phone frame.
+
+The landing page is a separate Pages project: https://kalo-capital.pages.dev.
 
 ### API: Workers + D1 (deployed)
 
@@ -120,9 +156,9 @@ The API is live at **https://kalo-capital-api.kalocapital.workers.dev** (first d
 | CORS                | The listed origins plus any `https://<hash>.kalo-capital-app.pages.dev` preview (regex in `src/http/app.ts`)                                 |
 | Secrets             | `JWT_SECRET`, `SANDBOX_WEBHOOK_SECRET`, `IP_HASH_SALT`, `ADMIN_TOKEN`: random 32-byte hex, set as secret bindings, never committed           |
 
-How it was deployed: the bundle was built locally with `npx wrangler deploy --dry-run --outdir dist --minify` (no auth needed) and uploaded with the Cloudflare API (multipart `PUT /accounts/{id}/workers/scripts/kalo-capital-api` with `main_module`, `compatibility_date`, `compatibility_flags`, the D1, rate-limit, var and secret bindings), followed by `POST .../subdomain` (enabled) and `PUT .../schedules`. The migrations were applied in order through the D1 `query` endpoint. This route was used because the available wrangler token only has Pages permissions.
+The first deploy built the bundle locally with `npx wrangler deploy --dry-run --outdir dist --minify` (no auth) and uploaded it with the Cloudflare API: multipart `PUT /accounts/{id}/workers/scripts/kalo-capital-api` with the module, compatibility settings, and the D1, rate-limit, var and secret bindings, then `POST .../subdomain` and `PUT .../schedules`. Migrations were applied in order through the D1 `query` endpoint. That path was used because the wrangler token available at the time only had Pages permissions.
 
-To redeploy with wrangler instead, use a token with the permissions below. `wrangler.jsonc` already holds the real `database_id`:
+To redeploy with wrangler, use a token with the permissions below. `wrangler.jsonc` already holds the real `database_id`:
 
 ```bash
 cd apps/api
@@ -131,9 +167,9 @@ npx wrangler deploy                            # keeps existing secrets
 # rotate a secret: npx wrangler secret put JWT_SECRET   (rotating JWT_SECRET logs everyone out)
 ```
 
-Check it: `curl https://kalo-capital-api.kalocapital.workers.dev/health`, and `npm run test:e2e:live -w @kalo/mobile` signs up a throwaway user on the live preview, checks the £100 test wallet and deletes the account.
+Check it: `curl https://kalo-capital-api.kalocapital.workers.dev/health`. `npm run test:e2e:live -w @kalo/mobile` signs up a throwaway user on the live preview, checks the £100 test wallet and deletes the account.
 
-The API token needs these permissions: **Account → Workers Scripts → Edit**, **Account → D1 → Edit** and **Account → Cloudflare Pages → Edit**.
+The API token needs **Account → Workers Scripts → Edit**, **Account → D1 → Edit** and **Account → Cloudflare Pages → Edit**.
 
 ### Native builds: EAS
 
@@ -150,13 +186,13 @@ eas build --profile production --platform all
 eas submit --profile production --platform ios|android
 ```
 
-- **Apple:** you need the Apple Developer Program, which costs **US$99 per year**, for TestFlight and App Store builds and ad-hoc iOS installs.
-- **Google Play:** you need a Play Console developer account, which costs **US$25 once**. Before publishing the app, you also need to complete Google's identity verification and closed-testing requirements.
-- Set `EXPO_PUBLIC_API_URL` in `eas.json` to your deployed Worker URL. Replace `ascAppId` and the Play service-account path before you run `eas submit`.
-- Store listing: a finance app needs a clear "prototype / not FCA-authorised" description. Without a real licence, Apple and Google may reject a finance app that looks like a real product, so use TestFlight and internal testing tracks for investor demos.
+- **Apple:** the Apple Developer Program (**US$99 per year**) is required for TestFlight, App Store builds and ad-hoc iOS installs.
+- **Google Play:** a Play Console developer account (**US$25 once**) is required. Before publishing, complete Google's identity verification and closed-testing requirements.
+- Set `EXPO_PUBLIC_API_URL` in `eas.json` to the deployed Worker URL. Replace `ascAppId` and the Play service-account path before `eas submit`.
+- Store listing: say clearly that this is a prototype and that Kalo Capital is not FCA-authorised. Apple and Google may reject a finance app that looks like a live product, so use TestFlight and internal testing tracks for demos.
 
 ## Status and gaps
 
-- **Not FCA-authorised.** No real money, credit or partner. All payment, KYC and lending decisions come from a simulated provider behind ports. The [partner template](apps/api/src/adapters/partner-template) shows where a licensed provider would plug in.
-- USD is modelled end to end in the ledger, but only GBP is enabled.
-- Web sessions are kept in `sessionStorage` (see SECURITY.md). Native sessions use the Keychain or Keystore through expo-secure-store.
+- **Not FCA-authorised.** No real money, credit or partner. Payment, KYC and lending decisions come from a simulated provider behind ports. The [partner template](apps/api/src/adapters/partner-template) is where a licensed provider would plug in.
+- USD is modelled end to end in the ledger. Only GBP is enabled.
+- Web sessions are kept in `sessionStorage` (see [SECURITY.md](SECURITY.md)). Native sessions use the Keychain or Keystore through expo-secure-store.
