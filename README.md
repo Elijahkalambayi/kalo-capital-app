@@ -2,7 +2,7 @@
 
 > **Prototype — test money only. Kalo Capital is not authorised by the FCA; no real money or credit is offered. Rates and projections in the demo are simulated. They are not guaranteed returns.**
 
-Kalo Capital is a peer-to-peer lending prototype. One Expo / React Native app runs on iOS, Android and the web. A Cloudflare Workers API (Hono, D1) keeps a double-entry ledger. In the demo, someone in the UK can back a small business from £1 of test money, see a behavioural Trust Score (0–100) based on what they do with that money, and walk through simulated credit. The app never asks for or accepts bank or card details.
+Kalo Capital is an Anytime Pay prototype funded by a blindfolded community pot. One Expo / React Native app runs on iOS, Android and the web. A Cloudflare Workers API (Hono, D1) keeps a double-entry ledger. In the demo, someone can Put In from £1 of test money or Take Out verified earned pay. Lenders never see worker or employer identities. The app never asks for or accepts bank or card details.
 
 **Landing page:** https://kalo-capital.pages.dev
 
@@ -12,13 +12,13 @@ Kalo Capital is a peer-to-peer lending prototype. One Expo / React Native app ru
 
 From `apps/mobile/screenshots` (Playwright, phone shots at 390×844). The desktop shot is the same web build on a wide viewport, inside the phone frame. Figures on Invest are simulated projections.
 
-| Home                                                                                                                                                                  | Invest                                                                                                                                                        |
-| --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| <img src="./apps/mobile/screenshots/03-dashboard.png" alt="Home dashboard with a £100 test wallet, Trust Score 33, and credit and portfolio summaries" width="230" /> | <img src="./apps/mobile/screenshots/04-invest.png" alt="Invest screen listing peer-to-peer opportunities from £1, with simulated annual rates" width="230" /> |
+| Home                                                                                                                                                        | Put In                                                                                                                                                                  |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| <img src="./apps/mobile/screenshots/03-dashboard.png" alt="Home with a £100 test wallet, the live Kalo Pot, and Put In and Take Out actions" width="230" /> | <img src="./apps/mobile/screenshots/04-put-in.png" alt="Put In screen showing the live Kalo Pot, Earned-Wage Core and Balanced mix, and a put-in amount" width="230" /> |
 
-| Trust Score                                                                                                                                 | Desktop web                                                                                                                                 |
-| ------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| <img src="./apps/mobile/screenshots/07-trust.png" alt="Trust Score of 57 out of 100 with the factors that make up the score" width="230" /> | <img src="./apps/mobile/screenshots/10-desktop-frame.png" alt="Desktop browser showing the web app centred in a phone frame" width="420" /> |
+| Take Out                                                                                                                                                            | Learn                                                                                                                                                                |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| <img src="./apps/mobile/screenshots/06b-earned-pay.png" alt="Take Out screen showing Available to Draw Now, verified hours and the payday breakdown" width="230" /> | <img src="./apps/mobile/screenshots/07-learn.png" alt="Learn tab explaining the shared pot, blindfolded lending, Anytime Pay and the flat access fee" width="230" /> |
 
 ## Highlights / what I built
 
@@ -30,11 +30,11 @@ From `apps/mobile/screenshots` (Playwright, phone shots at 390×844). The deskto
 
 **Own auth, rotating sessions.** Passwords are PBKDF2-SHA256 (100,000 iterations). Access tokens are 15-minute HS256 JWTs. Refresh tokens are opaque, stored as hashes, and rotate on every use; presenting a used token revokes the session. Native tokens use the Keychain or Keystore via expo-secure-store. Web uses `sessionStorage`. [ADR 0005](docs/adr/0005-auth-tokens.md) and [SECURITY.md](SECURITY.md).
 
-**Tests.** 77 API tests (Vitest on workerd + D1 through `@cloudflare/vitest-plugin`) and 23 shared tests cover ledger invariants, concurrent spend, idempotency replay and conflicts, auth and refresh rotation, lending, webhooks with signature checks, the outbox, reconciliation and adapter contracts. 22 Playwright steps drive the web build at 390×844 from sign-up through investing, credit, Trust, offline mode and account deletion. A full local run on 4 Nov 2026 passed these, plus typecheck, ESLint (0 warnings), Prettier and `expo-doctor` (20/20). Detail under [Tests](#tests).
+**Tests.** 80 API tests (Vitest on workerd + D1 through `@cloudflare/vitest-plugin`) and 29 shared tests cover ledger invariants, concurrent spend, idempotency replay and conflicts, auth and refresh rotation, pot put-in, PII-free lender responses, earned-pay draw and payday deduction, webhooks with signature checks, the outbox, reconciliation and adapter contracts. 22 Playwright steps drive the web build at 390×844 from sign-up through Put In, Take Out, Learn, offline mode and account deletion. Detail under [Tests](#tests).
 
 **CI.** [`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs on every push to `main` and every pull request, on Node 24. The check job runs typecheck, ESLint (`--max-warnings=0`), Prettier and `npm test`. The e2e job then installs Playwright, runs the web build and the 390×844 suite, runs `expo-doctor@1.21.6` with `EXPO_OFFLINE=1` (that release passed 20/20 on 5 Nov 2026; offline mode checks the installed SDK’s module map instead of the live Expo version list), and uploads screenshots.
 
-**Decision records.** Five ADRs in [docs/adr](docs/adr): the single Expo codebase, the ledger, D1’s single writer and how writes would scale (shard by user id, or a Durable Object per user), the outbox, and auth tokens. The local load test — about 39 ledger writes/s, 322 authenticated reads/s, 0 errors, ledger still balanced — is under [Load test](#load-test-honest-numbers). [ADR 0003](docs/adr/0003-d1-single-writer-and-scaling.md).
+**Decision records.** Six ADRs in [docs/adr](docs/adr): the single Expo codebase, the ledger, D1’s single writer and how writes would scale (shard by user id, or a Durable Object per user), the outbox, auth tokens, and the blindfolded pot with earned pay. The local load test — about 39 ledger writes/s, 322 authenticated reads/s, 0 errors, ledger still balanced — is under [Load test](#load-test-honest-numbers). [ADR 0003](docs/adr/0003-d1-single-writer-and-scaling.md).
 
 | Part                             | Path              | Stack                                                                                     |
 | -------------------------------- | ----------------- | ----------------------------------------------------------------------------------------- |
@@ -67,11 +67,12 @@ On a phone, the app finds the API at `http://<your-computer-ip>:8787` automatica
 Sign up with any email and a password of 10 or more characters. You start with **£100 of test money**.
 
 - **Onboarding:** name, goal and risk comfort, then a simulated identity check.
-- **Home:** wallet, Trust Score gauge, credit and portfolio summaries, and recent activity. **Advance a month** fast-forwards the simulation.
-- **Invest:** back a business from £1, preview projected interest (simulated, not a guaranteed return), and follow the portfolio, repayments and late payments as months pass.
-- **Credit:** eligibility comes from the Trust Score on the server. Approved users can draw £5 up to their limit over 3 or 6 months, see the full schedule, then repay or settle early.
-- **Trust:** score breakdown by factor, history chart and tips.
-- **Account:** edit profile, autopay, hide balances, export data as JSON, verify your own ledger, reset the demo, log out or delete the account.
+- **Home:** wallet, live Kalo Pot, and the two actions **Put In** and **Take Out**.
+- **Put In:** add from £1, choose Earned-Wage Core or Balanced, and see the money spread across anonymised worker draws. Target returns are estimated and funded by flat access fees. Capital at risk.
+- **Take Out:** link demo payroll or Open Banking, see verified hours and **Available to Draw Now**, then draw with a flat £2–£3 fee and a clear payday deduction.
+- **Wallet:** add or withdraw test money, advance the simulated month, and read activity.
+- **Learn:** how the blindfolded pot, flat fee and payday deduction work.
+- **Profile:** edit profile, hide balances, export data as JSON, verify your own ledger, reset the demo, log out or delete the account.
 
 #### Sandbox magic values
 
@@ -108,8 +109,8 @@ Credit tiers are worked out on the server from the Trust Score:
 Counted in the repo. A local run on 4 Nov 2026 passed all of them.
 
 - **Static checks:** `tsc` passes in all workspaces, ESLint reports 0 warnings, Prettier is clean, and `npx expo-doctor` passes 20/20 checks.
-- **API + shared:** Vitest passes 77/77 API tests and 23/23 shared tests. Coverage: ledger invariants, concurrent spend, idempotency replay and conflicts, auth and refresh rotation, lending, webhooks with signature checks, the outbox, reconciliation and adapter contracts. The 77 API tests include the provider-contract suite, run twice (instant settlement and webhook settlement).
-- **E2E (Playwright, 390×844):** 22/22 steps pass. They cover sign-up validation, sign-up, onboarding (a rejected ID check, then a pass), the dashboard, a declined deposit, an outage deposit settled by an outbox retry, a withdrawal with validation, investing with the £1 minimum, advancing a month, credit (apply, draw, repay, settle), Trust, hide balances, the ledger self-check, reset, log out, a failed log-in followed by a successful one, a reload keeping the session, offline mode, account deletion, the desktop phone frame, and the API-unreachable state.
+- **API + shared:** Vitest passes 80/80 API tests and 29/29 shared tests. Coverage: ledger invariants, concurrent spend, idempotency replay and conflicts, auth and refresh rotation, blindfolded pot top-up, PII-free lender responses, earned-pay draw and payday deduction, webhooks with signature checks, the outbox, reconciliation and adapter contracts. The API tests include the provider-contract suite, run twice (instant settlement and webhook settlement).
+- **E2E (Playwright, 390×844):** 22/22 steps pass. They cover sign-up validation, sign-up, onboarding (a rejected ID check, then a pass), the dashboard, a declined deposit, an outage deposit settled by an outbox retry, a withdrawal with validation, a Put In with the £1 minimum and anonymised worker-draw spread, advancing a month, Take Out (link work, earned-pay draw, flat fee and payday deduction), Learn, hide balances, the ledger self-check, reset, log out, a failed log-in followed by a successful one, a reload keeping the session, offline mode, account deletion, the desktop phone frame, and the API-unreachable state.
 
 CI runs the same checks on every push to `main` and every pull request. See [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
 

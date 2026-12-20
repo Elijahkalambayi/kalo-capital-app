@@ -108,59 +108,112 @@ describe('credit lifecycle', () => {
   })
 })
 
-describe('P2P investing', () => {
-  it('invests from £1, validates amounts, and pays back principal plus interest', async () => {
+describe('Kalo Pot put-in', () => {
+  it('puts in from £1, rejects a short wallet, and returns principal plus an estimated fee-funded return', async () => {
     const c = new Client()
     await c.onboard()
-    const opps = (await c.call('GET', '/v1/me/opportunities')).json.opportunities
-    const opp = opps.find((o: any) => o.status === 'open' && o.band === 'A') ?? opps[0]
-    expect((await c.money('/v1/me/investments', { opportunityId: opp.id, amount: 99, currency: 'GBP' })).status).toBe(422)
-    expect((await c.money('/v1/me/investments', { opportunityId: 'opp_missing', amount: 100, currency: 'GBP' })).status).toBe(404)
-    expect((await c.money('/v1/me/investments', { opportunityId: opp.id, amount: 10001, currency: 'GBP' })).status).toBe(422)
+    expect((await c.money('/v1/me/pot/top-up', { amount: 99, currency: 'GBP', mix: 'earned_core' })).status).toBe(422)
+    expect((await c.money('/v1/me/pot/top-up', { amount: 10001, currency: 'GBP', mix: 'balanced' })).status).toBe(422)
 
-    const inv = await c.money('/v1/me/investments', { opportunityId: opp.id, amount: 6000, currency: 'GBP' })
-    expect([200, 201]).toContain(inv.status)
-    const s = inv.json.state
-    expect(s.balances.wallet).toBe(4000)
-    expect(s.balances.invested).toBe(6000)
-    const mine = s.portfolio.investments.find((i: any) => i.opportunityId === opp.id)!
+    const put = await c.money('/v1/me/pot/top-up', { amount: 6000, currency: 'GBP', mix: 'balanced' })
+    expect(put.status).toBe(201)
+    expect(put.json.result.spread.label).toMatch(/verified worker draws/)
+    expect(put.json.state.balances.wallet).toBe(4000)
+    expect(put.json.state.balances.invested).toBe(6000)
+    const mine = put.json.state.portfolio.investments[0]!
+    expect(mine.title).toMatch(/Kalo Pot/)
     expect(mine.projectedInterest).toBeGreaterThan(0)
 
-    let late = 0
-    for (let m = 0; m < opp.term + 12; m++) {
-      const r = await advance(c)
-      late += r.json.result.lateInvestments
-    }
+    for (let m = 0; m < mine.term + 12; m++) await advance(c)
     const end = await c.state()
     const done = end.portfolio.investments.find((i: any) => i.id === mine.id)!
     expect(done.status).toBe('completed')
     expect(done.principalReturned).toBe(6000)
-    expect(done.interestEarned).toBe(mine.projectedInterest)
     expect(end.balances.invested).toBe(0)
-    expect(end.balances.wallet).toBe(10000 + mine.projectedInterest)
-    expect(late).toBeGreaterThanOrEqual(0)
+    expect(end.balances.wallet).toBeGreaterThan(10000)
     expect((await c.ledgerOk()).ok).toBe(true)
   })
 
-  it('an opportunity can never be overfunded, even by concurrent investors', async () => {
-    const a = new Client()
-    const b = new Client()
-    await a.onboard()
-    await b.onboard()
-    const opp = (await a.call('GET', '/v1/me/opportunities')).json.opportunities.find((o: any) => o.status === 'open')
-    await env.DB.prepare('UPDATE opportunities SET raised = target - 500 WHERE id = ?').bind(opp.id).run()
-    const [ra, rb] = await Promise.all([
-      a.money('/v1/me/investments', { opportunityId: opp.id, amount: 500, currency: 'GBP' }),
-      b.money('/v1/me/investments', { opportunityId: opp.id, amount: 500, currency: 'GBP' }),
-    ])
-    const ok = [ra, rb].filter((r) => r.status === 200 || r.status === 201)
-    expect(ok).toHaveLength(1)
-    const row = await env.DB.prepare('SELECT raised, target, status FROM opportunities WHERE id = ?').bind(opp.id).first<any>()
-    expect(row.raised).toBe(row.target)
-    expect(row.status).toBe('funded')
-    // A fresh round of the same opportunity is listed.
-    const after = (await a.call('GET', '/v1/me/opportunities')).json.opportunities
-    expect(after.some((o: any) => o.title === opp.title && o.round === opp.round + 1 && o.status === 'open')).toBe(true)
+  it('concurrent put-ins cannot overdraw one wallet', async () => {
+    const c = new Client()
+    await c.onboard()
+    const results = await Promise.all(Array.from({ length: 8 }, () => c.money('/v1/me/pot/top-up', { amount: 2000, currency: 'GBP', mix: 'balanced' })))
+    const ok = results.filter((r) => r.status === 201)
+    expect(ok.length).toBe(5)
+    expect((await c.state()).balances.wallet).toBe(0)
+    expect((await c.ledgerOk()).ok).toBe(true)
+  })
+})
+
+const PII = ['Rise & Crumb', 'Hillside', 'Pedal Parcel', 'Fade Lab', 'Jollof', 'Northside', 'Peckham', 'borrower":']
+
+function assertNoLenderPii(payload: unknown, extra: string[] = []) {
+  const json = JSON.stringify(payload)
+  for (const needle of [...PII, ...extra]) expect(json).not.toContain(needle)
+  expect(json).not.toMatch(/"borrower"/)
+  expect(json).not.toMatch(/"location"/)
+}
+
+describe('blindfolded pot, anonymity and earned pay', () => {
+  it('never exposes borrower PII on lender-facing state or loan listings', async () => {
+    const c = new Client()
+    await c.onboard('Ada Lovelace')
+    const opps = await c.call('GET', '/v1/me/opportunities')
+    expect(opps.status).toBe(200)
+    expect(opps.json.opportunities).toEqual([])
+    assertNoLenderPii(opps.json, ['Ada Lovelace'])
+    const state = await c.call('GET', '/v1/me/state')
+    assertNoLenderPii({ pot: state.json.pot, portfolio: state.json.portfolio, opportunities: opps.json })
+    expect(state.json.pot.availableLiquidity).toBeGreaterThan(0)
+    expect(state.json.pot.instantMatch).toBe(true)
+  })
+
+  it('tops up the pot, auto-matches anonymously, and lets a borrower draw instantly', async () => {
+    const lender = new Client()
+    await lender.onboard()
+    const top = await lender.money('/v1/me/pot/top-up', { amount: 5000, currency: 'GBP', mix: 'balanced' })
+    expect(top.status).toBe(201)
+    expect(top.json.result.spread.drawCount).toBe(10)
+    expect(top.json.result.spread.label).toMatch(/verified worker draws/)
+    assertNoLenderPii({ spread: top.json.result.spread, portfolio: top.json.state.portfolio, pot: top.json.state.pot })
+    expect(JSON.stringify(top.json.result)).not.toMatch(/Loan #/)
+    expect(top.json.state.balances.invested).toBe(5000)
+    expect(top.json.state.pot.myContribution).toBe(5000)
+
+    const borrower = new Client()
+    await borrower.onboard()
+    expect((await borrower.call('POST', '/v1/me/work/link', { connector: 'adp', consent: true })).status).toBe(200)
+    const potBefore = (await borrower.call('GET', '/v1/me/state')).json.pot.availableLiquidity
+    const draw = await borrower.money('/v1/me/earned/draw', { amount: 5000, currency: 'GBP' })
+    expect(draw.status).toBe(201)
+    expect(draw.json.result.fee).toBe(200)
+    expect(draw.json.state.balances.wallet).toBe(10000 + 5000)
+    expect(draw.json.state.pot.availableLiquidity).toBe(potBefore - 5000)
+    expect(draw.json.message).toMatch(/Kalo Pot|payday|access fee/)
+    expect((await lender.call('GET', '/v1/me/state')).json.balances.invested).toBe(5000)
+  })
+
+  it('links demo work, draws earned pay, and deducts it on payday', async () => {
+    const c = new Client()
+    await c.onboard()
+    expect((await c.call('POST', '/v1/me/work/link', { connector: 'gusto', consent: true })).status).toBe(200)
+    const linked = await c.call('GET', '/v1/me/state')
+    expect(linked.json.earnedPay.linked).toBe(true)
+    expect(linked.json.earnedPay.availableNow).toBeGreaterThan(0)
+    expect(JSON.stringify(linked.json.earnedPay)).not.toMatch(/Ada|employer name/i)
+    const draw = await c.money('/v1/me/earned/draw', { amount: 2500, currency: 'GBP' })
+    expect(draw.status).toBe(201)
+    expect(draw.json.state.earnedPay.drawn).toBe(2500)
+    expect(draw.json.result.fee).toBe(200)
+    expect(draw.json.state.earnedPay.feesOwed).toBe(200)
+    expect(draw.json.state.earnedPay.paydayDeduction).toBe(2700)
+    expect(draw.json.state.earnedPay.paydayRemaining).toBe(draw.json.state.earnedPay.expectedPay - 2700)
+    expect(draw.json.state.balances.wallet).toBe(10000 + 2500)
+    const payday = await c.call('POST', '/v1/me/simulation/advance-month', {})
+    expect(payday.json.state.earnedPay.drawn).toBe(0)
+    expect(payday.json.state.earnedPay.feesOwed).toBe(0)
+    expect(payday.json.state.earnedPay.paydayRemaining).toBe(payday.json.state.earnedPay.expectedPay)
+    expect((await c.ledgerOk()).ok).toBe(true)
   })
 })
 

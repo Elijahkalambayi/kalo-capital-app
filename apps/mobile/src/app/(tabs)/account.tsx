@@ -31,7 +31,7 @@ export default function Account() {
       {(s, refetch, refreshing) => (
         <Screen testID="account" onRefresh={refetch} refreshing={refreshing}>
           <View style={{ gap: 4 }}>
-            <T v="eyebrow">Account</T>
+            <T v="eyebrow">Profile</T>
             <T v="title">{s.user.name}</T>
             <T v="small">{s.user.email}</T>
           </View>

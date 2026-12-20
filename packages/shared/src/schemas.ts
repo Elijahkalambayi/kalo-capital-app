@@ -79,6 +79,26 @@ export const investBody = z.object({
   currency: currencySchema,
 })
 
+export const potMixSchema = z.enum(['earned_core', 'balanced'])
+
+/** Put money into the blindfolded Kalo Pot. Mix defaults from the person's onboarding preference. */
+export const potTopUpBody = z.object({
+  amount: minorAmountSchema,
+  currency: currencySchema,
+  mix: potMixSchema.optional(),
+  risk: riskSchema.optional(),
+})
+
+export const workLinkBody = z.object({
+  connector: z.enum(['adp', 'workday', 'gusto', 'sage', 'open_banking']),
+  consent: z.literal(true, { message: 'Please confirm this simulated work connection.' }),
+})
+
+export const earnedDrawBody = z.object({
+  amount: minorAmountSchema,
+  currency: currencySchema,
+})
+
 export const creditDrawBody = z.object({
   amount: minorAmountSchema,
   term: z.union([z.literal(CREDIT_TERMS[0]), z.literal(CREDIT_TERMS[1])], { message: 'Choose a 3 or 6 month term.' }),
@@ -100,4 +120,7 @@ export type IdentityCheckBody = z.infer<typeof identityCheckBody>
 export type OnboardingCompleteBody = z.infer<typeof onboardingCompleteBody>
 export type MoneyMovementBody = z.infer<typeof moneyMovementBody>
 export type InvestBody = z.infer<typeof investBody>
+export type PotTopUpBody = z.infer<typeof potTopUpBody>
 export type CreditDrawBody = z.infer<typeof creditDrawBody>
+export type WorkLinkBody = z.infer<typeof workLinkBody>
+export type EarnedDrawBody = z.infer<typeof earnedDrawBody>

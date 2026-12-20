@@ -123,10 +123,9 @@ describe('concurrency: no double spend', () => {
   it('parallel investments and withdrawals share one balance', async () => {
     const c = new Client()
     await c.onboard()
-    const opps = (await c.call('GET', '/v1/me/opportunities')).json.opportunities.filter((o: any) => o.status === 'open')
     const ops = Array.from({ length: 12 }, (_, i) =>
       i % 2 === 0
-        ? c.money('/v1/me/investments', { opportunityId: opps[i % opps.length].id, amount: 2000, currency: 'GBP' })
+        ? c.money('/v1/me/pot/top-up', { amount: 2000, currency: 'GBP', mix: 'balanced' })
         : c.money('/v1/me/wallet/withdrawals', { amount: 2000, currency: 'GBP' }),
     )
     const results = await Promise.all(ops)

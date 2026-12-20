@@ -19,7 +19,8 @@ import { newId } from '../../infra/ids'
  */
 
 export type UserAccountKind = 'wallet' | 'invested' | 'credit'
-export type SystemAccountName = 'promotions' | 'interest_income' | 'borrower_interest' | 'payouts_in_flight' | 'demo_reset'
+export type SystemAccountName =
+  'promotions' | 'interest_income' | 'borrower_interest' | 'payouts_in_flight' | 'demo_reset' | 'kalo_pot' | 'loan_book' | 'pot_claims' | 'pot_reserve'
 
 export const userAccount = (userId: string, kind: UserAccountKind, currency: Currency) => `user:${userId}:${kind}:${currency}`
 export const systemAccount = (name: SystemAccountName, currency: Currency) => `system:${name}:${currency}`
@@ -35,6 +36,11 @@ export type EntryKind =
   | 'withdrawal_reversal'
   | 'investment'
   | 'investment_repayment'
+  | 'pot_topup'
+  | 'pot_seed'
+  | 'pot_release'
+  | 'earned_draw'
+  | 'earned_payday'
   | 'credit_drawdown'
   | 'credit_repayment'
   | 'credit_settlement'

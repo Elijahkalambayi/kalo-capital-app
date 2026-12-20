@@ -1,5 +1,7 @@
 import type { CreditTier } from './credit'
 import type { RiskAppetite, Goal, RiskBand } from './investing'
+import type { WorkConnector } from './earned'
+import type { PotMix, PotStats } from './pot'
 import type { BasisPoints, Currency, MinorUnits } from './money'
 import type { InstalmentStatus, TrustBreakdown } from './trust'
 
@@ -97,15 +99,18 @@ export interface CreditDTO {
   pastDrawdowns: DrawdownDTO[]
   tiers: readonly CreditTier[]
   minScore: number
+  /** Amount the borrower can draw instantly from the Kalo Pot, after KYC, affordability and pot liquidity. */
+  availableToDraw: MinorUnits
 }
 
+/** Lender-facing loan. Never includes borrower name, location or other PII. */
 export interface OpportunityDTO {
   id: string
   round: number
+  publicRef: string
   title: string
-  borrower: string
+  poolLabel: string
   category: string
-  location: string
   summary: string
   purpose: string
   currency: Currency
@@ -117,18 +122,23 @@ export interface OpportunityDTO {
   band: RiskBand
   bandLabel: string
   bandDescription: string
-  emoji: string
+  kycVerified: boolean
+  affordabilityVerified: boolean
   status: 'open' | 'funded'
   myInvested: MinorUnits
 }
 
+/** Lender-facing holding. Title is an anonymised loan reference, never a person. */
 export interface InvestmentDTO {
   id: string
   opportunityId: string
+  publicRef: string
   title: string
-  borrower: string
-  emoji: string
+  poolLabel: string
+  category: string
   band: RiskBand
+  kycVerified: boolean
+  affordabilityVerified: boolean
   principal: MinorUnits
   rateBps: BasisPoints
   term: number
@@ -141,12 +151,56 @@ export interface InvestmentDTO {
   status: 'active' | 'completed'
 }
 
+export interface PotAllocationDTO {
+  opportunityId: string
+  publicRef: string
+  title: string
+  category: string
+  band: RiskBand
+  amount: MinorUnits
+  rateBps: BasisPoints
+  term: number
+}
+
+export interface PotSpreadDTO {
+  drawCount: number
+  averageAmount: MinorUnits
+  label: string
+}
+
+export interface EarnedPayDTO {
+  linked: boolean
+  connector: WorkConnector | null
+  connectorLabel: string | null
+  hoursHundredths: number
+  hourlyRate: MinorUnits
+  earned: MinorUnits
+  availableNow: MinorUnits
+  drawn: MinorUnits
+  feesOwed: MinorUnits
+  expectedPay: MinorUnits
+  paydayDeduction: MinorUnits
+  paydayRemaining: MinorUnits
+  shifts: { label: string; hoursHundredths: number }[]
+}
+
+export interface PotDTO extends PotStats {
+  targetRateMinBps: BasisPoints
+  targetRateMaxBps: BasisPoints
+  myContribution: MinorUnits
+  myRisk: RiskAppetite | null
+  myMix: PotMix
+  seedLiquidity: MinorUnits
+  returnFundedBy: 'flat_access_fees'
+}
+
 export type ActivityKind =
   | 'welcome'
   | 'deposit'
   | 'withdraw'
   | 'withdraw_returned'
   | 'invest'
+  | 'pot_topup'
   | 'return'
   | 'late'
   | 'credit_approved'
@@ -154,6 +208,9 @@ export type ActivityKind =
   | 'credit_draw'
   | 'credit_repay'
   | 'credit_missed'
+  | 'work_linked'
+  | 'earned_draw'
+  | 'payday'
   | 'month'
   | 'identity'
   | 'reset'
@@ -195,6 +252,8 @@ export interface StateDTO {
   }
   trust: TrustBreakdown & { history: { month: number; label: string; score: number }[] }
   credit: CreditDTO
+  pot: PotDTO
+  earnedPay: EarnedPayDTO
   portfolio: {
     investments: InvestmentDTO[]
     principalOutstanding: MinorUnits
@@ -210,6 +269,7 @@ export interface StateDTO {
     maxWallet: MinorUnits
     minInvestment: MinorUnits
     minDrawdown: MinorUnits
+    minEarnedDraw: MinorUnits
     welcomeGrant: MinorUnits
   }
 }

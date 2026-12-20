@@ -1,16 +1,32 @@
 import type { ActivityDTO, ActivityKind, CreditDTO, DrawdownDTO, InstalmentDTO, InvestmentDTO, PaymentDTO, StateDTO } from '@kalo/shared'
-import { CREDIT_MIN_SCORE, CREDIT_TIERS, LIMITS, nextInstalment, projectedInterest, settlementQuote, simulatedMonthLabel, trustBreakdown } from '@kalo/shared'
+import { toEarnedPayDTO } from './earned'
+import {
+  CREDIT_MIN_SCORE,
+  CREDIT_TIERS,
+  LIMITS,
+  loanDisplayTitle,
+  nextInstalment,
+  projectedInterest,
+  settlementQuote,
+  simulatedMonthLabel,
+  trustBreakdown,
+  verifiedPoolLabel,
+} from '@kalo/shared'
 import type { ProviderBundle } from '../ports'
 import type { DrawdownRow, InstalmentRow, PaymentRow, UserSnapshot } from './snapshot'
 import { instalmentsOf, pendingWithdrawals, trustInputOf } from './snapshot'
+import type { PotRowStats } from './pot'
+import { toPotDTO } from './pot'
 
-/** Pure projection from stored rows to the API's state document. */
-export function toStateDTO(s: UserSnapshot, provider: Pick<ProviderBundle, 'name' | 'label'>): StateDTO {
+/** Pure projection from stored rows to the API's state document. Lender views never include borrower PII. */
+export function toStateDTO(s: UserSnapshot, provider: Pick<ProviderBundle, 'name' | 'label'>, pot: PotRowStats): StateDTO {
   const u = s.user
   const label = (m: number) => simulatedMonthLabel(u.sim_epoch, m, false)
   const breakdown = trustBreakdown(trustInputOf(s))
   const drawdowns = s.drawdowns.map((d) => toDrawdownDTO(d, instalmentsOf(s, d.id), u.sim_month, u.sim_epoch))
   const active = drawdowns.find((d) => d.status === 'active') ?? null
+  const approvedLimit = s.creditLine?.status === 'approved' ? s.creditLine.limit_amount : 0
+  const availableToDraw = s.creditLine?.status === 'approved' && !active ? Math.max(0, Math.min(approvedLimit, pot.availableCash)) : 0
 
   const credit: CreditDTO = {
     status: s.creditLine?.status ?? 'none',
@@ -23,15 +39,19 @@ export function toStateDTO(s: UserSnapshot, provider: Pick<ProviderBundle, 'name
     pastDrawdowns: drawdowns.filter((d) => d.status !== 'active').reverse(),
     tiers: CREDIT_TIERS,
     minScore: CREDIT_MIN_SCORE,
+    availableToDraw,
   }
 
   const investments: InvestmentDTO[] = s.investments.map((i) => ({
     id: i.id,
     opportunityId: i.opportunity_id,
-    title: i.title,
-    borrower: i.borrower,
-    emoji: i.emoji,
+    publicRef: i.public_ref,
+    title: loanDisplayTitle(i.public_ref, i.round, i.category),
+    poolLabel: verifiedPoolLabel(i.band),
+    category: i.category,
     band: i.band,
+    kycVerified: i.kyc_verified === 1,
+    affordabilityVerified: i.affordability_verified === 1,
     principal: i.principal,
     rateBps: i.rate_bps,
     term: i.term,
@@ -65,11 +85,13 @@ export function toStateDTO(s: UserSnapshot, provider: Pick<ProviderBundle, 'name
     balances: {
       wallet: s.balances.wallet,
       invested: s.balances.invested,
-      creditOutstanding: Math.max(0, -s.balances.credit),
+      creditOutstanding: Math.max(0, -s.balances.credit - (s.workLink?.drawn ?? 0)),
       pendingWithdrawals: pendingWithdrawals(s),
     },
     trust: { ...breakdown, history },
     credit,
+    pot: toPotDTO(pot, s),
+    earnedPay: toEarnedPayDTO(s.workLink, pot.availableCash),
     portfolio: {
       investments,
       principalOutstanding: investments.reduce((a, i) => a + (i.principal - i.principalReturned), 0),
@@ -95,6 +117,7 @@ export function toStateDTO(s: UserSnapshot, provider: Pick<ProviderBundle, 'name
       maxWallet: LIMITS.maxWallet,
       minInvestment: LIMITS.minInvestment,
       minDrawdown: LIMITS.minDrawdown,
+      minEarnedDraw: LIMITS.minEarnedDraw,
       welcomeGrant: LIMITS.welcomeGrant,
     },
   }

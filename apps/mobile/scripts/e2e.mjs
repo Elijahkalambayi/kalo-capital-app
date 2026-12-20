@@ -147,6 +147,12 @@ async function main() {
   page.on('pageerror', (e) => errors.push(e.message))
   const id = (t) => page.getByTestId(t).first()
   const shot = (n) => page.screenshot({ path: join(SHOTS, `${n}.png`) })
+  const clearToast = async () => {
+    await page
+      .getByTestId('toast')
+      .waitFor({ state: 'hidden', timeout: 5000 })
+      .catch(() => {})
+  }
   const email = `e2e+${Date.now()}@example.com`
   const password = 'kalo-e2e-Passphrase'
 
@@ -200,13 +206,16 @@ async function main() {
       await id('wallet-balance').waitFor({ timeout: 15000 })
     })
 
-    await step('dashboard shows £100 test wallet and trust gauge', async () => {
+    await step('dashboard shows £100 test wallet and the two main actions', async () => {
       await page.waitForFunction(() => document.querySelector('[data-testid="wallet-balance"]')?.textContent?.includes('100'))
-      await id('home-trust').waitFor()
+      await id('home-put-in').waitFor()
+      await id('home-take-out').waitFor()
+      await clearToast()
       await shot('03-dashboard')
     })
 
     await step('deposit: sandbox decline £13.13 shows failure', async () => {
+      await id('tab-wallet').click()
       await id('home-deposit').click()
       await id('deposit-amount').fill('13.13')
       await id('deposit-submit').click()
@@ -226,7 +235,7 @@ async function main() {
       while (Date.now() < deadline) {
         await fetch(API + '/__scheduled?cron=*+*+*+*+*').catch(() => {})
         const ok = await page
-          .waitForFunction(() => document.querySelector('[data-testid="wallet-balance"]')?.textContent?.includes('166.66'), null, { timeout: 5000 })
+          .waitForFunction(() => document.querySelector('[data-testid="wallet-tab-balance"]')?.textContent?.includes('166.66'), null, { timeout: 5000 })
           .then(() => true)
           .catch(() => false)
         if (ok) return
@@ -256,92 +265,79 @@ async function main() {
           .catch(() => false)
       )
         await id('tracking-done').click()
-      await page.waitForFunction(() => document.querySelector('[data-testid="wallet-balance"]')?.textContent?.includes('150'), null, { timeout: 30000 })
+      await page.waitForFunction(() => document.querySelector('[data-testid="wallet-tab-balance"]')?.textContent?.includes('150'), null, { timeout: 30000 })
     })
 
-    await step('invest from £1 in a P2P opportunity', async () => {
-      await id('tab-invest').click()
-      const card = page.locator('[data-testid^="opp-"]').first()
-      await card.waitFor()
-      await shot('04-invest')
-      await card.click()
-      await id('invest-amount').fill('0.50')
-      await id('invest-submit').click()
+    await step('put in spreads across anonymised worker draws', async () => {
+      await id('tab-index').click()
+      await id('home-put-in').click()
+      await id('pot-live').waitFor()
+      await id('how-blindfolded').waitFor()
+      await clearToast()
+      await shot('04-put-in')
+      await id('pot-amount').fill('0.50')
+      await id('pot-submit').click()
       await page
         .getByText(/minimum|at least/i)
         .first()
         .waitFor()
-      await id('invest-amount').fill('25')
-      await id('invest-preview').waitFor()
-      await id('invest-submit').click()
-      await page.getByText('You: £25.00').first().waitFor({ timeout: 15000 })
-      await id('invest-tabs-portfolio').click()
-      await id('portfolio-summary').waitFor({ timeout: 15000 })
+      await id('pot-mix-earned_core').click()
+      await id('pot-amount').fill('25')
+      await id('pot-preview').waitFor()
+      await id('pot-submit').click()
+      await id('pot-spread').waitFor({ timeout: 15000 })
+      await clearToast()
+      await shot('04b-spread')
+      const spread = await id('pot-spread').innerText()
+      if (!/verified worker draws/.test(spread)) throw new Error('missing anonymised diversification: ' + spread)
+      const names = await page.locator('body').innerText()
+      if (/Rise & Crumb|Fade Lab|Jollof Junction|Loan #/.test(names)) throw new Error('loan listing or borrower PII leaked onto lender screens')
+      await page.getByText('Done').click()
     })
 
-    await step('advance a simulated month pays interest', async () => {
-      const before = await id('portfolio-earned').innerText()
-      await id('tab-index').click()
+    await step('advance a simulated month pays a pot return', async () => {
+      await id('tab-wallet').click()
       await id('advance-month').click()
-      await page
-        .waitForFunction(() => /Month 1|month 1/i.test(document.querySelector('[data-testid="sim-month"]')?.textContent ?? ''), null, { timeout: 15000 })
-        .catch(() => {})
-      await id('tab-invest').click()
-      await id('invest-tabs-portfolio').click()
-      await page.waitForFunction((b) => document.querySelector('[data-testid="portfolio-earned"]')?.textContent !== b, before, { timeout: 15000 })
-      await shot('05-portfolio')
+      await page.waitForFunction(() => /January 2027|Month 1|month 1/i.test(document.body.innerText), null, { timeout: 15000 }).catch(() => {})
+      await id('activity').waitFor()
+      await shot('05-wallet')
     })
 
-    await step('credit: apply, draw, repay, settle', async () => {
-      await id('tab-credit').click()
-      for (let i = 0; i < 6; i++) {
-        await id('credit-apply').click()
-        await Promise.race([id('credit-limit').waitFor({ timeout: 15000 }), id('credit-declined').waitFor({ timeout: 15000 })])
-        if (
-          await id('credit-limit')
-            .isVisible()
-            .catch(() => false)
-        )
-          break
-        // Build history: advance a month and try again
-        await id('tab-index').click()
-        await id('advance-month').click()
-        await page.waitForTimeout(800)
-        await id('tab-credit').click()
-      }
-      await id('credit-limit').waitFor()
-      await shot('06-credit-approved')
-      await id('credit-borrow').click()
-      await id('draw-amount').fill('20')
-      await id('draw-term-3').click()
-      await id('draw-preview').waitFor()
-      await id('draw-submit').click()
-      await page
-        .getByText(/confirm|read the schedule|tick/i)
-        .first()
-        .waitFor()
-      await id('draw-ack').click()
-      await id('draw-submit').click()
-      await id('credit-outstanding').waitFor({ timeout: 15000 })
-      await id('credit-schedule').waitFor()
-      await id('credit-repay').click()
-      await page.waitForTimeout(1200)
-      await id('credit-settle').click()
-      await page
-        .getByText(/settle|confirm/i)
-        .first()
-        .waitFor()
-      const confirmBtn = page.getByTestId('credit-settle-confirm')
-      if (await confirmBtn.count()) await confirmBtn.click()
-      await id('credit-borrow').waitFor({ timeout: 15000 })
+    await step('take out earned pay with a flat fee and payday deduction', async () => {
+      await id('tab-index').click()
+      await id('home-take-out').click()
+      await id('borrower-privacy').waitFor()
+      await shot('06-take-out')
+      await id('link-work').click()
+      await id('work-connector-gusto').click()
+      await id('work-consent').click()
+      await id('work-submit').click()
+      await id('earned-available').waitFor({ timeout: 15000 })
+      await clearToast()
+      await shot('06b-earned-pay')
+      await id('earned-draw').click()
+      await id('payday-breakdown').waitFor()
+      await clearToast()
+      await shot('06c-earned-draw')
+      await id('earned-amount').fill('15')
+      await id('earned-fee').waitFor()
+      await id('earned-submit').click()
+      await id('earned-confirm-remaining').waitFor({ timeout: 15000 })
+      await id('earned-confirm-fee').waitFor()
+      await clearToast()
+      await shot('06d-earned-confirm')
+      await page.getByText('Done').click()
+      await id('take-out').waitFor({ timeout: 15000 })
+      await id('earned-payday-remaining').waitFor()
+      await shot('06e-take-out-after-draw')
+      await id('header-back').click()
     })
 
-    await step('trust breakdown, history and tips', async () => {
-      await id('tab-trust').click()
-      await id('trust-factors').waitFor()
-      await id('trust-history').waitFor()
-      await id('trust-tips').waitFor()
-      await shot('07-trust')
+    await step('learn explains the pot, fees and capital at risk', async () => {
+      await id('tab-learn').click()
+      await id('learn').waitFor()
+      await page.getByText('Capital at risk').first().waitFor()
+      await shot('07-learn')
     })
 
     await step('settings: hide balances masks the wallet', async () => {
@@ -366,6 +362,7 @@ async function main() {
       await page.getByText(/RESET/).nth(1).waitFor()
       await id('confirm-word').fill('RESET')
       await id('reset-confirm').click()
+      await id('tab-index').click()
       await id('tab-index').click()
       await page.waitForFunction(() => /£100\.00/.test(document.querySelector('[data-testid="wallet-balance"]')?.textContent ?? ''), null, { timeout: 15000 })
     })

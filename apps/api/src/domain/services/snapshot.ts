@@ -72,8 +72,11 @@ export interface InvestmentRow {
   late_months: number
   status: 'active' | 'completed'
   title: string
-  borrower: string
-  emoji: string
+  public_ref: string
+  category: string
+  round: number
+  kyc_verified: number
+  affordability_verified: number
 }
 
 export interface PaymentRow {
@@ -102,6 +105,18 @@ export interface ActivityRow {
   created_at: number
 }
 
+export interface WorkLinkRow {
+  user_id: string
+  connector: 'adp' | 'workday' | 'gusto' | 'sage' | 'open_banking'
+  hours_hundredths: number
+  hourly_rate: number
+  earned: number
+  drawn: number
+  fees_owed: number
+  expected_pay: number
+  linked_at: number
+}
+
 export interface UserSnapshot {
   user: UserRow
   balances: { wallet: number; invested: number; credit: number }
@@ -111,6 +126,7 @@ export interface UserSnapshot {
   savingMonths: number[]
   investments: InvestmentRow[]
   openPayments: PaymentRow[]
+  workLink: WorkLinkRow | null
   scoreHistory: { month: number; score: number }[]
   activity: ActivityRow[]
 }
@@ -132,10 +148,12 @@ export async function loadSnapshot(db: D1Database, userId: string, options: { fu
     ),
     q('SELECT month FROM saving_months WHERE user_id = ? ORDER BY month'),
     q(
-      `SELECT inv.*, o.title, o.borrower, o.emoji FROM investments inv JOIN opportunities o ON o.id = inv.opportunity_id
+      `SELECT inv.*, o.title, o.public_ref, o.category, o.round, o.kyc_verified, o.affordability_verified
+       FROM investments inv JOIN opportunities o ON o.id = inv.opportunity_id
        WHERE inv.user_id = ? AND inv.status IN ('active', 'completed') ORDER BY inv.created_at DESC`,
     ),
     q("SELECT * FROM payments WHERE user_id = ? AND status IN ('pending', 'processing') ORDER BY created_at"),
+    q('SELECT * FROM work_links WHERE user_id = ?'),
   ]
   if (options.full) {
     statements.push(
@@ -162,8 +180,9 @@ export async function loadSnapshot(db: D1Database, userId: string, options: { fu
     savingMonths: rows<{ month: number }>(5).map((m) => m.month),
     investments: rows<InvestmentRow>(6),
     openPayments: rows<PaymentRow>(7),
-    scoreHistory: options.full ? rows<{ month: number; score: number }>(8) : [],
-    activity: options.full ? rows<ActivityRow>(9) : [],
+    workLink: rows<WorkLinkRow>(8)[0] ?? null,
+    scoreHistory: options.full ? rows<{ month: number; score: number }>(9) : [],
+    activity: options.full ? rows<ActivityRow>(10) : [],
   }
 }
 

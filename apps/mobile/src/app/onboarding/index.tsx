@@ -16,15 +16,15 @@ type Goal = z.infer<typeof goalSchema>
 type Risk = z.infer<typeof riskSchema>
 
 const GOALS: { key: Goal; label: string; sub: string }[] = [
-  { key: 'invest', label: 'Grow my money', sub: 'Back small businesses from £1' },
-  { key: 'credit', label: 'Access fair credit', sub: 'Borrow small amounts responsibly' },
+  { key: 'invest', label: 'Put in to the pot', sub: 'Fund Anytime Pay without seeing who is paid' },
+  { key: 'credit', label: 'Take out earned pay', sub: 'Draw privately before payday' },
   { key: 'save', label: 'Build a saving habit', sub: 'Little and often' },
   { key: 'learn', label: 'Learn how money works', sub: 'Explore at my own pace' },
 ]
 const RISKS: { key: Risk; label: string; sub: string }[] = [
-  { key: 'cautious', label: 'Cautious', sub: 'Show me lower-risk opportunities only' },
-  { key: 'balanced', label: 'Balanced', sub: 'Lower and medium-risk opportunities' },
-  { key: 'adventurous', label: 'Adventurous', sub: 'Show me everything, including higher risk' },
+  { key: 'cautious', label: 'Earned-Wage Core', sub: 'Prefer verified earned-wage draws' },
+  { key: 'balanced', label: 'Balanced', sub: 'A wider mix of verified worker draws' },
+  { key: 'adventurous', label: 'Balanced plus', sub: 'Same pot, comfortable with a wider mix' },
 ]
 const STEPS = ['Your name', 'Your goal', 'Risk comfort', 'Identity check'] as const
 
@@ -147,7 +147,7 @@ export default function Onboarding() {
         {step === 2 ? (
           <>
             <T v="title">How do you feel about risk?</T>
-            <T v="muted">This sets which P2P opportunities we show you. You can change it at any time.</T>
+            <T v="muted">This sets how the Kalo Pot auto-matches your money. You can change it at any time.</T>
             <View style={{ gap: S.sm }} accessibilityRole="radiogroup">
               {RISKS.map((r) => (
                 <Chip

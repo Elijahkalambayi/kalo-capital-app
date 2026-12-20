@@ -9,9 +9,9 @@ import { useHealth } from '@/lib/queries'
 import { C, S } from '@/theme/tokens'
 
 const POINTS: { icon: IconName; label: string }[] = [
-  { icon: 'pound', label: 'Invest from £1' },
-  { icon: 'gauge', label: 'Behavioural Trust Score' },
-  { icon: 'book', label: 'Financial education' },
+  { icon: 'plus', label: 'Put In from £1' },
+  { icon: 'briefcase', label: 'Take Out earned pay' },
+  { icon: 'book', label: 'Learn how it works' },
 ]
 
 export default function Welcome() {
@@ -23,9 +23,9 @@ export default function Welcome() {
       </Row>
       <View style={{ gap: S.lg, marginTop: S.xxl }}>
         <StatusPill>In development · Prototype</StatusPill>
-        <T v="display">A new way to think about money.</T>
-        <T style={{ fontSize: 19, lineHeight: 26, color: C.onDark }}>Invest from £1. Access responsible credit. Build financial trust.</T>
-        <T v="muted">Try the full Kalo experience with £100 of test money: back small businesses, build your Trust Score and unlock fair credit.</T>
+        <T v="display">Anytime Pay, funded together.</T>
+        <T style={{ fontSize: 19, lineHeight: 26, color: C.onDark }}>Put in to a blindfolded community pot. Take out earned pay when you need it.</T>
+        <T v="muted">Try it with £100 of test money. Lenders never see worker names or employers. Capital at risk.</T>
       </View>
       <View style={{ gap: S.md, marginTop: S.md }}>
         <Button testID="cta-signup" label="Create a demo account" icon="arrowRight" onPress={() => router.push('/signup')} />

@@ -4,6 +4,8 @@ import { invalidState } from '../../http/errors'
 import type { Deps } from '../deps'
 import type { Posting } from '../ledger/ledger'
 import { postEntry, systemAccount, userAccount } from '../ledger/ledger'
+import { settleEarnedPayday } from './earned'
+import { releasePotPrincipal } from './pot'
 import { repayInstalment } from './credit'
 import { ActivityWriter, audit } from './journal'
 import type { IdempotencyContext, MutationOutcome, RequestMeta } from './mutation'
@@ -74,6 +76,7 @@ export async function advanceMonth(deps: Deps, userId: string, meta: RequestMeta
       if (unpaid.length === 0) batch.add("UPDATE drawdowns SET status = 'repaid' WHERE id = ? AND status = 'active'", d.id)
     }
 
+    if (snap.workLink) settleEarnedPayday(batch, snap.workLink, userId, cur, month, now, activity)
     batch.add('UPDATE users SET sim_month = ? WHERE id = ?', next, userId)
 
     // 2. Investment repayments.
@@ -86,7 +89,7 @@ export async function advanceMonth(deps: Deps, userId: string, meta: RequestMeta
       // Late this month: nothing arrives; it is caught up next month. Never late past the end of the term + 1.
       if (isLateThisMonth(inv.id, next, inv.band) && next - inv.start_month <= inv.term) {
         batch.add('UPDATE investments SET late_months = late_months + 1 WHERE id = ?', inv.id)
-        activity.add(next, 'late', `${inv.borrower} is late this month`, 'Repayments usually catch up next month.')
+        activity.add(next, 'late', 'A verified worker draw is late this month', 'Repayments usually catch up next month. No worker is named.')
         late++
         continue
       }
@@ -118,7 +121,7 @@ export async function advanceMonth(deps: Deps, userId: string, meta: RequestMeta
       if (gotInterest > 0) postings.push({ account: systemAccount('borrower_interest', cur), amount: -gotInterest })
       const entry = postEntry(batch, {
         kind: 'investment_repayment',
-        description: `Repayment from ${inv.borrower}`,
+        description: `Kalo Pot return`,
         currency: cur,
         userId,
         simMonth: next,
@@ -134,11 +137,13 @@ export async function advanceMonth(deps: Deps, userId: string, meta: RequestMeta
         done ? 'completed' : 'active',
         inv.id,
       )
+      // Returned principal leaves the pot: the lender now holds that cash in their wallet.
+      releasePotPrincipal(batch, cur, gotPrincipal, now, userId, next, 'Principal released from the Kalo Pot')
       activity.add(
         next,
         'return',
-        `${done ? 'Final repayment' : 'Repayment'} from ${inv.borrower}`,
-        `Includes ${formatMoney(gotInterest, cur)} interest`,
+        `${done ? 'Final Kalo Pot return' : 'Kalo Pot return'}`,
+        `Includes ${formatMoney(gotInterest, cur)} estimated return funded by flat access fees. Not guaranteed.`,
         total,
         entry,
       )
@@ -152,7 +157,7 @@ export async function advanceMonth(deps: Deps, userId: string, meta: RequestMeta
     const score = trustScore(trustInputOf(snap, { month: next, instalmentStatuses: statuses, hasActiveDrawdown: stillActive }))
     batch.add('INSERT OR REPLACE INTO score_history (user_id, month, score) VALUES (?, ?, ?)', userId, next, score)
     const label = simulatedMonthLabel(u.sim_epoch, next, false)
-    activity.add(next, 'month', `Moved to ${label}`, `Trust Score ${score}${score !== before ? ` (${score > before ? '+' : ''}${score - before})` : ''}`)
+    activity.add(next, 'month', `Moved to ${label}`, 'Simulated month advanced. Payday deductions and pot returns are applied.')
     audit(batch, {
       actorType: 'user',
       actorId: userId,

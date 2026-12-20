@@ -1,5 +1,15 @@
 import type { CreditDrawBody, InstalmentStatus } from '@kalo/shared'
-import { LIMITS, buildRepaymentSchedule, decideCredit, formatBps, formatMoney, nextInstalment, settlementQuote, trustScore } from '@kalo/shared'
+import {
+  LIMITS,
+  buildRepaymentSchedule,
+  creditInstalmentPrincipal,
+  decideCredit,
+  formatBps,
+  formatMoney,
+  nextInstalment,
+  settlementQuote,
+  trustScore,
+} from '@kalo/shared'
 import { AppError, insufficientFunds, invalidState } from '../../http/errors'
 import type { Batch } from '../../infra/db'
 import { newId } from '../../infra/ids'
@@ -12,6 +22,7 @@ import type { IdempotencyContext, MutationOutcome, RequestMeta } from './mutatio
 import { runUserMutation } from './mutation'
 import { callProvider, liveProviders } from './providers'
 import type { DrawdownRow, InstalmentRow, UserSnapshot } from './snapshot'
+import { loadPotStats } from './pot'
 import { activeDrawdown, instalmentsOf, trustInputOf } from './snapshot'
 
 /** Applying is a transparent, deterministic decision; the lending partner may confirm or reduce it. */
@@ -87,16 +98,20 @@ export async function applyForCredit(deps: Deps, userId: string, meta: RequestMe
 
 export async function drawCredit(deps: Deps, userId: string, body: CreditDrawBody, meta: RequestMeta, idem: IdempotencyContext) {
   const providers = liveProviders(deps)
-  return runUserMutation(deps, userId, idem, (snap, batch, now): MutationOutcome<{ drawdownId: string; totalRepayable: number }> => {
+  return runUserMutation(deps, userId, idem, async (snap, batch, now): Promise<MutationOutcome<{ drawdownId: string; totalRepayable: number }>> => {
     const u = snap.user
     const cur = u.currency
     const line = snap.creditLine
     if (!line || line.status !== 'approved') throw invalidState('Apply for credit and get approved first.')
+    if (u.identity_status !== 'passed') throw invalidState('Complete identity verification before drawing.')
     if (activeDrawdown(snap)) throw invalidState('You can have one drawdown at a time. Repay it to draw again.')
     if (body.amount < LIMITS.minDrawdown) throw new AppError('limit_exceeded', `The minimum drawdown is ${formatMoney(LIMITS.minDrawdown, cur)}.`)
     if (body.amount > line.limit_amount) throw new AppError('limit_exceeded', `Your limit is ${formatMoney(line.limit_amount, cur)}.`)
     if (snap.balances.wallet + body.amount > LIMITS.maxWallet)
       throw new AppError('limit_exceeded', `This would take your wallet over the ${formatMoney(LIMITS.maxWallet, cur)} cap.`)
+    const pot = await loadPotStats(deps.db, cur)
+    if (body.amount > pot.availableCash)
+      throw new AppError('limit_exceeded', `The Kalo Pot has ${formatMoney(pot.availableCash, cur)} available to draw right now.`)
 
     const schedule = buildRepaymentSchedule(body.amount, line.apr_bps, body.term, u.sim_month)
     const drawdownId = newId('drw')
@@ -116,12 +131,18 @@ export async function drawCredit(deps: Deps, userId: string, body: CreditDrawBod
     for (const i of schedule.instalments)
       batch.add('INSERT INTO instalments (drawdown_id, n, due_month, amount) VALUES (?, ?, ?, ?)', drawdownId, i.n, i.dueMonth, i.amount)
     const credit = userAccount(userId, 'credit', cur)
-    // The credit account carries the full amount owed (principal + interest) as a negative balance.
-    const postings: Posting[] = [...transfer(credit, userAccount(userId, 'wallet', cur), body.amount)]
+    // Instant draw: cash leaves the live Kalo Pot into the wallet. The credit
+    // account records principal + interest owed. Lenders never see this borrower.
+    const postings: Posting[] = [
+      { account: systemAccount('kalo_pot', cur), amount: -body.amount },
+      { account: userAccount(userId, 'wallet', cur), amount: body.amount },
+      { account: systemAccount('loan_book', cur), amount: body.amount },
+      { account: credit, amount: -body.amount },
+    ]
     if (schedule.interest > 0) postings.push(...transfer(credit, systemAccount('interest_income', cur), schedule.interest))
     const entry = postEntry(batch, {
       kind: 'credit_drawdown',
-      description: `Credit drawdown ${formatMoney(body.amount, cur)} over ${body.term} months`,
+      description: `Instant pot draw ${formatMoney(body.amount, cur)} over ${body.term} months`,
       currency: cur,
       userId,
       simMonth: u.sim_month,
@@ -132,8 +153,8 @@ export async function drawCredit(deps: Deps, userId: string, body: CreditDrawBod
     new ActivityWriter(batch, userId, now, cur).add(
       u.sim_month,
       'credit_draw',
-      'Credit drawn',
-      `${body.term} instalments, ${formatMoney(schedule.total, cur)} total to repay`,
+      'Drew from the Kalo Pot',
+      `${body.term} instalments, ${formatMoney(schedule.total, cur)} total to repay. Your identity stays hidden from lenders.`,
       body.amount,
       entry,
     )
@@ -155,7 +176,7 @@ export async function drawCredit(deps: Deps, userId: string, body: CreditDrawBod
     })
     return {
       result: { drawdownId, totalRepayable: schedule.total },
-      message: `${formatMoney(body.amount, cur)} added to your wallet. You'll repay ${formatMoney(schedule.total, cur)} over ${body.term} months.`,
+      message: `${formatMoney(body.amount, cur)} drawn instantly from the Kalo Pot. You'll repay ${formatMoney(schedule.total, cur)} over ${body.term} months.`,
       status: 201,
     }
   })
@@ -186,6 +207,13 @@ export function repayInstalment(
   const userId = snap.user.id
   const cur = snap.user.currency
   const amount = i.amount - i.paid
+  const principalPart = Math.min(amount, creditInstalmentPrincipal(d.principal, d.term, i.n))
+  const postings: Posting[] = [...transfer(userAccount(userId, 'wallet', cur), userAccount(userId, 'credit', cur), amount)]
+  // Principal cash returns to the pot so the next borrower can draw instantly.
+  if (principalPart > 0) {
+    postings.push({ account: systemAccount('kalo_pot', cur), amount: principalPart })
+    postings.push({ account: systemAccount('loan_book', cur), amount: -principalPart })
+  }
   const entry = postEntry(batch, {
     kind: 'credit_repayment',
     description: `Instalment ${i.n} of ${d.term}${meta.auto ? ' (autopay)' : ''}`,
@@ -194,7 +222,7 @@ export function repayInstalment(
     simMonth: month,
     idempotencyKey: meta.idempotencyKey,
     now,
-    postings: transfer(userAccount(userId, 'wallet', cur), userAccount(userId, 'credit', cur), amount),
+    postings,
   })
   const status = payInstalment(batch, i, month)
   activity.add(
@@ -270,9 +298,15 @@ export async function settleCredit(deps: Deps, userId: string, meta: RequestMeta
     if (quote.outstanding === 0) throw invalidState('Nothing is outstanding.')
     if (quote.payNow > snap.balances.wallet) throw insufficientFunds(`You need ${formatMoney(quote.payNow, cur)} in your wallet to settle.`)
     const credit = userAccount(userId, 'credit', cur)
+    const unpaid = inst.filter((i) => i.status === 'upcoming' || i.status === 'missed')
+    const principalLeft = unpaid.reduce((a, i) => a + creditInstalmentPrincipal(d.principal, d.term, i.n), 0)
     const postings: Posting[] = []
     if (quote.payNow > 0) postings.push(...transfer(userAccount(userId, 'wallet', cur), credit, quote.payNow))
     if (quote.rebate > 0) postings.push(...transfer(systemAccount('interest_income', cur), credit, quote.rebate))
+    if (principalLeft > 0) {
+      postings.push({ account: systemAccount('kalo_pot', cur), amount: principalLeft })
+      postings.push({ account: systemAccount('loan_book', cur), amount: -principalLeft })
+    }
     const entry = postEntry(batch, {
       kind: 'credit_settlement',
       description: `Early settlement${quote.rebate ? `, ${formatMoney(quote.rebate, cur)} interest rebate` : ''}`,

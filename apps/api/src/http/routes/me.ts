@@ -2,10 +2,13 @@ import { Hono } from 'hono'
 import {
   creditDrawBody,
   deleteAccountBody,
+  earnedDrawBody,
   emptyBody,
   identityCheckBody,
   investBody,
   moneyMovementBody,
+  potTopUpBody,
+  workLinkBody,
   onboardingCompleteBody,
   profilePatchBody,
   resetBody,
@@ -14,6 +17,8 @@ import {
 import { deleteAccount, exportAccount, resetDemo } from '../../domain/services/account'
 import { applyForCredit, drawCredit, repayCredit, settleCredit } from '../../domain/services/credit'
 import { invest, listOpportunities } from '../../domain/services/investing'
+import { topUpPot } from '../../domain/services/pot'
+import { drawEarned, linkWork } from '../../domain/services/earned'
 import { completeOnboarding, identityCheck, updateProfile, updateSettings } from '../../domain/services/profile'
 import { advanceMonth } from '../../domain/services/simulation'
 import { toPaymentDTO } from '../../domain/services/stateView'
@@ -76,6 +81,18 @@ meRoutes.get('/opportunities', async (c) => c.json({ opportunities: await listOp
 meRoutes.post('/investments', async (c) => {
   const body = await parseBody(c, investBody)
   return mutate(c, body, MONEY, (d, idem) => invest(d, uid(c), body, meta(c), idem!))
+})
+meRoutes.post('/pot/top-up', async (c) => {
+  const body = await parseBody(c, potTopUpBody)
+  return mutate(c, body, MONEY, (d, idem) => topUpPot(d, uid(c), body, meta(c), idem!))
+})
+meRoutes.post('/work/link', async (c) => {
+  const body = await parseBody(c, workLinkBody)
+  return mutate(c, body, OPTIONAL, (d, idem) => linkWork(d, uid(c), body, meta(c), idem))
+})
+meRoutes.post('/earned/draw', async (c) => {
+  const body = await parseBody(c, earnedDrawBody)
+  return mutate(c, body, MONEY, (d, idem) => drawEarned(d, uid(c), body, meta(c), idem!))
 })
 
 meRoutes.post('/credit/apply', async (c) => {

@@ -1,4 +1,4 @@
-import { LIMITS, formatMoney } from '@kalo/shared'
+import { LIMITS, creditInstalmentPrincipal, formatMoney } from '@kalo/shared'
 import { AppError, invalidState } from '../../http/errors'
 import { verifyPassword } from '../../infra/crypto'
 import type { Deps } from '../deps'
@@ -8,7 +8,8 @@ import { ActivityWriter, audit } from './journal'
 import type { Batch } from '../../infra/db'
 import type { IdempotencyContext, MutationOutcome, RequestMeta } from './mutation'
 import { runUserMutation } from './mutation'
-import type { UserSnapshot } from './snapshot'
+import { releasePotPrincipal, restorePotPrincipal } from './pot'
+import { instalmentsOf, type UserSnapshot } from './snapshot'
 
 /** Moves every non-zero user balance to the demo_reset system account in one balanced entry. */
 function zeroBalances(batch: Batch, snap: UserSnapshot, kind: EntryKind, description: string, now: number): string | null {
@@ -41,9 +42,20 @@ export async function resetDemo(deps: Deps, userId: string, meta: RequestMeta, i
     if (snap.openPayments.length) throw new AppError('payment_in_progress', 'Wait for your pending payment to finish before resetting.')
     const cur = snap.user.currency
     zeroBalances(batch, snap, 'demo_reset', 'Demo reset', now)
+    // Keep the shared pot whole: return undrawn lender principal and any outstanding borrower principal.
+    const lenderLeft = snap.investments.filter((i) => i.status === 'active').reduce((a, i) => a + (i.principal - i.principal_returned), 0)
+    releasePotPrincipal(batch, cur, lenderLeft, now, userId, snap.user.sim_month, 'Demo reset: lender principal released from pot')
+    for (const d of snap.drawdowns.filter((x) => x.status === 'active')) {
+      const unpaid = instalmentsOf(snap, d.id).filter((i) => i.status === 'upcoming' || i.status === 'missed')
+      const principalLeft = unpaid.reduce((a, i) => a + creditInstalmentPrincipal(d.principal, d.term, i.n), 0)
+      restorePotPrincipal(batch, cur, principalLeft, now, userId, snap.user.sim_month, 'Demo reset: drawn principal returned to pot')
+    }
     batch.add("UPDATE investments SET status = 'closed' WHERE user_id = ? AND status <> 'closed'", userId)
     batch.add("UPDATE drawdowns SET status = 'closed' WHERE user_id = ? AND status <> 'closed'", userId)
-    for (const table of ['credit_lines', 'saving_months', 'score_history', 'activity']) batch.add(`DELETE FROM ${table} WHERE user_id = ?`, userId)
+    if (snap.workLink?.drawn)
+      restorePotPrincipal(batch, cur, snap.workLink.drawn, now, userId, snap.user.sim_month, 'Demo reset: earned-pay principal returned to pot')
+    for (const table of ['credit_lines', 'saving_months', 'score_history', 'activity', 'work_links'])
+      batch.add(`DELETE FROM ${table} WHERE user_id = ?`, userId)
     batch.add('UPDATE users SET sim_month = 0, sim_epoch = ? WHERE id = ?', now, userId)
     let granted = 0
     const activity = new ActivityWriter(batch, userId, now, cur)
@@ -74,7 +86,10 @@ export async function deleteAccount(deps: Deps, userId: string, password: string
     if (!(await verifyPassword(password, snap.user.password_hash))) throw new AppError('invalid_credentials', 'That password is not right.')
     if (snap.openPayments.length) throw new AppError('payment_in_progress', 'Wait for your pending payment to finish first.')
     if (snap.drawdowns.some((d) => d.status === 'active')) throw invalidState('Repay or settle your credit before deleting your account.')
+    if (snap.workLink?.drawn) throw invalidState('Wait for payday to clear your earned-pay draw before deleting your account.')
     zeroBalances(batch, snap, 'account_closure', 'Account closed', now)
+    const lenderLeft = snap.investments.filter((i) => i.status === 'active').reduce((a, i) => a + (i.principal - i.principal_returned), 0)
+    releasePotPrincipal(batch, snap.user.currency, lenderLeft, now, userId, snap.user.sim_month, 'Account closed: lender principal released from pot')
     batch.add("UPDATE users SET status = 'deleted', email = ?, name = '', password_hash = '!' WHERE id = ?", `deleted+${userId}@invalid.kalo`, userId)
     batch.add("UPDATE sessions SET revoked_at = ?, revoke_reason = 'account_deleted' WHERE user_id = ? AND revoked_at IS NULL", now, userId)
     audit(batch, { actorType: 'user', actorId: userId, action: 'account.delete', requestId: meta.requestId, ipHash: meta.ipHash, now })
