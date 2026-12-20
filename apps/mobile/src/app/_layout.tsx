@@ -70,6 +70,7 @@ function Navigator() {
         <Stack.Screen name="take-out" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
         <Stack.Screen name="link-work" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
         <Stack.Screen name="earned-draw" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
+        <Stack.Screen name="portal" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
         <Stack.Screen name="activity" options={{ animation: 'slide_from_right' }} />
       </Stack.Protected>
     </Stack>

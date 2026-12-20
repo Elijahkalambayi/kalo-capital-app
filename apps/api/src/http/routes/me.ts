@@ -3,6 +3,7 @@ import {
   creditDrawBody,
   deleteAccountBody,
   earnedDrawBody,
+  earnedPrefsBody,
   emptyBody,
   identityCheckBody,
   investBody,
@@ -13,12 +14,13 @@ import {
   profilePatchBody,
   resetBody,
   settingsPatchBody,
+  shiftCompleteBody,
 } from '@kalo/shared'
 import { deleteAccount, exportAccount, resetDemo } from '../../domain/services/account'
 import { applyForCredit, drawCredit, repayCredit, settleCredit } from '../../domain/services/credit'
 import { invest, listOpportunities } from '../../domain/services/investing'
 import { topUpPot } from '../../domain/services/pot'
-import { drawEarned, linkWork } from '../../domain/services/earned'
+import { completeShift, drawEarned, linkWork, previewEmptyShifts, setEarnedPrefs } from '../../domain/services/earned'
 import { completeOnboarding, identityCheck, updateProfile, updateSettings } from '../../domain/services/profile'
 import { advanceMonth } from '../../domain/services/simulation'
 import { toPaymentDTO } from '../../domain/services/stateView'
@@ -93,6 +95,18 @@ meRoutes.post('/work/link', async (c) => {
 meRoutes.post('/earned/draw', async (c) => {
   const body = await parseBody(c, earnedDrawBody)
   return mutate(c, body, MONEY, (d, idem) => drawEarned(d, uid(c), body, meta(c), idem!))
+})
+meRoutes.post('/earned/prefs', async (c) => {
+  const body = await parseBody(c, earnedPrefsBody)
+  return mutate(c, body, OPTIONAL, (d, idem) => setEarnedPrefs(d, uid(c), body, meta(c), idem))
+})
+meRoutes.post('/shifts/complete', async (c) => {
+  const body = await parseBody(c, shiftCompleteBody)
+  return mutate(c, body, OPTIONAL, (d, idem) => completeShift(d, uid(c), body, meta(c), idem))
+})
+meRoutes.post('/shifts/preview-empty', async (c) => {
+  const body = await parseBody(c, emptyBody)
+  return mutate(c, body, OPTIONAL, (d, idem) => previewEmptyShifts(d, uid(c), meta(c), idem))
 })
 
 meRoutes.post('/credit/apply', async (c) => {

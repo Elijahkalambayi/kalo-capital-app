@@ -91,7 +91,7 @@ export function toStateDTO(s: UserSnapshot, provider: Pick<ProviderBundle, 'name
     trust: { ...breakdown, history },
     credit,
     pot: toPotDTO(pot, s),
-    earnedPay: toEarnedPayDTO(s.workLink, pot.availableCash),
+    earnedPay: toEarnedPayDTO(s.workLink, pot.availableCash, s.shifts, s.earnedDraws, s.user.sim_month),
     portfolio: {
       investments,
       principalOutstanding: investments.reduce((a, i) => a + (i.principal - i.principalReturned), 0),

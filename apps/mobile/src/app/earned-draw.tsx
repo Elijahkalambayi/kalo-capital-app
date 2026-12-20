@@ -91,10 +91,12 @@ function Draw({ s }: { s: StateDTO }) {
         <T v="display" style={{ fontSize: 32 }} testID="earned-draw-available">
           {gbp(e.availableNow)}
         </T>
-        <KV k="Verified hours" v={earnedPayHours(e.hoursHundredths)} />
-        {e.shifts.map((sh) => (
-          <KV key={sh.label} k={sh.label} v={earnedPayHours(sh.hoursHundredths)} />
-        ))}
+        {e.unlockHint ? <T v="small">{e.unlockHint}</T> : null}
+        <KV k="Completed shifts" v={String(e.completedShifts)} />
+        <KV k="Verified earnings" v={gbp(e.verifiedEarnings)} />
+        <KV k="Cap" v={`${e.capPercent}% of ${e.window}`} />
+        <KV k="Already drawn" v={gbp(e.drawnInWindow)} />
+        <KV k="Verified hours" v={earnedPayHours(e.windows.find((w) => w.window === e.window)?.hoursHundredths ?? 0)} />
       </Glass>
       <Glass testID="payday-breakdown">
         <T v="h3">Payday deduction</T>
@@ -115,7 +117,14 @@ function Draw({ s }: { s: StateDTO }) {
         hint={`From ${gbp(s.limits.minEarnedDraw)}. Instant from the Kalo Pot.`}
       />
       {form ? <Notice tone="bad">{form}</Notice> : null}
-      <Button testID="earned-submit" label="Draw Now" icon="arrowRight" loading={m.isPending} onPress={submit} />
+      <Button
+        testID="earned-submit"
+        label="Draw Now"
+        icon="arrowRight"
+        loading={m.isPending}
+        onPress={submit}
+        disabled={e.availableNow < s.limits.minEarnedDraw}
+      />
     </Screen>
   )
 }

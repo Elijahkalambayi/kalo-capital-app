@@ -115,6 +115,36 @@ export interface WorkLinkRow {
   fees_owed: number
   expected_pay: number
   linked_at: number
+  cap_bps: number
+  earnings_window: 'day' | 'week' | 'month'
+  sim_day: number
+  preview_empty: number
+}
+
+export interface WorkShiftRow {
+  id: string
+  user_id: string
+  sim_month: number
+  day_index: number
+  label: string
+  start_time: string
+  end_time: string
+  hours_hundredths: number
+  hourly_rate: number
+  earned_amount: number
+  status: 'scheduled' | 'in_progress' | 'completed'
+  completed_at: number | null
+}
+
+export interface EarnedDrawRow {
+  id: string
+  user_id: string
+  sim_month: number
+  day_index: number
+  amount: number
+  fee: number
+  settled: number
+  created_at: number
 }
 
 export interface UserSnapshot {
@@ -127,6 +157,8 @@ export interface UserSnapshot {
   investments: InvestmentRow[]
   openPayments: PaymentRow[]
   workLink: WorkLinkRow | null
+  shifts: WorkShiftRow[]
+  earnedDraws: EarnedDrawRow[]
   scoreHistory: { month: number; score: number }[]
   activity: ActivityRow[]
 }
@@ -154,6 +186,8 @@ export async function loadSnapshot(db: D1Database, userId: string, options: { fu
     ),
     q("SELECT * FROM payments WHERE user_id = ? AND status IN ('pending', 'processing') ORDER BY created_at"),
     q('SELECT * FROM work_links WHERE user_id = ?'),
+    q('SELECT * FROM work_shifts WHERE user_id = ? ORDER BY sim_month, day_index, start_time'),
+    q('SELECT * FROM earned_draws WHERE user_id = ? ORDER BY created_at'),
   ]
   if (options.full) {
     statements.push(
@@ -181,8 +215,10 @@ export async function loadSnapshot(db: D1Database, userId: string, options: { fu
     investments: rows<InvestmentRow>(6),
     openPayments: rows<PaymentRow>(7),
     workLink: rows<WorkLinkRow>(8)[0] ?? null,
-    scoreHistory: options.full ? rows<{ month: number; score: number }>(9) : [],
-    activity: options.full ? rows<ActivityRow>(10) : [],
+    shifts: rows<WorkShiftRow>(9),
+    earnedDraws: rows<EarnedDrawRow>(10),
+    scoreHistory: options.full ? rows<{ month: number; score: number }>(11) : [],
+    activity: options.full ? rows<ActivityRow>(12) : [],
   }
 }
 

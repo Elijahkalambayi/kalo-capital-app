@@ -54,7 +54,7 @@ export async function resetDemo(deps: Deps, userId: string, meta: RequestMeta, i
     batch.add("UPDATE drawdowns SET status = 'closed' WHERE user_id = ? AND status <> 'closed'", userId)
     if (snap.workLink?.drawn)
       restorePotPrincipal(batch, cur, snap.workLink.drawn, now, userId, snap.user.sim_month, 'Demo reset: earned-pay principal returned to pot')
-    for (const table of ['credit_lines', 'saving_months', 'score_history', 'activity', 'work_links'])
+    for (const table of ['credit_lines', 'saving_months', 'score_history', 'activity', 'earned_draws', 'work_shifts', 'work_links'])
       batch.add(`DELETE FROM ${table} WHERE user_id = ?`, userId)
     batch.add('UPDATE users SET sim_month = 0, sim_epoch = ? WHERE id = ?', now, userId)
     let granted = 0

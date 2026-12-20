@@ -99,6 +99,15 @@ export const earnedDrawBody = z.object({
   currency: currencySchema,
 })
 
+export const earnedPrefsBody = z.object({
+  capPercent: z.union([z.literal(25), z.literal(50), z.literal(75)]),
+  window: z.enum(['day', 'week', 'month']),
+})
+
+export const shiftCompleteBody = z.object({
+  shiftId: z.string().min(1).max(80),
+})
+
 export const creditDrawBody = z.object({
   amount: minorAmountSchema,
   term: z.union([z.literal(CREDIT_TERMS[0]), z.literal(CREDIT_TERMS[1])], { message: 'Choose a 3 or 6 month term.' }),
@@ -124,3 +133,5 @@ export type PotTopUpBody = z.infer<typeof potTopUpBody>
 export type CreditDrawBody = z.infer<typeof creditDrawBody>
 export type WorkLinkBody = z.infer<typeof workLinkBody>
 export type EarnedDrawBody = z.infer<typeof earnedDrawBody>
+export type EarnedPrefsBody = z.infer<typeof earnedPrefsBody>
+export type ShiftCompleteBody = z.infer<typeof shiftCompleteBody>

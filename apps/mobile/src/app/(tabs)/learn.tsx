@@ -16,7 +16,7 @@ const LESSONS = [
   },
   {
     title: 'Anytime Pay',
-    body: 'After linking work, a worker can draw up to half of verified earned pay before payday. The draw arrives from the live pot.',
+    body: 'Pay unlocks only after a completed shift. A worker can then draw 25%, 50% or 75% of verified Day, Week or Month earnings. The draw arrives from the live pot.',
   },
   {
     title: 'A flat access fee',

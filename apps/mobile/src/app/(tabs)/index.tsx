@@ -54,13 +54,16 @@ export default function Home() {
             <View style={{ gap: S.sm }}>
               <Button testID="home-put-in" label="Put In" icon="plus" onPress={() => router.push('/put-in')} />
               <Button testID="home-take-out" label="Take Out" icon="arrowDown" variant="ghost" onPress={() => router.push('/take-out')} />
+              <Button testID="home-portal" label="Financial Portal" variant="ghost" onPress={() => router.push('/portal')} />
             </View>
 
             {s.earnedPay.linked ? (
               <Glass testID="home-earned">
                 <T v="eyebrow">Available to Draw Now</T>
                 <T v="num">{gbp(s.earnedPay.availableNow)}</T>
-                <T v="small">Up to 50% of verified earned pay, capped for this demo.</T>
+                <T v="small">
+                  {s.earnedPay.capPercent}% of completed {s.earnedPay.window} shifts. Pay unlocks only after a shift is completed.
+                </T>
               </Glass>
             ) : null}
 

@@ -1,6 +1,6 @@
 import type { CreditTier } from './credit'
 import type { RiskAppetite, Goal, RiskBand } from './investing'
-import type { WorkConnector } from './earned'
+import type { CapPercent, EarningsWindow, ShiftStatus, WorkConnector } from './earned'
 import type { PotMix, PotStats } from './pot'
 import type { BasisPoints, Currency, MinorUnits } from './money'
 import type { InstalmentStatus, TrustBreakdown } from './trust'
@@ -168,6 +168,41 @@ export interface PotSpreadDTO {
   label: string
 }
 
+export interface ShiftDTO {
+  id: string
+  label: string
+  dayIndex: number
+  dateLabel: string
+  startTime: string
+  endTime: string
+  hoursHundredths: number
+  hourlyRate: MinorUnits
+  earnedAmount: MinorUnits
+  status: ShiftStatus
+  unlocked: boolean
+}
+
+export interface EarnedDrawDTO {
+  id: string
+  amount: MinorUnits
+  fee: MinorUnits
+  dayIndex: number
+  settled: boolean
+  createdAt: number
+}
+
+export interface WindowOverviewDTO {
+  window: EarningsWindow
+  completedShifts: number
+  hoursHundredths: number
+  verifiedEarnings: MinorUnits
+  capPercent: CapPercent
+  capAmount: MinorUnits
+  drawn: MinorUnits
+  fees: MinorUnits
+  available: MinorUnits
+}
+
 export interface EarnedPayDTO {
   linked: boolean
   connector: WorkConnector | null
@@ -181,7 +216,18 @@ export interface EarnedPayDTO {
   expectedPay: MinorUnits
   paydayDeduction: MinorUnits
   paydayRemaining: MinorUnits
-  shifts: { label: string; hoursHundredths: number }[]
+  capPercent: CapPercent
+  window: EarningsWindow
+  simDay: number
+  completedShifts: number
+  verifiedEarnings: MinorUnits
+  drawnInWindow: MinorUnits
+  capAmount: MinorUnits
+  unlockHint: string | null
+  previewEmpty: boolean
+  shifts: ShiftDTO[]
+  draws: EarnedDrawDTO[]
+  windows: WindowOverviewDTO[]
 }
 
 export interface PotDTO extends PotStats {

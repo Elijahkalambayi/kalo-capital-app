@@ -1,15 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
-  allocateAutoMatch,
-  earnedAccessFee,
-  earnedAvailable,
-  earnedWages,
-  loanDisplayTitle,
-  paydayPayout,
-  potStats,
-  publicRefFor,
-  spreadWorkerDraws,
-} from '../src'
+import { allocateAutoMatch, earnedAccessFee, earnedWages, loanDisplayTitle, paydayPayout, potStats, publicRefFor, spreadWorkerDraws } from '../src'
 
 describe('Blindfolded pot and earned pay', () => {
   it('builds anonymised loan titles and never needs a borrower name', () => {
@@ -44,10 +34,9 @@ describe('Blindfolded pot and earned pay', () => {
     expect(stats.instantMatch).toBe(true)
   })
 
-  it('caps earned-pay access and shows the payday remainder', () => {
+  it('shows the payday remainder after an earned-pay draw', () => {
     const earned = earnedWages(3650, 1350)
     expect(earned).toBe(49_275)
-    expect(earnedAvailable(earned, 0, 10_000_00)).toBe(200_00)
     expect(paydayPayout(earned, 50_00)).toEqual({ expectedPay: earned, drawn: 50_00, fees: 0, deduction: 50_00, remaining: earned - 50_00 })
   })
 

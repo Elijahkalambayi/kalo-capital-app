@@ -314,7 +314,64 @@ async function main() {
       await id('work-submit').click()
       await id('earned-available').waitFor({ timeout: 15000 })
       await clearToast()
+      const locked = await id('earned-available').innerText()
+      if (!/£0\.00/.test(locked)) throw new Error('day pay should stay locked until a shift is completed: ' + locked)
+      await id('earned-unlock-hint').waitFor()
+      await shot('06b-earned-locked')
+      await id('complete-shift').scrollIntoViewIfNeeded()
+      await shot('06b-complete-shift')
+      await id('complete-shift').click()
+      await page.waitForFunction(
+        () => {
+          const text = document.querySelector('[data-testid="earned-available"]')?.textContent ?? ''
+          return text !== '' && !/£0\.00/.test(text)
+        },
+        null,
+        { timeout: 15000 },
+      )
+      await clearToast()
+      await id('earned-available').scrollIntoViewIfNeeded()
+      await shot('06b-earned-unlocked')
       await shot('06b-earned-pay')
+      await id('cap-25').click()
+      await page.waitForFunction(() => /25%/.test(document.querySelector('[data-testid="earned-cap"]')?.textContent ?? ''), null, { timeout: 15000 })
+      await id('earned-available').scrollIntoViewIfNeeded()
+      await shot('06b-cap-25')
+      await id('cap-75').click()
+      await page.waitForFunction(() => /75%/.test(document.querySelector('[data-testid="earned-cap"]')?.textContent ?? ''), null, { timeout: 15000 })
+      await id('earned-available').scrollIntoViewIfNeeded()
+      await shot('06b-cap-75')
+      await id('window-week').click()
+      await page.waitForFunction(() => Number(document.querySelector('[data-testid="earned-completed-shifts"]')?.textContent ?? '0') >= 2, null, {
+        timeout: 15000,
+      })
+      await id('earned-available').scrollIntoViewIfNeeded()
+      await shot('06b-window-week')
+      await id('window-month').click()
+      await page.waitForFunction(() => Number(document.querySelector('[data-testid="earned-completed-shifts"]')?.textContent ?? '0') >= 4, null, {
+        timeout: 15000,
+      })
+      await id('earned-available').scrollIntoViewIfNeeded()
+      await shot('06b-window-month')
+      await id('window-day').click()
+      await id('cap-50').click()
+      await page.waitForFunction(() => /50%/.test(document.querySelector('[data-testid="earned-cap"]')?.textContent ?? ''), null, { timeout: 15000 })
+      await id('cap-50').scrollIntoViewIfNeeded()
+      await clearToast()
+      await shot('06b-caps')
+      await id('preview-empty-shifts').click()
+      await page.waitForFunction(() => /£0\.00/.test(document.querySelector('[data-testid="earned-available"]')?.textContent ?? ''), null, { timeout: 15000 })
+      await shot('06b-preview-empty')
+      await id('restore-shifts').click()
+      await page.waitForFunction(
+        () => {
+          const text = document.querySelector('[data-testid="earned-available"]')?.textContent ?? ''
+          return text !== '' && !/£0\.00/.test(text)
+        },
+        null,
+        { timeout: 15000 },
+      )
+      await clearToast()
       await id('earned-draw').click()
       await id('payday-breakdown').waitFor()
       await clearToast()
@@ -330,6 +387,24 @@ async function main() {
       await id('take-out').waitFor({ timeout: 15000 })
       await id('earned-payday-remaining').waitFor()
       await shot('06e-take-out-after-draw')
+      await id('header-back').click()
+    })
+
+    await step('financial portal shows shifts, caps and the blindfolded pot', async () => {
+      await id('home-portal').click()
+      await id('portal').waitFor({ timeout: 15000 })
+      await id('portal-overview').waitFor()
+      await id('portal-window-week').click()
+      await id('portal-window-month').click()
+      await id('portal-window-day').click()
+      await id('portal-shifts').waitFor()
+      await id('portal-draws').waitFor()
+      await id('portal-pot').waitFor()
+      const potCopy = await id('portal-pot').innerText()
+      if (!/Capital at risk/.test(potCopy)) throw new Error('portal pot summary missing Capital at risk: ' + potCopy)
+      await shot('06f-portal')
+      await id('portal-pot').scrollIntoViewIfNeeded()
+      await shot('06f-portal-pot')
       await id('header-back').click()
     })
 

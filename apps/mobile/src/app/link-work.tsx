@@ -65,7 +65,7 @@ function Form() {
         ))}
       </View>
       <Glass>
-        <T v="small">After linking, this prototype records simulated verified shifts and shows your Earned & Available Now balance.</T>
+        <T v="small">After linking, this prototype records simulated shifts. Pay unlocks only after a shift is completed.</T>
       </Glass>
       <Checkbox testID="work-consent" label="I understand this is a simulated work connection for the prototype." value={consent} onChange={setConsent} />
       {error ? (

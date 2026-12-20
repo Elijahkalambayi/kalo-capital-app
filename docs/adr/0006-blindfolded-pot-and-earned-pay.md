@@ -5,6 +5,6 @@
 - **Decision:**
   - The product is Anytime Pay funded by one shared Kalo Pot. Lender responses do not list individual loans or any worker PII.
   - A put-in enters `kalo_pot` and is described as a spread of anonymised worker draws. Target returns are estimates funded by flat access fees.
-  - A worker links demo payroll or Open Banking, draws up to 50% of verified earned pay, pays a flat £2–£3 fee, and sees the payday deduction.
+  - A worker links demo payroll or Open Banking. Pay unlocks only from completed shifts. The worker chooses a 25%, 50% or 75% cap over a Day, Week or Month window, pays a flat £2–£3 fee, and sees the payday deduction.
   - Demo payroll / Open Banking connectors collect no real credentials.
 - **Consequences:** The prototype can show the full pot, draw and earned-pay journeys with test money. Live payroll, Open Banking and regulated safeguarding remain partner work.
