@@ -211,7 +211,8 @@ describe('blindfolded pot, anonymity and earned pay', () => {
     expect(linked.json.earnedPay.linked).toBe(true)
     expect(linked.json.earnedPay.availableNow).toBe(0)
     expect(linked.json.earnedPay.unlockHint).toMatch(/completed/)
-    expect(JSON.stringify(linked.json.earnedPay)).not.toMatch(/Ada|employer name/i)
+    // Shift ids are hex, so a case-insensitive "Ada" match would flake on ids such as "...ada...".
+    expect(JSON.stringify(linked.json.earnedPay)).not.toMatch(/Ada|employer name/)
     await completeToday(c)
     const unlocked = await c.call('GET', '/v1/me/state')
     expect(unlocked.json.earnedPay.availableNow).toBeGreaterThan(0)
