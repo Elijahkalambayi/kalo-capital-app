@@ -63,7 +63,10 @@ export function toPotDTO(stats: PotRowStats, snap: Pick<UserSnapshot, 'user' | '
     myRisk: snap.user.risk,
     myMix: mix,
     seedLiquidity: POT_SEED_LIQUIDITY,
-    returnFundedBy: 'flat_access_fees',
+    returnFundedBy: 'capped_draw_fees',
+    lenderFeeSharePercent: 70,
+    kaloFeeSharePercent: 30,
+    returnWindow: '1 to 2 months',
   }
 }
 

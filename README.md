@@ -30,7 +30,7 @@ From `apps/mobile/screenshots` (Playwright, phone shots at 390×844). The deskto
 
 **Own auth, rotating sessions.** Passwords are PBKDF2-SHA256 (100,000 iterations). Access tokens are 15-minute HS256 JWTs. Refresh tokens are opaque, stored as hashes, and rotate on every use; presenting a used token revokes the session. Native tokens use the Keychain or Keystore via expo-secure-store. Web uses `sessionStorage`. [ADR 0005](docs/adr/0005-auth-tokens.md) and [SECURITY.md](SECURITY.md).
 
-**Tests.** 83 API tests (Vitest on workerd + D1 through `@cloudflare/vitest-plugin`) and 35 shared tests cover ledger invariants, concurrent spend, idempotency replay and conflicts, auth and refresh rotation, pot put-in, PII-free lender responses, shift-verified earned pay, 25/50/75% Day/Week/Month caps, webhooks with signature checks, the outbox, reconciliation and adapter contracts. 23 Playwright steps drive the web build at 390×844 from sign-up through Put In, Take Out, Financial Portal, Learn, offline mode and account deletion. Detail under [Tests](#tests).
+**Tests.** 88 API tests (Vitest on workerd + D1 through `@cloudflare/vitest-plugin`) and 40 shared tests cover ledger invariants, concurrent spend, idempotency replay and conflicts, auth and refresh rotation, pot put-in, PII-free lender responses, punch-verified earned pay, living-wage 50% and higher-earner 75% caps, optional stricter caps, capped draw fees, webhooks with signature checks, the outbox, reconciliation and adapter contracts. 24 Playwright steps drive the web build at 390×844 from sign-up through Put In, Take Out, Financial Portal, Learn, offline mode and account deletion. Detail under [Tests](#tests).
 
 **CI.** [`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs on every push to `main` and every pull request, on Node 24. The check job runs typecheck, ESLint (`--max-warnings=0`), Prettier and `npm test`. The e2e job then installs Playwright, runs the web build and the 390×844 suite, runs `expo-doctor@1.21.6` with `EXPO_OFFLINE=1` (that release passed 20/20 on 5 Nov 2026; offline mode checks the installed SDK’s module map instead of the live Expo version list), and uploads screenshots.
 
@@ -66,13 +66,13 @@ On a phone, the app finds the API at `http://<your-computer-ip>:8787` automatica
 
 Sign up with any email and a password of 10 or more characters. You start with **£100 of test money**.
 
-- **Onboarding:** name, goal and risk comfort, then a simulated identity check.
+- **Onboarding:** name, one or more roles (Borrower, Lender, Credit-builder), and risk comfort, then a simulated identity check.
 - **Home:** wallet, live Kalo Pot, and the two actions **Put In** and **Take Out**.
-- **Put In:** add from £1, choose Earned-Wage Core or Balanced, and see the money spread across anonymised worker draws. Target returns are estimated and funded by flat access fees. Capital at risk.
-- **Take Out:** link demo payroll or Open Banking. Pay unlocks only after a completed shift. Choose a 25%, 50% or 75% cap over Day, Week or Month, then draw with a flat £2–£3 fee and a clear payday deduction.
+- **Put In:** add from £1, choose Earned-Wage Core or Balanced, and see the money spread across anonymised worker draws. About 70% of collected fees is an illustrative lender share over 1 to 2 months. Capital at risk.
+- **Take Out:** link demo payroll or Open Banking. Pay unlocks only after a punched shift. Annual pay at or below the living-wage line is hard-capped at 50%. Above that line the hard cap is 75%, with a 50% recommendation. An optional stricter cap can always be set. Each draw costs 2%, never more than £2.
 - **Financial Portal:** Day / Week / Month earnings, the verified shift ledger, draw history, and the blindfolded pot summary. Capital at risk.
 - **Wallet:** add or withdraw test money, advance the simulated month, and read activity.
-- **Learn:** how the blindfolded pot, flat fee and payday deduction work.
+- **Learn:** Anytime Pay caps, the capped fee, the shared pot, punch verification, credit-building habits and the employer perk.
 - **Profile:** edit profile, hide balances, export data as JSON, verify your own ledger, reset the demo, log out or delete the account.
 
 #### Sandbox magic values
@@ -110,8 +110,8 @@ Credit tiers are worked out on the server from the Trust Score:
 Counted in the repo. A local run on 4 Nov 2026 passed all of them.
 
 - **Static checks:** `tsc` passes in all workspaces, ESLint reports 0 warnings, Prettier is clean, and `npx expo-doctor` passes 20/20 checks.
-- **API + shared:** Vitest passes 83/83 API tests and 35/35 shared tests. Coverage: ledger invariants, concurrent spend, idempotency replay and conflicts, auth and refresh rotation, blindfolded pot top-up, PII-free lender responses, shift-verified earned pay, 25/50/75% Day/Week/Month caps, webhooks with signature checks, the outbox, reconciliation and adapter contracts. The API tests include the provider-contract suite, run twice (instant settlement and webhook settlement).
-- **E2E (Playwright, 390×844):** 23/23 steps pass. They cover sign-up validation, sign-up, onboarding (a rejected ID check, then a pass), the dashboard, a declined deposit, an outage deposit settled by an outbox retry, a withdrawal with validation, a Put In with the £1 minimum and anonymised worker-draw spread, advancing a month, Take Out (link work, complete a shift, cap controls, earned-pay draw, flat fee and payday deduction), Financial Portal, Learn, hide balances, the ledger self-check, reset, log out, a failed log-in followed by a successful one, a reload keeping the session, offline mode, account deletion, the desktop phone frame, and the API-unreachable state.
+- **API + shared:** Vitest passes 88/88 API tests and 40/40 shared tests. Coverage: ledger invariants, concurrent spend, idempotency replay and conflicts, auth and refresh rotation, blindfolded pot top-up, PII-free lender responses, punch-verified earned pay, living-wage 50% and higher-earner 75% caps, optional stricter caps, capped draw fees, webhooks with signature checks, the outbox, reconciliation and adapter contracts. The API tests include the provider-contract suite, run twice (instant settlement and webhook settlement).
+- **E2E (Playwright, 390×844):** 24/24 steps pass. They cover sign-up validation, sign-up, multi-role onboarding (a rejected ID check, then a pass), the dashboard, a declined deposit, an outage deposit settled by an outbox retry, a withdrawal with validation, a Put In with the £1 minimum and anonymised worker-draw spread, advancing a month, Take Out (link work, punch out of a shift, both cap tiers, earned-pay draw, capped fee and payday deduction), Financial Portal, Learn, Credit-builder, Employer perk, hide balances, the ledger self-check, reset, log out, a failed log-in followed by a successful one, a reload keeping the session, offline mode, account deletion, the desktop phone frame, and the API-unreachable state.
 
 CI runs the same checks on every push to `main` and every pull request. See [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
 

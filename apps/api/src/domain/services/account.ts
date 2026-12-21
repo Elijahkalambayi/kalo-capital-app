@@ -101,7 +101,7 @@ export async function deleteAccount(deps: Deps, userId: string, password: string
 export async function exportAccount(deps: Deps, userId: string) {
   const q = (sql: string) => deps.db.prepare(sql).bind(userId)
   const [user, entries, postings, payments, activity, investments, drawdowns] = await deps.db.batch([
-    q('SELECT id, email, name, goal, risk, identity_status, onboarded, sim_month, autopay, hide_balances, currency, created_at FROM users WHERE id = ?'),
+    q('SELECT id, email, name, goal, roles, risk, identity_status, onboarded, sim_month, autopay, hide_balances, currency, created_at FROM users WHERE id = ?'),
     q(
       'SELECT id, kind, description, currency, sim_month, payment_id, provider, external_ref, created_at FROM journal_entries WHERE user_id = ? ORDER BY created_at',
     ),

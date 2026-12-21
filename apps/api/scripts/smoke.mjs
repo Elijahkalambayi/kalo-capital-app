@@ -28,7 +28,7 @@ token = r.json.tokens.accessToken
 const refreshToken = r.json.tokens.refreshToken
 r = await call('POST', '/v1/me/onboarding/identity-check', { legalName: 'Ada Lovelace', consent: true })
 expect(r.status === 200 && r.json.state.user.identityStatus === 'passed', 'identity check passed', r.json)
-r = await call('POST', '/v1/me/onboarding/complete', { name: 'Ada', goal: 'invest', risk: 'balanced' })
+r = await call('POST', '/v1/me/onboarding/complete', { name: 'Ada', roles: ['borrower', 'lender'], risk: 'balanced' })
 expect(r.status === 200 && r.json.state.balances.wallet === 10000, `onboarded with ${gbp(10000)}`, r.json)
 const dk = key('dep')
 r = await call('POST', '/v1/me/wallet/deposits', { amount: 5000, currency: 'GBP' }, { 'Idempotency-Key': dk })

@@ -1,4 +1,4 @@
-import { type goalSchema, identityCheckBody, nameSchema, onboardingCompleteBody, type riskSchema } from '@kalo/shared'
+import { identityCheckBody, nameSchema, onboardingCompleteBody, ROLE_LABEL, ROLE_SUB, USER_ROLES, type riskSchema, type UserRole } from '@kalo/shared'
 import { useEffect, useState } from 'react'
 import { KeyboardAvoidingView, Platform, View } from 'react-native'
 import { z } from 'zod'
@@ -12,21 +12,14 @@ import { useAppState, useKaloMutation } from '@/lib/queries'
 import { useSession } from '@/lib/session'
 import { C, S } from '@/theme/tokens'
 
-type Goal = z.infer<typeof goalSchema>
 type Risk = z.infer<typeof riskSchema>
 
-const GOALS: { key: Goal; label: string; sub: string }[] = [
-  { key: 'invest', label: 'Put in to the pot', sub: 'Fund Anytime Pay without seeing who is paid' },
-  { key: 'credit', label: 'Take out earned pay', sub: 'Draw privately before payday' },
-  { key: 'save', label: 'Build a saving habit', sub: 'Little and often' },
-  { key: 'learn', label: 'Learn how money works', sub: 'Explore at my own pace' },
-]
 const RISKS: { key: Risk; label: string; sub: string }[] = [
   { key: 'cautious', label: 'Earned-Wage Core', sub: 'Prefer verified earned-wage draws' },
   { key: 'balanced', label: 'Balanced', sub: 'A wider mix of verified worker draws' },
   { key: 'adventurous', label: 'Balanced plus', sub: 'Same pot, comfortable with a wider mix' },
 ]
-const STEPS = ['Your name', 'Your goal', 'Risk comfort', 'Identity check'] as const
+const STEPS = ['Your name', 'Your roles', 'Risk comfort', 'Identity check'] as const
 
 export default function Onboarding() {
   const { data } = useAppState()
@@ -34,7 +27,7 @@ export default function Onboarding() {
   const toast = useToast()
   const [step, setStep] = useState(0)
   const [name, setName] = useState('')
-  const [goal, setGoal] = useState<Goal | null>(null)
+  const [roles, setRoles] = useState<UserRole[]>([])
   const [risk, setRisk] = useState<Risk | null>(null)
   const [legalName, setLegalName] = useState('')
   const [consent, setConsent] = useState(false)
@@ -48,11 +41,16 @@ export default function Onboarding() {
     if (!data) return
     const u = data.user
     if (u.name) setName((n) => n || u.name)
-    if (u.goal) setGoal((g) => g ?? u.goal)
+    if (u.roles?.length) setRoles((r) => (r.length ? r : u.roles))
     if (u.risk) setRisk((r) => r ?? u.risk)
   }, [data])
 
   const idStatus = data?.user.identityStatus ?? 'none'
+
+  const toggleRole = (role: UserRole) => {
+    setRoles((current) => (current.includes(role) ? current.filter((r) => r !== role) : [...current, role]))
+    setFields({})
+  }
 
   const next = () => {
     setForm(null)
@@ -61,14 +59,14 @@ export default function Onboarding() {
       if (!v.ok) return setFields(v.fields)
       if (!legalName) setLegalName(v.data.name)
     }
-    if (step === 1 && !goal) return setFields({ goal: 'Choose the goal that fits best.' })
+    if (step === 1 && roles.length === 0) return setFields({ roles: 'Choose at least one role. You can pick more than one.' })
     if (step === 2 && !risk) return setFields({ risk: 'Choose how much risk you’re comfortable with.' })
     setFields({})
     setStep((s) => s + 1)
   }
 
   const finish = () => {
-    const v = validate(onboardingCompleteBody, { name, goal, risk })
+    const v = validate(onboardingCompleteBody, { name, roles, risk })
     if (!v.ok) return setForm(Object.values(v.fields)[0] ?? 'Please complete every step.')
     complete.run(v.data, {
       onSuccess: () => toast('Welcome to Kalo — £100 of test money is in your wallet.'),
@@ -127,20 +125,22 @@ export default function Onboarding() {
 
         {step === 1 ? (
           <>
-            <T v="title">What brings you to Kalo, {name.trim()}?</T>
-            <View style={{ gap: S.sm }} accessibilityRole="radiogroup">
-              {GOALS.map((g) => (
+            <T v="title">How will you use Kalo, {name.trim()}?</T>
+            <T v="muted">Pick every role that fits. You can change this later.</T>
+            <View style={{ gap: S.sm }}>
+              {USER_ROLES.map((role) => (
                 <Chip
-                  key={g.key}
-                  testID={`onb-goal-${g.key}`}
-                  label={g.label}
-                  sub={g.sub}
-                  selected={goal === g.key}
-                  onPress={() => (setGoal(g.key), setFields({}))}
+                  key={role}
+                  testID={`onb-role-${role}`}
+                  label={ROLE_LABEL[role]}
+                  sub={ROLE_SUB[role]}
+                  selected={roles.includes(role)}
+                  multi
+                  onPress={() => toggleRole(role)}
                 />
               ))}
             </View>
-            {fields.goal ? <Notice tone="bad">{fields.goal}</Notice> : null}
+            {fields.roles ? <Notice tone="bad">{fields.roles}</Notice> : null}
           </>
         ) : null}
 

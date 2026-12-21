@@ -40,12 +40,13 @@ describe('Blindfolded pot and earned pay', () => {
     expect(paydayPayout(earned, 50_00)).toEqual({ expectedPay: earned, drawn: 50_00, fees: 0, deduction: 50_00, remaining: earned - 50_00 })
   })
 
-  it('spreads a put-in across anonymised worker draws and prices a flat access fee', () => {
+  it('spreads a put-in across anonymised worker draws and prices a capped percentage fee', () => {
     expect(spreadWorkerDraws(100_00).label).toBe('Spread across 20 verified worker draws · avg £5.00 each')
     expect(spreadWorkerDraws(25_00).drawCount).toBe(5)
-    expect(earnedAccessFee(15_00)).toBe(2_00)
-    expect(earnedAccessFee(80_00)).toBe(2_50)
-    expect(earnedAccessFee(180_00)).toBe(3_00)
-    expect(paydayPayout(earnedWages(3650, 1350), 15_00, 2_00).remaining).toBe(49_275 - 17_00)
+    expect(earnedAccessFee(5_00)).toBe(10)
+    expect(earnedAccessFee(15_00)).toBe(30)
+    expect(earnedAccessFee(100_00)).toBe(2_00)
+    expect(earnedAccessFee(180_00)).toBe(2_00)
+    expect(paydayPayout(earnedWages(3650, 1350), 15_00, 30).remaining).toBe(49_275 - 15_30)
   })
 })

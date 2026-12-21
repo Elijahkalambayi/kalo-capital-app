@@ -3,7 +3,9 @@ import {
   creditDrawBody,
   earnedDrawBody,
   earnedPrefsBody,
+  demoRateBody,
   investBody,
+  onboardingCompleteBody,
   moneyMovementBody,
   potTopUpBody,
   shiftCompleteBody,
@@ -44,5 +46,9 @@ describe('Request schemas', () => {
     expect(earnedPrefsBody.safeParse({ capPercent: 40, window: 'day' }).success).toBe(false)
     expect(earnedPrefsBody.safeParse({ capPercent: 50, window: 'year' }).success).toBe(false)
     expect(shiftCompleteBody.safeParse({ shiftId: 'shf_1' }).success).toBe(true)
+    expect(demoRateBody.safeParse({ hourlyRate: 1100 }).success).toBe(true)
+    expect(demoRateBody.safeParse({ hourlyRate: 1200 }).success).toBe(false)
+    expect(onboardingCompleteBody.safeParse({ name: 'Ada', roles: ['borrower', 'lender'], risk: 'balanced' }).success).toBe(true)
+    expect(onboardingCompleteBody.safeParse({ name: 'Ada', goal: 'invest', risk: 'balanced' }).success).toBe(false)
   })
 })

@@ -30,7 +30,17 @@ export const WORKER_DRAW_SLICE: MinorUnits = 5_00
 /** Demo marketplace liquidity seeded into the Kalo Pot so draws can settle instantly. */
 export const POT_SEED_LIQUIDITY: MinorUnits = 25_000_00
 
-/** Target (never guaranteed) annual return ranges, funded by flat worker access fees. */
+/** Share of collected draw fees that is an illustrative lender target, paid over 1 to 2 months. */
+export const LENDER_FEE_SHARE_PERCENT = 70
+/** Share of collected draw fees kept by Kalo to run the platform. */
+export const KALO_FEE_SHARE_PERCENT = 30
+export const LENDER_RETURN_WINDOW = '1 to 2 months'
+
+export function illustrativeLenderShare(fees: MinorUnits): MinorUnits {
+  return Math.floor((fees * LENDER_FEE_SHARE_PERCENT) / 100)
+}
+
+/** Target (never guaranteed) annual return ranges, funded by capped draw fees. */
 export const POT_MIX_RATES: Readonly<Record<PotMix, { minBps: BasisPoints; maxBps: BasisPoints; bookBps: BasisPoints }>> = {
   earned_core: { minBps: 450, maxBps: 600, bookBps: 520 },
   balanced: { minBps: 600, maxBps: 800, bookBps: 700 },

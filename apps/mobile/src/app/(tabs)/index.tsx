@@ -1,4 +1,4 @@
-import { formatBps } from '@kalo/shared'
+import { formatBps, hasRole, lessonById } from '@kalo/shared'
 import { router } from 'expo-router'
 import { View } from 'react-native'
 import { WithState } from '@/components/AppBits'
@@ -14,6 +14,10 @@ export default function Home() {
     <WithState>
       {(s, refetch, refreshing) => {
         const hide = s.settings.hideBalances
+        const roles = s.user.roles ?? []
+        const lender = roles.length === 0 || hasRole(roles, 'lender')
+        const borrower = roles.length === 0 || hasRole(roles, 'borrower')
+        const credit = hasRole(roles, 'credit_builder')
         return (
           <Screen testID="home" onRefresh={refetch} refreshing={refreshing}>
             <Row style={{ justifyContent: 'space-between' }}>
@@ -38,34 +42,46 @@ export default function Home() {
               <T v="small">In the pot {maskable(s.balances.invested, hide)}</T>
             </Glass>
 
-            <Glass testID="pot-live">
-              <Row style={{ justifyContent: 'space-between' }}>
-                <T v="eyebrow">Live Kalo Pot</T>
-                <T v="small">{s.pot.instantMatch ? 'Instant' : 'Limited'}</T>
-              </Row>
-              <T v="num" testID="pot-available">
-                {maskable(s.pot.availableLiquidity, hide)}
-              </T>
-              <KV k="Utilisation" v={`${(s.pot.utilisationBps / 100).toFixed(1)}%`} testID="pot-utilisation" />
-              <KV k="Target return" v={`${formatBps(s.pot.targetRateMinBps)}–${formatBps(s.pot.targetRateMaxBps)} a year`} testID="pot-target-range" />
-              <T v="fine">Estimated, funded by flat access fees. Not guaranteed. Capital at risk.</T>
-            </Glass>
+            {lender ? (
+              <Glass testID="pot-live">
+                <Row style={{ justifyContent: 'space-between' }}>
+                  <T v="eyebrow">Live Kalo Pot</T>
+                  <T v="small">{s.pot.instantMatch ? 'Instant' : 'Limited'}</T>
+                </Row>
+                <T v="num" testID="pot-available">
+                  {maskable(s.pot.availableLiquidity, hide)}
+                </T>
+                <KV k="Utilisation" v={`${(s.pot.utilisationBps / 100).toFixed(1)}%`} testID="pot-utilisation" />
+                <KV k="Target return" v={`${formatBps(s.pot.targetRateMinBps)}–${formatBps(s.pot.targetRateMaxBps)} a year`} testID="pot-target-range" />
+                <T v="fine">
+                  Illustrative {s.pot.lenderFeeSharePercent}% lender share over {s.pot.returnWindow}. Not guaranteed. Capital at risk.
+                </T>
+              </Glass>
+            ) : null}
 
             <View style={{ gap: S.sm }}>
-              <Button testID="home-put-in" label="Put In" icon="plus" onPress={() => router.push('/put-in')} />
-              <Button testID="home-take-out" label="Take Out" icon="arrowDown" variant="ghost" onPress={() => router.push('/take-out')} />
+              {lender ? <Button testID="home-put-in" label="Put In" icon="plus" onPress={() => router.push('/put-in')} /> : null}
+              {borrower ? <Button testID="home-take-out" label="Take Out" icon="arrowDown" variant="ghost" onPress={() => router.push('/take-out')} /> : null}
+              {credit ? <Button testID="home-credit" label="Credit-builder" variant="ghost" onPress={() => router.push('/credit')} /> : null}
               <Button testID="home-portal" label="Financial Portal" variant="ghost" onPress={() => router.push('/portal')} />
+              {borrower ? <Button testID="home-employers" label="Employer perk" variant="ghost" onPress={() => router.push('/employers')} /> : null}
             </View>
 
-            {s.earnedPay.linked ? (
+            {borrower && s.earnedPay.linked ? (
               <Glass testID="home-earned">
                 <T v="eyebrow">Available to Draw Now</T>
                 <T v="num">{gbp(s.earnedPay.availableNow)}</T>
                 <T v="small">
-                  {s.earnedPay.capPercent}% of completed {s.earnedPay.window} shifts. Pay unlocks only after a shift is completed.
+                  Effective cap {s.earnedPay.capPercent}% of punched {s.earnedPay.window} shifts. Hard cap {s.earnedPay.mandatoryCapPercent}%.
                 </T>
               </Glass>
             ) : null}
+
+            <Glass testID="home-learn-tip">
+              <T v="eyebrow">Learn</T>
+              <T v="h3">{lessonById('caps').title}</T>
+              <T v="small">{lessonById('caps').body}</T>
+            </Glass>
 
             <Row gap={S.sm} style={{ alignItems: 'flex-start' }}>
               <Icon name="shield" size={18} color={C.accentHi} />

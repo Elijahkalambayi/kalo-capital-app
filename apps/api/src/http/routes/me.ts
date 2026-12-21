@@ -2,6 +2,7 @@ import { Hono } from 'hono'
 import {
   creditDrawBody,
   deleteAccountBody,
+  demoRateBody,
   earnedDrawBody,
   earnedPrefsBody,
   emptyBody,
@@ -20,7 +21,7 @@ import { deleteAccount, exportAccount, resetDemo } from '../../domain/services/a
 import { applyForCredit, drawCredit, repayCredit, settleCredit } from '../../domain/services/credit'
 import { invest, listOpportunities } from '../../domain/services/investing'
 import { topUpPot } from '../../domain/services/pot'
-import { completeShift, drawEarned, linkWork, previewEmptyShifts, setEarnedPrefs } from '../../domain/services/earned'
+import { completeShift, drawEarned, linkWork, previewEmptyShifts, setDemoRate, setEarnedPrefs } from '../../domain/services/earned'
 import { completeOnboarding, identityCheck, updateProfile, updateSettings } from '../../domain/services/profile'
 import { advanceMonth } from '../../domain/services/simulation'
 import { toPaymentDTO } from '../../domain/services/stateView'
@@ -107,6 +108,10 @@ meRoutes.post('/shifts/complete', async (c) => {
 meRoutes.post('/shifts/preview-empty', async (c) => {
   const body = await parseBody(c, emptyBody)
   return mutate(c, body, OPTIONAL, (d, idem) => previewEmptyShifts(d, uid(c), meta(c), idem))
+})
+meRoutes.post('/work/demo-rate', async (c) => {
+  const body = await parseBody(c, demoRateBody)
+  return mutate(c, body, OPTIONAL, (d, idem) => setDemoRate(d, uid(c), body, meta(c), idem))
 })
 
 meRoutes.post('/credit/apply', async (c) => {

@@ -143,7 +143,7 @@ export async function advanceMonth(deps: Deps, userId: string, meta: RequestMeta
         next,
         'return',
         `${done ? 'Final Kalo Pot return' : 'Kalo Pot return'}`,
-        `Includes ${formatMoney(gotInterest, cur)} estimated return funded by flat access fees. Not guaranteed.`,
+        `Includes ${formatMoney(gotInterest, cur)} estimated return funded by capped draw fees. Not guaranteed.`,
         total,
         entry,
       )

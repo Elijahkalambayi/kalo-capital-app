@@ -185,10 +185,12 @@ async function main() {
       await id('onb-name').waitFor({ timeout: 15000 })
     })
 
-    await step('onboarding: profile, goal, risk', async () => {
+    await step('onboarding: profile, roles, risk', async () => {
       await id('onb-name').fill('Ada')
       await id('onb-next').click()
-      await id('onb-goal-invest').click()
+      await id('onb-role-borrower').click()
+      await id('onb-role-lender').click()
+      await id('onb-role-credit_builder').click()
       await id('onb-next').click()
       await id('onb-risk-balanced').click()
       await id('onb-next').click()
@@ -277,9 +279,8 @@ async function main() {
       await shot('04-put-in')
       await id('pot-amount').fill('0.50')
       await id('pot-submit').click()
-      await page
-        .getByText(/minimum|at least/i)
-        .first()
+      await id('put-in')
+        .getByText(/minimum/i)
         .waitFor()
       await id('pot-mix-earned_core').click()
       await id('pot-amount').fill('25')
@@ -303,7 +304,7 @@ async function main() {
       await shot('05-wallet')
     })
 
-    await step('take out earned pay with a flat fee and payday deduction', async () => {
+    await step('take out earned pay with a capped fee and payday deduction', async () => {
       await id('tab-index').click()
       await id('home-take-out').click()
       await id('borrower-privacy').waitFor()
@@ -339,8 +340,23 @@ async function main() {
       await shot('06b-cap-25')
       await id('cap-75').click()
       await page.waitForFunction(() => /75%/.test(document.querySelector('[data-testid="earned-cap"]')?.textContent ?? ''), null, { timeout: 15000 })
+      await id('earned-recommend-fifty').waitFor()
       await id('earned-available').scrollIntoViewIfNeeded()
       await shot('06b-cap-75')
+      await id('demo-rate-low').click()
+      await page.waitForFunction(() => /50%/.test(document.querySelector('[data-testid="earned-mandatory-cap"]')?.textContent ?? ''), null, { timeout: 15000 })
+      const lowTier = await id('earned-tier-copy').innerText()
+      if (!/cannot go above 50%/.test(lowTier)) throw new Error('living-wage tier missing 50% hard cap: ' + lowTier)
+      if (
+        await id('cap-75')
+          .isVisible()
+          .catch(() => false)
+      )
+        throw new Error('75% optional cap should be hidden at or below the living-wage line')
+      await shot('06b-cap-living-wage')
+      await id('demo-rate-high').click()
+      await page.waitForFunction(() => /75%/.test(document.querySelector('[data-testid="earned-mandatory-cap"]')?.textContent ?? ''), null, { timeout: 15000 })
+      await id('cap-50').click()
       await id('window-week').click()
       await page.waitForFunction(() => Number(document.querySelector('[data-testid="earned-completed-shifts"]')?.textContent ?? '0') >= 2, null, {
         timeout: 15000,
@@ -411,8 +427,31 @@ async function main() {
     await step('learn explains the pot, fees and capital at risk', async () => {
       await id('tab-learn').click()
       await id('learn').waitFor()
+      await id('lesson-caps').waitFor()
+      await page
+        .getByText(/hard-capped at 50%/)
+        .first()
+        .waitFor()
+      await page
+        .getByText(/hard cap is 75%/)
+        .first()
+        .waitFor()
       await page.getByText('Capital at risk').first().waitFor()
       await shot('07-learn')
+    })
+
+    await step('credit-builder and employer perk screens are available', async () => {
+      await id('tab-index').click()
+      await id('home-credit').click()
+      await id('credit-builder').waitFor()
+      await id('header-back').click()
+      await id('home-employers').click()
+      await id('employers').waitFor()
+      await id('employers')
+        .getByText(/punched shift/)
+        .first()
+        .waitFor()
+      await id('header-back').click()
     })
 
     await step('settings: hide balances masks the wallet', async () => {

@@ -1,5 +1,5 @@
 import type { PotMix, StateDTO } from '@kalo/shared'
-import { POT_MIX_LABEL, formatBps, spreadWorkerDraws } from '@kalo/shared'
+import { POT_MIX_LABEL, formatBps, lessonById, spreadWorkerDraws } from '@kalo/shared'
 import { router } from 'expo-router'
 import { useState } from 'react'
 import { View } from 'react-native'
@@ -82,13 +82,21 @@ function Form({ s }: { s: StateDTO }) {
         </T>
         <KV k="Utilisation" v={`${(s.pot.utilisationBps / 100).toFixed(1)}%`} />
         <KV k="Target return" v={`${formatBps(s.pot.targetRateMinBps)}–${formatBps(s.pot.targetRateMaxBps)} a year`} />
-        <T v="fine">Funded by flat access fees. Estimated, not guaranteed.</T>
+        <T v="fine">
+          Illustrative {s.pot.lenderFeeSharePercent}% lender share over {s.pot.returnWindow}. Kalo keeps {s.pot.kaloFeeSharePercent}%. Not guaranteed.
+        </T>
       </Glass>
       <Glass testID="how-blindfolded">
         <T v="h3">Blindfolded by design</T>
         <T v="muted" style={{ fontSize: 14 }}>
           Your money joins one shared pot and is spread across verified anonymous worker draws. You never see who is paid.
         </T>
+      </Glass>
+      <Glass testID="put-in-learn">
+        <T v="eyebrow">Learn</T>
+        <T v="h3">{lessonById('split').title}</T>
+        <T v="small">{lessonById('split').body}</T>
+        <T v="small">{lessonById('pot').body}</T>
       </Glass>
       <Glass testID="pot-topup">
         <T v="h3">Put in</T>

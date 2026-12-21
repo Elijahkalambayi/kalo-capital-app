@@ -9,6 +9,7 @@ export interface UserRow {
   status: 'active' | 'deleted'
   name: string
   goal: 'invest' | 'credit' | 'save' | 'learn' | null
+  roles: string
   risk: 'cautious' | 'balanced' | 'adventurous' | null
   identity_status: 'none' | 'passed' | 'review' | 'rejected'
   onboarded: number
@@ -134,6 +135,10 @@ export interface WorkShiftRow {
   earned_amount: number
   status: 'scheduled' | 'in_progress' | 'completed'
   completed_at: number | null
+  punched_in: number
+  punched_out: number
+  tips_amount: number
+  bonus_amount: number
 }
 
 export interface EarnedDrawRow {

@@ -65,7 +65,17 @@ function Form() {
         ))}
       </View>
       <Glass>
-        <T v="small">After linking, this prototype records simulated shifts. Pay unlocks only after a shift is completed.</T>
+        <T v="small">
+          After linking, this prototype records simulated shifts. Pay unlocks only after you punch in and out. Tips and bonuses that are not in punch data
+          arrive in the next regular paycheck.
+        </T>
+      </Glass>
+      <Glass testID="link-work-employer">
+        <T v="h3">An employer perk</T>
+        <T v="small">
+          Workplaces can offer Kalo as a staff perk. Earned wages unlock after a punch-verified shift. Repayment comes off the final paycheck. The employer may
+          pay a perk fee.
+        </T>
       </Glass>
       <Checkbox testID="work-consent" label="I understand this is a simulated work connection for the prototype." value={consent} onChange={setConsent} />
       {error ? (

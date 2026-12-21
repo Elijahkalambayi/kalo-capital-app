@@ -50,13 +50,21 @@ function Body({ s }: { s: StateDTO }) {
         </View>
         {overview ? (
           <>
-            <KV k="Completed shifts" v={String(overview.completedShifts)} />
+            <KV k="Punched shifts" v={String(overview.completedShifts)} />
             <KV k="Verified hours" v={earnedPayHours(overview.hoursHundredths)} />
-            <KV k="Total earned" v={gbp(overview.verifiedEarnings)} />
-            <KV k="Active cap" v={`${overview.capPercent}%`} />
+            <KV k="Verified base earnings" v={gbp(overview.verifiedEarnings)} />
+            <KV k="Tips and bonuses held for payday" v={gbp(overview.excludedTips + overview.excludedBonuses)} />
+            <KV k="Hard cap" v={`${overview.mandatoryCapPercent}%`} />
+            <KV k="Optional cap" v={`${overview.optionalCapPercent}%`} />
+            <KV k="Effective cap" v={`${overview.capPercent}%`} />
             <KV k="Withdrawn so far" v={gbp(overview.drawn)} />
             <KV k="Remaining available" v={gbp(overview.available)} testID="portal-available" />
-            <KV k="Flat access fees" v={gbp(overview.fees)} />
+            <KV k="Capped draw fees" v={gbp(overview.fees)} />
+            {overview.recommendFifty ? (
+              <T v="small">We recommend keeping at least half of daily or weekly earnings, even though the hard cap is 75%.</T>
+            ) : (
+              <T v="small">Annual pay is at or below the living-wage line, so the hard cap is 50%.</T>
+            )}
           </>
         ) : (
           <T v="small">Link work to see verified earnings.</T>
@@ -76,7 +84,16 @@ function Body({ s }: { s: StateDTO }) {
             <T v="small">
               {shift.dateLabel} · {shift.startTime}–{shift.endTime} · {earnedPayHours(shift.hoursHundredths)} · {gbp(shift.hourlyRate)}/h
             </T>
-            <T v="small">{shift.unlocked ? `Unlocked ${gbp(shift.earnedAmount)}` : 'Locked until this shift is completed'}</T>
+            <T v="small">
+              {shift.unlocked
+                ? `Unlocked ${gbp(shift.earnedAmount)} base pay`
+                : shift.punchedIn
+                  ? 'Punched in. Pay unlocks after punch-out.'
+                  : 'Locked until this shift is punched in and out'}
+            </T>
+            {shift.tipsAmount + shift.bonusAmount > 0 ? (
+              <T v="small">Tips and bonuses {gbp(shift.tipsAmount + shift.bonusAmount)} arrive in the next regular paycheck.</T>
+            ) : null}
             {shift.status !== 'completed' && shift.dayIndex <= s.earnedPay.simDay ? (
               <Button
                 small
@@ -97,7 +114,7 @@ function Body({ s }: { s: StateDTO }) {
         {s.earnedPay.draws.map((draw) => (
           <View key={draw.id} style={{ gap: 2 }}>
             <KV k={draw.settled ? 'Settled draw' : 'Instant draw'} v={gbp(draw.amount)} />
-            <KV k="Flat fee" v={gbp(draw.fee)} />
+            <KV k="Capped fee" v={gbp(draw.fee)} />
             <T v="small">{draw.settled ? 'Deducted on payday.' : `Upcoming payday deduction ${gbp(draw.amount + draw.fee)}.`}</T>
           </View>
         ))}
@@ -110,7 +127,10 @@ function Body({ s }: { s: StateDTO }) {
         <KV k="Utilisation" v={`${(s.pot.utilisationBps / 100).toFixed(1)}%`} />
         <KV k="Estimated target return" v={`${formatBps(s.pot.targetRateMinBps)}–${formatBps(s.pot.targetRateMaxBps)} a year`} />
         <T v="small">{s.pot.myContribution > 0 ? spread.label : 'Put in to see an anonymised spread across verified worker draws.'}</T>
-        <T v="small">No worker names or employers are shown. Returns are estimated from flat access fees and are not guaranteed.</T>
+        <T v="small">
+          No worker names or employers are shown. About {s.pot.lenderFeeSharePercent}% of collected fees is an illustrative lender share over{' '}
+          {s.pot.returnWindow}. Kalo keeps {s.pot.kaloFeeSharePercent}%. Returns are not guaranteed.
+        </T>
         <Row style={{ alignItems: 'flex-start' }}>
           <Icon name="alert" size={18} color={C.warn} />
           <T v="small" style={{ flex: 1 }}>

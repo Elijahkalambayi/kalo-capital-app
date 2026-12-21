@@ -1,4 +1,4 @@
-import { deleteAccountBody, profilePatchBody, resetBody, type StateDTO } from '@kalo/shared'
+import { deleteAccountBody, profilePatchBody, resetBody, ROLE_LABEL, USER_ROLES, type StateDTO, type UserRole } from '@kalo/shared'
 import { useState } from 'react'
 import { Platform, Share, View } from 'react-native'
 import { WithState } from '@/components/AppBits'
@@ -13,12 +13,6 @@ import { useHealth, useKaloMutation } from '@/lib/queries'
 import { useSession } from '@/lib/session'
 import { C, S } from '@/theme/tokens'
 
-const GOALS = [
-  ['invest', 'Grow money'],
-  ['credit', 'Fair credit'],
-  ['save', 'Saving habit'],
-  ['learn', 'Learning'],
-] as const
 const RISKS = [
   ['cautious', 'Cautious'],
   ['balanced', 'Balanced'],
@@ -49,13 +43,14 @@ export default function Account() {
 function Profile({ s }: { s: StateDTO }) {
   const toast = useToast()
   const [name, setName] = useState(s.user.name)
-  const [goal, setGoal] = useState(s.user.goal ?? 'invest')
+  const [roles, setRoles] = useState<UserRole[]>(s.user.roles?.length ? s.user.roles : ['borrower'])
   const [risk, setRisk] = useState(s.user.risk ?? 'balanced')
   const [err, setErr] = useState<Record<string, string>>({})
-  const m = useKaloMutation<{ name?: string; goal?: string; risk?: string }>('PATCH', '/v1/me/profile')
-  const dirty = name.trim() !== s.user.name || goal !== s.user.goal || risk !== s.user.risk
+  const m = useKaloMutation<{ name?: string; roles?: UserRole[]; risk?: string }>('PATCH', '/v1/me/profile')
+  const dirty = name.trim() !== s.user.name || roles.join() !== (s.user.roles ?? []).join() || risk !== s.user.risk
+  const toggleRole = (role: UserRole) => setRoles((current) => (current.includes(role) ? current.filter((r) => r !== role) : [...current, role]))
   const save = () => {
-    const v = validate(profilePatchBody, { name, goal, risk })
+    const v = validate(profilePatchBody, { name, roles, risk })
     if (!v.ok) return setErr(v.fields)
     setErr({})
     m.run(v.data, { onSuccess: () => toast('Profile saved.'), onError: (e) => setErr(serverErrors(e).fields) })
@@ -64,10 +59,10 @@ function Profile({ s }: { s: StateDTO }) {
     <Glass testID="profile">
       <SectionTitle title="Profile" />
       <Field testID="profile-name" label="First name" value={name} onChangeText={setName} error={err.name} />
-      <T v="label">Goal</T>
+      <T v="label">Roles</T>
       <Row gap={S.sm} style={{ flexWrap: 'wrap' }}>
-        {GOALS.map(([k, l]) => (
-          <Chip key={k} testID={`profile-goal-${k}`} label={l} selected={goal === k} onPress={() => setGoal(k)} />
+        {USER_ROLES.map((role) => (
+          <Chip key={role} testID={`profile-role-${role}`} label={ROLE_LABEL[role]} selected={roles.includes(role)} multi onPress={() => toggleRole(role)} />
         ))}
       </Row>
       <T v="label">Risk comfort</T>

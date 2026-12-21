@@ -1,6 +1,7 @@
 import type { CreditTier } from './credit'
 import type { RiskAppetite, Goal, RiskBand } from './investing'
 import type { CapPercent, EarningsWindow, ShiftStatus, WorkConnector } from './earned'
+import type { UserRole } from './roles'
 import type { PotMix, PotStats } from './pot'
 import type { BasisPoints, Currency, MinorUnits } from './money'
 import type { InstalmentStatus, TrustBreakdown } from './trust'
@@ -58,6 +59,7 @@ export interface UserDTO {
   email: string
   name: string
   goal: Goal | null
+  roles: UserRole[]
   risk: RiskAppetite | null
   identityStatus: IdentityStatus
   onboarded: boolean
@@ -178,6 +180,10 @@ export interface ShiftDTO {
   hoursHundredths: number
   hourlyRate: MinorUnits
   earnedAmount: MinorUnits
+  tipsAmount: MinorUnits
+  bonusAmount: MinorUnits
+  punchedIn: boolean
+  punchedOut: boolean
   status: ShiftStatus
   unlocked: boolean
 }
@@ -196,11 +202,16 @@ export interface WindowOverviewDTO {
   completedShifts: number
   hoursHundredths: number
   verifiedEarnings: MinorUnits
+  excludedTips: MinorUnits
+  excludedBonuses: MinorUnits
+  optionalCapPercent: CapPercent
+  mandatoryCapPercent: CapPercent
   capPercent: CapPercent
   capAmount: MinorUnits
   drawn: MinorUnits
   fees: MinorUnits
   available: MinorUnits
+  recommendFifty: boolean
 }
 
 export interface EarnedPayDTO {
@@ -217,13 +228,22 @@ export interface EarnedPayDTO {
   paydayDeduction: MinorUnits
   paydayRemaining: MinorUnits
   capPercent: CapPercent
+  optionalCapPercent: CapPercent
+  mandatoryCapPercent: CapPercent
   window: EarningsWindow
   simDay: number
   completedShifts: number
   verifiedEarnings: MinorUnits
+  excludedTips: MinorUnits
+  excludedBonuses: MinorUnits
   drawnInWindow: MinorUnits
   capAmount: MinorUnits
+  annualizedPay: MinorUnits
+  livingWageAnnual: MinorUnits
+  belowLivingWage: boolean
+  recommendFifty: boolean
   unlockHint: string | null
+  punchHint: string
   previewEmpty: boolean
   shifts: ShiftDTO[]
   draws: EarnedDrawDTO[]
@@ -237,7 +257,10 @@ export interface PotDTO extends PotStats {
   myRisk: RiskAppetite | null
   myMix: PotMix
   seedLiquidity: MinorUnits
-  returnFundedBy: 'flat_access_fees'
+  returnFundedBy: 'capped_draw_fees'
+  lenderFeeSharePercent: number
+  kaloFeeSharePercent: number
+  returnWindow: string
 }
 
 export type ActivityKind =

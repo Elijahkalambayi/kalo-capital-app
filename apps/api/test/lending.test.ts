@@ -196,7 +196,7 @@ describe('blindfolded pot, anonymity and earned pay', () => {
     const potBefore = (await borrower.call('GET', '/v1/me/state')).json.pot.availableLiquidity
     const draw = await borrower.money('/v1/me/earned/draw', { amount: 5000, currency: 'GBP' })
     expect(draw.status).toBe(201)
-    expect(draw.json.result.fee).toBe(200)
+    expect(draw.json.result.fee).toBe(100)
     expect(draw.json.state.balances.wallet).toBe(10000 + 5000)
     expect(draw.json.state.pot.availableLiquidity).toBe(potBefore - 5000)
     expect(draw.json.message).toMatch(/Kalo Pot|payday|access fee/)
@@ -210,7 +210,7 @@ describe('blindfolded pot, anonymity and earned pay', () => {
     const linked = await c.call('GET', '/v1/me/state')
     expect(linked.json.earnedPay.linked).toBe(true)
     expect(linked.json.earnedPay.availableNow).toBe(0)
-    expect(linked.json.earnedPay.unlockHint).toMatch(/completed/)
+    expect(linked.json.earnedPay.unlockHint).toMatch(/punch/)
     // Shift ids are hex, so a case-insensitive "Ada" match would flake on ids such as "...ada...".
     expect(JSON.stringify(linked.json.earnedPay)).not.toMatch(/Ada|employer name/)
     await completeToday(c)
@@ -219,10 +219,10 @@ describe('blindfolded pot, anonymity and earned pay', () => {
     const draw = await c.money('/v1/me/earned/draw', { amount: 2500, currency: 'GBP' })
     expect(draw.status).toBe(201)
     expect(draw.json.state.earnedPay.drawn).toBe(2500)
-    expect(draw.json.result.fee).toBe(200)
-    expect(draw.json.state.earnedPay.feesOwed).toBe(200)
-    expect(draw.json.state.earnedPay.paydayDeduction).toBe(2700)
-    expect(draw.json.state.earnedPay.paydayRemaining).toBe(draw.json.state.earnedPay.expectedPay - 2700)
+    expect(draw.json.result.fee).toBe(50)
+    expect(draw.json.state.earnedPay.feesOwed).toBe(50)
+    expect(draw.json.state.earnedPay.paydayDeduction).toBe(2550)
+    expect(draw.json.state.earnedPay.paydayRemaining).toBe(draw.json.state.earnedPay.expectedPay - 2550)
     expect(draw.json.state.balances.wallet).toBe(10000 + 2500)
     const payday = await c.call('POST', '/v1/me/simulation/advance-month', {})
     expect(payday.json.state.earnedPay.drawn).toBe(0)
@@ -242,7 +242,7 @@ describe('blindfolded pot, anonymity and earned pay', () => {
     expect(locked.earnedPay.availableNow).toBe(0)
     const draw = await c.money('/v1/me/earned/draw', { amount: 500, currency: 'GBP' })
     expect(draw.status).toBe(422)
-    expect(draw.json.error.message).toMatch(/shift is completed/)
+    expect(draw.json.error.message).toMatch(/punch/)
   })
 
   it('unlocks available pay as soon as a shift is completed', async () => {
@@ -276,6 +276,7 @@ describe('blindfolded pot, anonymity and earned pay', () => {
         expect(prefs.status).toBe(200)
         const state = await c.state()
         const view = state.earnedPay.windows.find((w) => w.window === window)!
+        expect(state.earnedPay.optionalCapPercent).toBe(capPercent)
         expect(state.earnedPay.capPercent).toBe(capPercent)
         expect(state.earnedPay.window).toBe(window)
         expect(view.completedShifts).toBeGreaterThan(0)
@@ -286,6 +287,96 @@ describe('blindfolded pot, anonymity and earned pay', () => {
         expect(over.status).toBe(422)
       }
     }
+  })
+
+  it('charges pennies on a small pull and never more than £2 on a larger pull', async () => {
+    const c = new Client()
+    await c.onboard()
+    await c.call('POST', '/v1/me/work/link', { connector: 'adp', consent: true })
+    await completeToday(c)
+    await c.call('POST', '/v1/me/earned/prefs', { capPercent: 75, window: 'month' })
+    const small = await c.money('/v1/me/earned/draw', { amount: 500, currency: 'GBP' })
+    expect(small.status).toBe(201)
+    expect(small.json.result.fee).toBe(10)
+    const large = await c.money('/v1/me/earned/draw', { amount: 10000, currency: 'GBP' })
+    expect(large.status).toBe(201)
+    expect(large.json.result.fee).toBe(200)
+  })
+
+  it('excludes tips and bonuses from instant Anytime Pay', async () => {
+    const c = new Client()
+    await c.onboard()
+    await c.call('POST', '/v1/me/work/link', { connector: 'sage', consent: true })
+    await completeToday(c)
+    const state = await c.state()
+    expect(state.earnedPay.excludedTips + state.earnedPay.excludedBonuses).toBeGreaterThan(0)
+    const today = state.earnedPay.shifts.find((s) => s.dayIndex === state.earnedPay.simDay)!
+    expect(today.tipsAmount).toBeGreaterThan(0)
+    expect(state.earnedPay.verifiedEarnings).toBe(today.earnedAmount)
+    expect(state.earnedPay.verifiedEarnings).not.toBe(today.earnedAmount + today.tipsAmount)
+  })
+
+  it('keeps a 50% hard cap at or below the annual living-wage line', async () => {
+    const c = new Client()
+    await c.onboard()
+    await c.call('POST', '/v1/me/work/link', { connector: 'adp', consent: true })
+    await completeToday(c)
+    const low = await c.call('POST', '/v1/me/work/demo-rate', { hourlyRate: 1100 })
+    expect(low.status).toBe(200)
+    const state = await c.state()
+    expect(state.earnedPay.belowLivingWage).toBe(true)
+    expect(state.earnedPay.mandatoryCapPercent).toBe(50)
+    expect(state.earnedPay.recommendFifty).toBe(false)
+    const blocked = await c.call('POST', '/v1/me/earned/prefs', { capPercent: 75, window: 'day' })
+    expect(blocked.status).toBe(422)
+    const ok = await c.call('POST', '/v1/me/earned/prefs', { capPercent: 25, window: 'day' })
+    expect(ok.status).toBe(200)
+    const after = await c.state()
+    expect(after.earnedPay.optionalCapPercent).toBe(25)
+    expect(after.earnedPay.capPercent).toBe(25)
+    expect(after.earnedPay.capAmount).toBe(Math.floor(after.earnedPay.verifiedEarnings * 0.25))
+  })
+
+  it('allows up to 75% above the annual threshold and still recommends 50%', async () => {
+    const c = new Client()
+    await c.onboard()
+    await c.call('POST', '/v1/me/work/link', { connector: 'workday', consent: true })
+    await completeToday(c)
+    const high = await c.call('POST', '/v1/me/work/demo-rate', { hourlyRate: 1350 })
+    expect(high.status).toBe(200)
+    const state = await c.state()
+    expect(state.earnedPay.belowLivingWage).toBe(false)
+    expect(state.earnedPay.mandatoryCapPercent).toBe(75)
+    expect(state.earnedPay.recommendFifty).toBe(true)
+    const prefs = await c.call('POST', '/v1/me/earned/prefs', { capPercent: 75, window: 'day' })
+    expect(prefs.status).toBe(200)
+    const after = await c.state()
+    expect(after.earnedPay.capPercent).toBe(75)
+    expect(after.earnedPay.capAmount).toBe(Math.floor(after.earnedPay.verifiedEarnings * 0.75))
+    const stricter = await c.call('POST', '/v1/me/earned/prefs', { capPercent: 50, window: 'day' })
+    expect(stricter.status).toBe(200)
+    const capped = await c.state()
+    expect(capped.earnedPay.optionalCapPercent).toBe(50)
+    expect(capped.earnedPay.capPercent).toBe(50)
+  })
+
+  it('saves more than one role and never uses Invest', async () => {
+    const c = new Client()
+    await c.signup()
+    expect((await c.state()).user.roles).toEqual([])
+    await c.call('POST', '/v1/me/onboarding/identity-check', { legalName: 'Ada Lovelace', consent: true })
+    const done = await c.call('POST', '/v1/me/onboarding/complete', {
+      name: 'Ada',
+      roles: ['borrower', 'lender', 'credit_builder'],
+      risk: 'balanced',
+    })
+    expect(done.status).toBe(200)
+    const state = await c.state()
+    expect(state.user.roles).toEqual(['borrower', 'lender', 'credit_builder'])
+    expect(JSON.stringify(state.user)).not.toMatch(/"invest"/)
+    const patched = await c.call('PATCH', '/v1/me/profile', { roles: ['lender'] })
+    expect(patched.status).toBe(200)
+    expect(patched.json.state.user.roles).toEqual(['lender'])
   })
 })
 
