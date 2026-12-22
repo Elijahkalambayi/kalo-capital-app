@@ -64,7 +64,7 @@ On a phone, the app finds the API at `http://<your-computer-ip>:8787` automatica
 
 ### Try it
 
-Sign up with any email and a password of 10 or more characters. You start with **£100 of test money**.
+Sign up with any email and a password of 10 or more characters. You must confirm this is a prototype and agree to the Terms & Conditions. You start with **£100 of test money**.
 
 - **Onboarding:** name, one or more roles (Borrower, Lender, Credit-builder), and risk comfort, then a simulated identity check.
 - **Home:** wallet, live Kalo Pot, and the two actions **Put In** and **Take Out**.
@@ -73,7 +73,8 @@ Sign up with any email and a password of 10 or more characters. You start with *
 - **Financial Portal:** Day / Week / Month earnings, the verified shift ledger, draw history, and the blindfolded pot summary. Capital at risk.
 - **Wallet:** add or withdraw test money, advance the simulated month, and read activity.
 - **Learn:** Anytime Pay caps, the capped fee, the shared pot, punch verification, credit-building habits and the employer perk.
-- **Profile:** edit profile, hide balances, export data as JSON, verify your own ledger, reset the demo, log out or delete the account.
+- **Profile:** edit profile, hide balances, read the Terms & Conditions (version and acceptance status), export data as JSON, verify your own ledger, reset the demo, log out or delete the account.
+- **Terms & Conditions:** a plain-English screen, version December 2026, covering the test-money prototype, Anytime Pay, the Kalo Pot, Capital at risk, and how to contact support. The legal operator is Elie Kaniki Kalambayi (preferred name: Elijah Elie Kalambayi).
 
 #### Sandbox magic values
 

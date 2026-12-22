@@ -14,14 +14,15 @@ import {
 } from '../src'
 
 describe('Request schemas', () => {
-  it('requires prototype acknowledgement and a decent password', () => {
-    expect(signupBody.safeParse({ email: 'A@Example.com ', password: 'correct horse', acceptPrototypeTerms: true })).toMatchObject({
+  it('requires prototype acknowledgement, Terms acceptance, and a decent password', () => {
+    expect(signupBody.safeParse({ email: 'A@Example.com ', password: 'correct horse', acceptPrototypeTerms: true, acceptTerms: true })).toMatchObject({
       success: true,
       data: { email: 'a@example.com' },
     })
-    expect(signupBody.safeParse({ email: 'a@example.com', password: 'short', acceptPrototypeTerms: true }).success).toBe(false)
-    expect(signupBody.safeParse({ email: 'a@example.com', password: 'aaaaaaaaaaaa', acceptPrototypeTerms: true }).success).toBe(false)
-    expect(signupBody.safeParse({ email: 'a@example.com', password: 'correct horse', acceptPrototypeTerms: false }).success).toBe(false)
+    expect(signupBody.safeParse({ email: 'a@example.com', password: 'short', acceptPrototypeTerms: true, acceptTerms: true }).success).toBe(false)
+    expect(signupBody.safeParse({ email: 'a@example.com', password: 'aaaaaaaaaaaa', acceptPrototypeTerms: true, acceptTerms: true }).success).toBe(false)
+    expect(signupBody.safeParse({ email: 'a@example.com', password: 'correct horse', acceptPrototypeTerms: false, acceptTerms: true }).success).toBe(false)
+    expect(signupBody.safeParse({ email: 'a@example.com', password: 'correct horse', acceptPrototypeTerms: true, acceptTerms: false }).success).toBe(false)
   })
 
   it('accepts only positive integer minor units and defaults currency to GBP', () => {

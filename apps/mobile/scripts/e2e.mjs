@@ -166,8 +166,15 @@ async function main() {
       await shot('01-welcome')
     })
 
-    await step('sign-up validation rejects weak password', async () => {
+    await step('sign-up shows Terms & Conditions checkbox and link', async () => {
       await id('cta-signup').click()
+      await id('signup-accept-terms').waitFor()
+      await id('signup-terms-link').waitFor()
+      await page.getByText("I've read and agree to Kalo Capital's Terms & Conditions").waitFor()
+      await shot('01a-signup-terms')
+    })
+
+    await step('sign-up validation rejects weak password', async () => {
       await id('signup-email').fill('not-an-email')
       await id('signup-password').fill('short')
       await id('signup-submit').click()
@@ -177,10 +184,40 @@ async function main() {
         .waitFor()
     })
 
-    await step('sign-up', async () => {
+    await step('sign-up Terms link opens without losing inputs', async () => {
       await id('signup-email').fill(email)
       await id('signup-password').fill(password)
+      await id('signup-terms-link').click()
+      await id('terms').waitFor({ timeout: 10000 })
+      await id('terms-summary').waitFor()
+      await page.getByText('Plain-English Summary').waitFor()
+      await page
+        .getByText(/not authorised or regulated by the FCA, the SEC, or FINRA/i)
+        .first()
+        .waitFor()
+      await page
+        .getByText(/Elie Kaniki Kalambayi \(preferred name: Elijah Elie Kalambayi\)/)
+        .first()
+        .waitFor()
+      await shot('01b-terms')
+      await page.getByRole('button', { name: 'Close' }).click()
+      await id('signup').waitFor()
+      const keptEmail = await id('signup-email').inputValue()
+      if (keptEmail !== email) throw new Error('sign-up email was lost after opening Terms: ' + keptEmail)
+    })
+
+    await step('sign-up requires Terms acceptance', async () => {
       await id('signup-accept').click()
+      await id('signup-submit').click()
+      await page
+        .getByText(/Terms & Conditions/i)
+        .nth(1)
+        .waitFor()
+      await page.getByText(/Please read and agree/i).waitFor()
+    })
+
+    await step('sign-up', async () => {
+      await id('signup-accept-terms').click()
       await id('signup-submit').click()
       await id('onb-name').waitFor({ timeout: 15000 })
     })
@@ -467,6 +504,18 @@ async function main() {
       await id('ledger-check').click()
       await page.getByText('Ledger balanced').waitFor({ timeout: 10000 })
       await shot('08-account')
+    })
+
+    await step('profile shows Terms & Conditions with acceptance status', async () => {
+      await id('legal').scrollIntoViewIfNeeded()
+      await id('open-terms').waitFor()
+      const status = await id('terms-status').innerText()
+      if (!/Agreed/.test(status) || !/2026-12/.test(status)) throw new Error('terms status missing acceptance: ' + status)
+      await shot('08b-account-terms')
+      await id('open-terms').click()
+      await id('terms-summary').waitFor({ timeout: 10000 })
+      await page.getByRole('button', { name: 'Close' }).click()
+      await id('account').waitFor()
     })
 
     await step('reset demo restores £100', async () => {

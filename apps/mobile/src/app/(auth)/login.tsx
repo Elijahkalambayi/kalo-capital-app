@@ -4,6 +4,7 @@ import { useRef, useState } from 'react'
 import { KeyboardAvoidingView, Platform, View } from 'react-native'
 import { Header } from '@/components/Header'
 import { T } from '@/components/Text'
+import { TermsLink } from '@/components/TermsBits'
 import { Button, Field, Notice, Screen, type InputRef } from '@/components/ui'
 import { serverErrors, validate } from '@/lib/forms'
 import { useSession } from '@/lib/session'
@@ -76,6 +77,7 @@ export default function Login() {
         ) : null}
         <Button testID="login-submit" label="Log in" icon="arrowRight" loading={busy} onPress={submit} />
         <Button label="Create a demo account" variant="ghost" onPress={() => router.replace('/signup')} />
+        <TermsLink testID="login-terms-link" />
       </Screen>
     </KeyboardAvoidingView>
   )

@@ -9,6 +9,7 @@ import { useToast } from '@/components/chrome'
 import { Header } from '@/components/Header'
 import { Icon } from '@/components/Icon'
 import { T } from '@/components/Text'
+import { TermsReminder } from '@/components/TermsBits'
 import { Button, Chip, Glass, KV, Notice, Row, Screen } from '@/components/ui'
 import { ApiError } from '@/lib/api'
 import { gbp, maskable } from '@/lib/format'
@@ -68,6 +69,9 @@ function Form({ s }: { s: StateDTO }) {
           </T>
           <T v="small">No worker names or employers are shown.</T>
         </Glass>
+        <TermsReminder testID="pot-terms">
+          Capital at risk. The 70% lender / 30% Kalo fee split is illustrative only and never guaranteed. Test money only.
+        </TermsReminder>
         <Button label="Done" onPress={() => router.back()} />
       </Screen>
     )
@@ -134,6 +138,7 @@ function Form({ s }: { s: StateDTO }) {
           Capital at risk. Target returns are estimates, not guaranteed. Kalo Capital is not authorised by the FCA.
         </T>
       </Row>
+      <TermsReminder testID="put-in-terms">Capital at risk. Read the Terms before you Put In.</TermsReminder>
     </Screen>
   )
 }

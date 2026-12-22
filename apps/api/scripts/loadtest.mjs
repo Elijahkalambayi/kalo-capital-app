@@ -91,7 +91,7 @@ async function makeUsers(n) {
         const s = await call(
           'POST',
           '/v1/auth/signup',
-          { email: `load+${randomUUID()}@example.test`, password: 'correct horse battery', acceptPrototypeTerms: true },
+          { email: `load+${randomUUID()}@example.test`, password: 'correct horse battery', acceptPrototypeTerms: true, acceptTerms: true },
           { 'CF-Connecting-IP': ip },
         )
         if (s.status !== 201) throw new Error(`signup ${s.status} ${JSON.stringify(s.json)}`)

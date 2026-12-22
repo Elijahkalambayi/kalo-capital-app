@@ -48,6 +48,7 @@ export const signupBody = z.object({
   email: emailSchema,
   password: passwordSchema,
   acceptPrototypeTerms: z.literal(true, { message: 'Please confirm you understand this is a prototype with test money only.' }),
+  acceptTerms: z.literal(true, { message: 'Please read and agree to Kalo Capital’s Terms & Conditions.' }),
 })
 
 export const loginBody = z.object({
