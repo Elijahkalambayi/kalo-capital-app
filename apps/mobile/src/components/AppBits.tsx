@@ -25,6 +25,7 @@ const ICON: Record<ActivityKind, IconName> = {
   withdraw: 'arrowUpRight',
   withdraw_returned: 'repeat',
   invest: 'seed',
+  pot_topup: 'wallet',
   return: 'chart',
   late: 'clock',
   credit_approved: 'check',
@@ -32,6 +33,9 @@ const ICON: Record<ActivityKind, IconName> = {
   credit_draw: 'credit',
   credit_repay: 'check',
   credit_missed: 'alert',
+  work_linked: 'briefcase',
+  earned_draw: 'pound',
+  payday: 'calendar',
   month: 'calendar',
   identity: 'passport',
   reset: 'repeat',
@@ -92,7 +96,7 @@ export function AdvanceMonth({ s, compact }: { s: StateDTO; compact?: boolean })
           if (x.repaymentsReceived > 0) parts.push(`${gbp(x.repaymentsReceived)} repaid to you.`)
           if (x.instalmentsAutopaid > 0) parts.push('Instalment paid by autopay.')
           if (x.instalmentsMissed > 0) parts.push('An instalment was missed.')
-          if (x.scoreChange) parts.push(`Score ${x.scoreChange > 0 ? '+' : ''}${x.scoreChange}.`)
+          if (x.repaymentsReceived > 0) parts.push('Estimated return, not guaranteed.')
           toast(parts.join(' '), x.instalmentsMissed > 0 ? 'bad' : 'good')
         },
         onError: (e) => toast(errorMessage(e), 'bad'),
@@ -107,7 +111,7 @@ export function AdvanceMonth({ s, compact }: { s: StateDTO; compact?: boolean })
           <T v="h3" testID="sim-month">
             {s.sim.label}
           </T>
-          <T v="small">Skip ahead to see repayments arrive, instalments fall due and your score change.</T>
+          <T v="small">Skip ahead to payday, when earned-pay draws are deducted and pot returns arrive.</T>
         </View>
       </Row>
       <Button testID="advance-month" variant="ghost" icon="forward" label="Advance a month" loading={m.isPending} onPress={go} />

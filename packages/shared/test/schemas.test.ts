@@ -1,5 +1,17 @@
 import { describe, expect, it } from 'vitest'
-import { creditDrawBody, investBody, moneyMovementBody, signupBody } from '../src'
+import {
+  creditDrawBody,
+  earnedDrawBody,
+  earnedPrefsBody,
+  demoRateBody,
+  investBody,
+  onboardingCompleteBody,
+  moneyMovementBody,
+  potTopUpBody,
+  shiftCompleteBody,
+  signupBody,
+  workLinkBody,
+} from '../src'
 
 describe('Request schemas', () => {
   it('requires prototype acknowledgement and a decent password', () => {
@@ -23,5 +35,20 @@ describe('Request schemas', () => {
   it('only allows 3 or 6 month terms', () => {
     expect(creditDrawBody.safeParse({ amount: 500, term: 3 }).success).toBe(true)
     expect(creditDrawBody.safeParse({ amount: 500, term: 4 }).success).toBe(false)
+  })
+
+  it('accepts pot top-up, work link and earned-pay draws', () => {
+    expect(potTopUpBody.safeParse({ amount: 1000, risk: 'balanced' }).success).toBe(true)
+    expect(workLinkBody.safeParse({ connector: 'gusto', consent: true }).success).toBe(true)
+    expect(workLinkBody.safeParse({ connector: 'gusto', consent: false }).success).toBe(false)
+    expect(earnedDrawBody.safeParse({ amount: 2500 }).success).toBe(true)
+    expect(earnedPrefsBody.safeParse({ capPercent: 25, window: 'week' }).success).toBe(true)
+    expect(earnedPrefsBody.safeParse({ capPercent: 40, window: 'day' }).success).toBe(false)
+    expect(earnedPrefsBody.safeParse({ capPercent: 50, window: 'year' }).success).toBe(false)
+    expect(shiftCompleteBody.safeParse({ shiftId: 'shf_1' }).success).toBe(true)
+    expect(demoRateBody.safeParse({ hourlyRate: 1100 }).success).toBe(true)
+    expect(demoRateBody.safeParse({ hourlyRate: 1200 }).success).toBe(false)
+    expect(onboardingCompleteBody.safeParse({ name: 'Ada', roles: ['borrower', 'lender'], risk: 'balanced' }).success).toBe(true)
+    expect(onboardingCompleteBody.safeParse({ name: 'Ada', goal: 'invest', risk: 'balanced' }).success).toBe(false)
   })
 })

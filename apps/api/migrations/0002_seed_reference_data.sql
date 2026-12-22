@@ -1,5 +1,6 @@
--- System ledger accounts (one set per supported currency) and the fictional
--- opportunities catalogue. Every borrower below is invented for the demo.
+-- System ledger accounts (one set per supported currency) and the anonymised
+-- loan catalogue. Migration 0003 rewrites titles to public refs and seeds the pot.
+-- Borrower columns never hold real names; 0003 replaces the placeholders below.
 
 INSERT INTO ledger_accounts (id, owner_user_id, kind, currency, allow_negative, balance, created_at) VALUES
   -- Source of the sandbox-only welcome grant (test money; would not exist with a partner).

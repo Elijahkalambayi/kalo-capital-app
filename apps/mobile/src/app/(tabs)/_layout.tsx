@@ -7,10 +7,9 @@ import { C, F } from '@/theme/tokens'
 
 const TABS: { name: string; title: string; icon: IconName }[] = [
   { name: 'index', title: 'Home', icon: 'home' },
-  { name: 'invest', title: 'Invest', icon: 'chart' },
-  { name: 'credit', title: 'Credit', icon: 'credit' },
-  { name: 'trust', title: 'Trust', icon: 'gauge' },
-  { name: 'account', title: 'Account', icon: 'user' },
+  { name: 'wallet', title: 'Wallet', icon: 'wallet' },
+  { name: 'learn', title: 'Learn', icon: 'book' },
+  { name: 'account', title: 'Profile', icon: 'user' },
 ]
 
 export default function TabsLayout() {

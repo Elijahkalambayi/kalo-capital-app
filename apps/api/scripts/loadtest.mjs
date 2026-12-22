@@ -97,7 +97,7 @@ async function makeUsers(n) {
         if (s.status !== 201) throw new Error(`signup ${s.status} ${JSON.stringify(s.json)}`)
         const auth = { Authorization: `Bearer ${s.json.tokens.accessToken}`, 'CF-Connecting-IP': ip }
         await call('POST', '/v1/me/onboarding/identity-check', { legalName: 'Load Tester', consent: true }, auth)
-        const o = await call('POST', '/v1/me/onboarding/complete', { name: 'Load', goal: 'invest', risk: 'balanced' }, auth)
+        const o = await call('POST', '/v1/me/onboarding/complete', { name: 'Load', roles: ['borrower', 'lender'], risk: 'balanced' }, auth)
         if (o.status !== 200) throw new Error(`onboard ${o.status}`)
         return auth
       }),

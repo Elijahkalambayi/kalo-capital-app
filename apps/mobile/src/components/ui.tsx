@@ -224,12 +224,26 @@ export function ActionTile({
   )
 }
 
-export function Chip({ label, selected, onPress, testID, sub }: { label: string; selected?: boolean; onPress: () => void; testID?: string; sub?: string }) {
+export function Chip({
+  label,
+  selected,
+  onPress,
+  testID,
+  sub,
+  multi,
+}: {
+  label: string
+  selected?: boolean
+  onPress: () => void
+  testID?: string
+  sub?: string
+  multi?: boolean
+}) {
   return (
     <Pressable
       testID={testID}
-      accessibilityRole="radio"
-      accessibilityState={{ selected: !!selected }}
+      accessibilityRole={multi ? 'checkbox' : 'radio'}
+      accessibilityState={multi ? { checked: !!selected } : { selected: !!selected }}
       accessibilityLabel={sub ? `${label}. ${sub}` : label}
       onPress={() => {
         tap()

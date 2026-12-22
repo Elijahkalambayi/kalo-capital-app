@@ -1,5 +1,5 @@
 import type { IdentityCheckBody, OnboardingCompleteBody, ProfilePatchBody, SettingsPatchBody } from '@kalo/shared'
-import { LIMITS, formatMoney, trustScore } from '@kalo/shared'
+import { LIMITS, formatMoney, legacyGoalFromRoles, parseRoles, trustScore } from '@kalo/shared'
 import { invalidState } from '../../http/errors'
 import { newId } from '../../infra/ids'
 import type { Deps } from '../deps'
@@ -14,8 +14,17 @@ import { trustInputOf } from './snapshot'
 export async function updateProfile(deps: Deps, userId: string, body: ProfilePatchBody, meta: RequestMeta, idem: IdempotencyContext | null) {
   return runUserMutation(deps, userId, idem, (snap, batch, now): MutationOutcome<{ updated: string[] }> => {
     const u = snap.user
-    if (body.goal !== undefined && u.onboarded !== 1) throw invalidState('Finish onboarding first.')
-    batch.add('UPDATE users SET name = ?, goal = ?, risk = ? WHERE id = ?', body.name ?? u.name, body.goal ?? u.goal, body.risk ?? u.risk, userId)
+    if ((body.goal !== undefined || body.roles !== undefined) && u.onboarded !== 1) throw invalidState('Finish onboarding first.')
+    const roles = body.roles ?? parseRoles(u.roles, u.goal)
+    const goal = body.roles ? legacyGoalFromRoles(body.roles) : (body.goal ?? u.goal)
+    batch.add(
+      'UPDATE users SET name = ?, goal = ?, roles = ?, risk = ? WHERE id = ?',
+      body.name ?? u.name,
+      goal,
+      JSON.stringify(roles),
+      body.risk ?? u.risk,
+      userId,
+    )
     const updated = Object.keys(body)
     audit(batch, {
       actorType: 'user',
@@ -110,7 +119,14 @@ export async function completeOnboarding(deps: Deps, userId: string, body: Onboa
     if (u.identity_status !== 'passed') throw invalidState('Complete the simulated identity check first.')
     if (u.onboarded === 1) throw invalidState('Onboarding is already complete.')
     const cur = u.currency
-    batch.add('UPDATE users SET name = ?, goal = ?, risk = ?, onboarded = 1, welcome_granted = 1 WHERE id = ?', body.name, body.goal, body.risk, userId)
+    batch.add(
+      'UPDATE users SET name = ?, goal = ?, roles = ?, risk = ?, onboarded = 1, welcome_granted = 1 WHERE id = ?',
+      body.name,
+      legacyGoalFromRoles(body.roles),
+      JSON.stringify(body.roles),
+      body.risk,
+      userId,
+    )
     const activity = new ActivityWriter(batch, userId, now, cur)
     let granted = 0
     if (u.welcome_granted !== 1) {

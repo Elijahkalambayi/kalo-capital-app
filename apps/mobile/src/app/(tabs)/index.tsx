@@ -1,10 +1,11 @@
+import { formatBps, hasRole, lessonById } from '@kalo/shared'
 import { router } from 'expo-router'
-import { Pressable, View } from 'react-native'
-import { ActivityRow, AdvanceMonth, WithState } from '@/components/AppBits'
-import { Logo, MiniRing } from '@/components/Brand'
+import { View } from 'react-native'
+import { WithState } from '@/components/AppBits'
+import { Logo } from '@/components/Brand'
 import { Icon } from '@/components/Icon'
 import { T } from '@/components/Text'
-import { ActionTile, Divider, Empty, Glass, Notice, Row, Screen, SectionTitle } from '@/components/ui'
+import { Button, Glass, KV, Row, Screen } from '@/components/ui'
 import { gbp, maskable } from '@/lib/format'
 import { C, S } from '@/theme/tokens'
 
@@ -13,7 +14,10 @@ export default function Home() {
     <WithState>
       {(s, refetch, refreshing) => {
         const hide = s.settings.hideBalances
-        const net = s.balances.wallet + s.balances.invested - s.balances.creditOutstanding
+        const roles = s.user.roles ?? []
+        const lender = roles.length === 0 || hasRole(roles, 'lender')
+        const borrower = roles.length === 0 || hasRole(roles, 'borrower')
+        const credit = hasRole(roles, 'credit_builder')
         return (
           <Screen testID="home" onRefresh={refetch} refreshing={refreshing}>
             <Row style={{ justifyContent: 'space-between' }}>
@@ -27,6 +31,7 @@ export default function Home() {
               <T v="title" testID="home-greeting">
                 {s.user.name}
               </T>
+              <T v="muted">Anytime Pay, funded by a blindfolded community pot.</T>
             </View>
 
             <Glass testID="wallet-card">
@@ -34,108 +39,56 @@ export default function Home() {
               <T v="display" testID="wallet-balance" style={{ fontSize: 40, lineHeight: 46 }}>
                 {maskable(s.balances.wallet, hide, s.currency)}
               </T>
-              <Row gap={S.lg} style={{ flexWrap: 'wrap' }}>
-                <T v="small">Invested {maskable(s.balances.invested, hide)}</T>
-                {s.balances.creditOutstanding > 0 ? <T v="small">Credit owed {maskable(s.balances.creditOutstanding, hide)}</T> : null}
-                <T v="small">Net {maskable(net, hide)}</T>
-              </Row>
-              <Row gap={S.sm} style={{ marginTop: S.sm }}>
-                <ActionTile testID="home-deposit" label="Add money" icon="plus" onPress={() => router.push('/deposit')} />
-                <ActionTile testID="home-withdraw" label="Withdraw" icon="arrowUpRight" onPress={() => router.push('/withdraw')} />
-                <ActionTile testID="home-invest" label="Invest" icon="seed" onPress={() => router.push('/invest')} />
-              </Row>
+              <T v="small">In the pot {maskable(s.balances.invested, hide)}</T>
             </Glass>
 
-            {s.pendingPayments.length > 0 ? (
-              <Notice testID="pending-payments" tone="info" title="Payment in progress">
-                {s.pendingPayments
-                  .map((p) => `${p.direction === 'inbound' ? 'Deposit' : 'Withdrawal'} of ${gbp(p.amount, p.currency)} is ${p.status}.`)
-                  .join(' ')}
-              </Notice>
+            {lender ? (
+              <Glass testID="pot-live">
+                <Row style={{ justifyContent: 'space-between' }}>
+                  <T v="eyebrow">Live Kalo Pot</T>
+                  <T v="small">{s.pot.instantMatch ? 'Instant' : 'Limited'}</T>
+                </Row>
+                <T v="num" testID="pot-available">
+                  {maskable(s.pot.availableLiquidity, hide)}
+                </T>
+                <KV k="Utilisation" v={`${(s.pot.utilisationBps / 100).toFixed(1)}%`} testID="pot-utilisation" />
+                <KV k="Target return" v={`${formatBps(s.pot.targetRateMinBps)}–${formatBps(s.pot.targetRateMaxBps)} a year`} testID="pot-target-range" />
+                <T v="fine">
+                  Illustrative {s.pot.lenderFeeSharePercent}% lender share over {s.pot.returnWindow}. Not guaranteed. Capital at risk.
+                </T>
+              </Glass>
             ) : null}
 
-            <Pressable
-              testID="home-trust"
-              accessibilityRole="button"
-              accessibilityLabel={`Trust Score ${s.trust.score}. ${s.trust.band.label}`}
-              onPress={() => router.push('/trust')}
-            >
-              <Glass>
-                <Row>
-                  <MiniRing value={s.trust.score} size={56} />
-                  <View style={{ flex: 1, gap: 2 }}>
-                    <T v="eyebrow">Trust Score</T>
-                    <T v="h3">{s.trust.band.label}</T>
-                    <T v="small" numberOfLines={2}>
-                      {s.trust.tips[0] ?? 'Keep going — consistency builds trust.'}
-                    </T>
-                  </View>
-                  <Icon name="arrowRight" size={18} color={C.onDark3} />
-                </Row>
+            <View style={{ gap: S.sm }}>
+              {lender ? <Button testID="home-put-in" label="Put In" icon="plus" onPress={() => router.push('/put-in')} /> : null}
+              {borrower ? <Button testID="home-take-out" label="Take Out" icon="arrowDown" variant="ghost" onPress={() => router.push('/take-out')} /> : null}
+              {credit ? <Button testID="home-credit" label="Credit-builder" variant="ghost" onPress={() => router.push('/credit')} /> : null}
+              <Button testID="home-portal" label="Financial Portal" variant="ghost" onPress={() => router.push('/portal')} />
+              {borrower ? <Button testID="home-employers" label="Employer perk" variant="ghost" onPress={() => router.push('/employers')} /> : null}
+            </View>
+
+            {borrower && s.earnedPay.linked ? (
+              <Glass testID="home-earned">
+                <T v="eyebrow">Available to Draw Now</T>
+                <T v="num">{gbp(s.earnedPay.availableNow)}</T>
+                <T v="small">
+                  Effective cap {s.earnedPay.capPercent}% of punched {s.earnedPay.window} shifts. Hard cap {s.earnedPay.mandatoryCapPercent}%.
+                </T>
               </Glass>
-            </Pressable>
+            ) : null}
 
-            <Row gap={S.sm} style={{ alignItems: 'stretch' }}>
-              <Pressable style={{ flex: 1 }} accessibilityRole="button" accessibilityLabel="Credit" onPress={() => router.push('/credit')}>
-                <Glass style={{ flex: 1 }} pad={S.lg}>
-                  <T v="eyebrow">Credit</T>
-                  {s.credit.activeDrawdown ? (
-                    <>
-                      <T v="num">{maskable(s.credit.activeDrawdown.outstanding, hide)}</T>
-                      <T v="small">
-                        {s.credit.activeDrawdown.next
-                          ? `Next ${gbp(s.credit.activeDrawdown.next.amount - s.credit.activeDrawdown.next.paid)} · ${s.credit.activeDrawdown.next.dueLabel}`
-                          : 'All paid'}
-                      </T>
-                    </>
-                  ) : s.credit.status === 'approved' ? (
-                    <>
-                      <T v="num">{gbp(s.credit.limit)}</T>
-                      <T v="small">Available limit</T>
-                    </>
-                  ) : (
-                    <>
-                      <T v="h3">Check eligibility</T>
-                      <T v="small">From score {s.credit.minScore}</T>
-                    </>
-                  )}
-                </Glass>
-              </Pressable>
-              <Pressable style={{ flex: 1 }} accessibilityRole="button" accessibilityLabel="Portfolio" onPress={() => router.push('/invest')}>
-                <Glass style={{ flex: 1 }} pad={S.lg}>
-                  <T v="eyebrow">Portfolio</T>
-                  <T v="num">{maskable(s.portfolio.principalOutstanding, hide)}</T>
-                  <T v="small">Earned {maskable(s.portfolio.interestEarned, hide)}</T>
-                </Glass>
-              </Pressable>
-            </Row>
-
-            <AdvanceMonth s={s} />
-
-            <Glass testID="activity">
-              <SectionTitle
-                title="Recent activity"
-                right={
-                  <Pressable
-                    accessibilityRole="button"
-                    onPress={() => router.push('/activity')}
-                    style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 4 }}
-                  >
-                    <T style={{ color: C.accentHi, fontSize: 14 }}>See all</T>
-                  </Pressable>
-                }
-              />
-              {s.recentActivity.length === 0 ? (
-                <Empty icon="clock" title="Nothing yet" body="Your deposits, investments and repayments will appear here." />
-              ) : (
-                s.recentActivity.slice(0, 5).map((a, i) => (
-                  <View key={a.id} style={{ gap: S.md }}>
-                    {i > 0 ? <Divider /> : null}
-                    <ActivityRow a={a} hide={hide} />
-                  </View>
-                ))
-              )}
+            <Glass testID="home-learn-tip">
+              <T v="eyebrow">Learn</T>
+              <T v="h3">{lessonById('caps').title}</T>
+              <T v="small">{lessonById('caps').body}</T>
             </Glass>
+
+            <Row gap={S.sm} style={{ alignItems: 'flex-start' }}>
+              <Icon name="shield" size={18} color={C.accentHi} />
+              <T v="small" style={{ flex: 1 }}>
+                Lenders never see worker names or employers. Kalo uses identity only for verification.
+              </T>
+            </Row>
           </Screen>
         )
       }}

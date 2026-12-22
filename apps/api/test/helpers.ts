@@ -53,7 +53,11 @@ export class Client {
     await this.signup()
     const id = await this.call('POST', '/v1/me/onboarding/identity-check', { legalName: name, consent: true })
     if (id.status !== 200) throw new Error(`identity failed ${JSON.stringify(id.json)}`)
-    const done = await this.call<MutationResponse>('POST', '/v1/me/onboarding/complete', { name: 'Ada', goal: 'invest', risk: 'balanced' })
+    const done = await this.call<MutationResponse>('POST', '/v1/me/onboarding/complete', {
+      name: 'Ada',
+      roles: ['borrower', 'lender', 'credit_builder'],
+      risk: 'balanced',
+    })
     if (done.status !== 200) throw new Error(`onboarding failed ${JSON.stringify(done.json)}`)
     return done.json.state
   }

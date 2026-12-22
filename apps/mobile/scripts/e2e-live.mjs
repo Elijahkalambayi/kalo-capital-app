@@ -52,7 +52,8 @@ try {
   await step('onboarding + simulated ID check', async () => {
     await id('onb-name').fill('Ada')
     await id('onb-next').click()
-    await id('onb-goal-invest').click()
+    await id('onb-role-borrower').click()
+    await id('onb-role-lender').click()
     await id('onb-next').click()
     await id('onb-risk-balanced').click()
     await id('onb-next').click()

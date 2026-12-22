@@ -1,11 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import type { MutationResponse, OpportunityDTO, StateDTO } from '@kalo/shared'
+import type { MutationResponse, StateDTO } from '@kalo/shared'
 import { api, newIdempotencyKey } from './api'
 import { useSession } from './session'
 
 export const qk = {
   state: ['state'] as const,
-  opportunities: ['opportunities'] as const,
   health: ['health'] as const,
 }
 
@@ -17,15 +16,6 @@ export function useAppState() {
     queryFn: () => api<StateDTO>('GET', '/v1/me/state'),
     enabled: status === 'signedIn',
     refetchInterval: (q) => ((q.state.data?.pendingPayments.length ?? 0) > 0 ? 2500 : false),
-  })
-}
-
-export function useOpportunities() {
-  const { status } = useSession()
-  return useQuery({
-    queryKey: qk.opportunities,
-    queryFn: async () => (await api<{ opportunities: OpportunityDTO[] }>('GET', '/v1/me/opportunities')).opportunities,
-    enabled: status === 'signedIn',
   })
 }
 
@@ -55,7 +45,6 @@ export function useKaloMutation<B = Record<string, never>, R = Record<string, un
     mutationFn: ({ body, key }: MutationVars<B>) => api<MutationResponse<R>>(method, path, { body, idempotencyKey: key }),
     onSuccess: (res) => {
       if (res?.state) qc.setQueryData(qk.state, res.state)
-      void qc.invalidateQueries({ queryKey: qk.opportunities })
     },
   })
   return {

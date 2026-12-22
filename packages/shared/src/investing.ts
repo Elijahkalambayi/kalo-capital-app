@@ -6,9 +6,13 @@ export type RiskAppetite = 'cautious' | 'balanced' | 'adventurous'
 export type Goal = 'invest' | 'credit' | 'save' | 'learn'
 
 export const BAND_INFO: Readonly<Record<RiskBand, { label: string; lateChanceBps: number; description: string }>> = {
-  A: { label: 'Lower risk', lateChanceBps: 0, description: 'Established, steady income. Lower target return.' },
-  B: { label: 'Medium risk', lateChanceBps: 800, description: 'Growing business. Some chance of a late month.' },
-  C: { label: 'Higher risk', lateChanceBps: 1800, description: 'Newer or variable income. Higher chance of late months.' },
+  A: { label: 'Tier A · Lower risk', lateChanceBps: 0, description: 'Verified affordability and steadier repayment signals. Lower target return.' },
+  B: { label: 'Tier B · Medium risk', lateChanceBps: 800, description: 'Verified borrower. Some chance of a late month.' },
+  C: {
+    label: 'Tier C · Higher risk',
+    lateChanceBps: 1800,
+    description: 'Verified borrower with more variable repayment signals. Higher chance of late months.',
+  },
 }
 
 export function matchesRisk(band: RiskBand, risk: RiskAppetite | null): boolean {
