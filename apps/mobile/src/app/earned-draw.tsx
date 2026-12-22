@@ -7,6 +7,7 @@ import { WithState } from '@/components/AppBits'
 import { useToast } from '@/components/chrome'
 import { Header } from '@/components/Header'
 import { T } from '@/components/Text'
+import { TermsReminder } from '@/components/TermsBits'
 import { Button, Empty, Glass, KV, Notice, Screen } from '@/components/ui'
 import { ApiError } from '@/lib/api'
 import { gbp, earnedPayHours } from '@/lib/format'
@@ -79,6 +80,9 @@ function Draw({ s }: { s: StateDTO }) {
           <KV k="Deducted on payday" v={gbp(done.deduction)} />
           <KV k="Remaining payday payout" v={gbp(done.remaining)} testID="earned-confirm-remaining" />
         </Glass>
+        <TermsReminder testID="earned-terms">
+          This draw costs 2%, never more than £2. The fee does not grow like a payday loan. It comes off your next regular paycheck. Test money only.
+        </TermsReminder>
         <Button label="Done" onPress={() => router.back()} />
       </Screen>
     )
@@ -117,6 +121,7 @@ function Draw({ s }: { s: StateDTO }) {
         <KV k="Draw fee (2%, max £2)" v={previewFee ? gbp(previewFee) : '2%, never more than £2'} testID="earned-fee" />
         <KV k="Remaining payday payout" v={gbp(remainingAfter)} strong />
         <T v="fine">{lessonById('fee').body} Tips and bonuses arrive in this paycheck. This prototype does not move real wages.</T>
+        <TermsReminder testID="earned-draw-terms">Each draw costs 2%, capped at £2. See the Terms for the full Anytime Pay rules.</TermsReminder>
       </Glass>
       <AmountInput
         testID="earned-amount"

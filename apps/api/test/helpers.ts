@@ -41,7 +41,7 @@ export class Client {
   }
 
   async signup(email = `${uniq('user')}@example.test`, password = 'correct horse battery') {
-    const r = await this.call('POST', '/v1/auth/signup', { email, password, acceptPrototypeTerms: true })
+    const r = await this.call('POST', '/v1/auth/signup', { email, password, acceptPrototypeTerms: true, acceptTerms: true })
     if (r.status !== 201) throw new Error(`signup failed ${r.status} ${JSON.stringify(r.json)}`)
     this.token = r.json.tokens.accessToken
     this.refreshToken = r.json.tokens.refreshToken

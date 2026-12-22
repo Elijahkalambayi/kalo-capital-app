@@ -5,6 +5,7 @@ import { WithState } from '@/components/AppBits'
 import { useToast } from '@/components/chrome'
 import { Icon } from '@/components/Icon'
 import { T } from '@/components/Text'
+import { TermsRow } from '@/components/TermsBits'
 import { Button, Chip, Divider, Field, Glass, KV, Notice, Row, Screen, SectionTitle, Tag, Toggle } from '@/components/ui'
 import { api, errorMessage, session } from '@/lib/api'
 import { API_URL, APP_VERSION } from '@/lib/config'
@@ -31,6 +32,7 @@ export default function Account() {
           </View>
           <Profile s={s} />
           <Settings s={s} />
+          <Legal s={s} />
           <Data />
           <Status s={s} />
           <Danger />
@@ -99,6 +101,16 @@ function Settings({ s }: { s: StateDTO }) {
         value={pending?.hideBalances ?? s.settings.hideBalances}
         onChange={(v) => set({ hideBalances: v })}
       />
+    </Glass>
+  )
+}
+
+function Legal({ s }: { s: StateDTO }) {
+  return (
+    <Glass testID="legal">
+      <SectionTitle title="Legal" />
+      <T v="small">Read how the prototype works, including Anytime Pay, the Kalo Pot, and Capital at risk.</T>
+      <TermsRow acceptedAt={s.user.termsAcceptedAt} version={s.user.termsVersion} />
     </Glass>
   )
 }

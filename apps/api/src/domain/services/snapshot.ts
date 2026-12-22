@@ -21,6 +21,8 @@ export interface UserRow {
   currency: Currency
   version: number
   created_at: number
+  terms_version: string | null
+  terms_accepted_at: number | null
 }
 
 export interface CreditLineRow {

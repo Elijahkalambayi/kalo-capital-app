@@ -7,6 +7,7 @@ import { useEffect } from 'react'
 import { View } from 'react-native'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { ActivityLine, OfflineBanner, PhoneFrame, PrototypeBanner, ToastProvider } from '@/components/chrome'
+import { TermsProvider } from '@/components/TermsBits'
 import { LoadingScreen } from '@/components/ui'
 import { queryClient } from '@/lib/queryClient'
 import { useAppState } from '@/lib/queries'
@@ -32,9 +33,11 @@ export default function RootLayout() {
               <PrototypeBanner />
               <OfflineBanner />
               <ActivityLine />
-              <View style={{ flex: 1 }}>
-                <Navigator />
-              </View>
+              <TermsProvider>
+                <View style={{ flex: 1 }}>
+                  <Navigator />
+                </View>
+              </TermsProvider>
             </ToastProvider>
           </PhoneFrame>
         </SessionProvider>
