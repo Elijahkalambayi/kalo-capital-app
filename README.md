@@ -2,7 +2,7 @@
 
 > **Prototype — test money only. Kalo Capital is not authorised by the FCA; no real money or credit is offered. Rates and projections in the demo are simulated. They are not guaranteed returns.**
 
-Kalo Capital is an Anytime Pay prototype funded by a blindfolded community pot. One Expo / React Native app runs on iOS, Android and the web. A Cloudflare Workers API (Hono, D1) keeps a double-entry ledger. In the demo, someone can Put In from £1 of test money or Take Out verified earned pay. Lenders never see worker or employer identities. The app never asks for or accepts bank or card details.
+Kalo Capital is an Anytime Pay demo funded by a private community pot. Finish a shift and take some of the pay you already earned, or put in from £1. Nobody sees names or employers. One Expo / React Native app runs on iOS, Android and the web. A Cloudflare Workers API (Hono, D1) keeps a double-entry ledger. The app never asks for or accepts bank or card details. Capital at risk.
 
 **Landing page:** https://kalo-capital.pages.dev
 

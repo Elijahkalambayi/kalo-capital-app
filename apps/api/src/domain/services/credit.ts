@@ -74,7 +74,7 @@ export async function applyForCredit(deps: Deps, userId: string, meta: RequestMe
           u.sim_month,
           'credit_approved',
           'Credit approved',
-          `Up to ${formatMoney(limit, u.currency)} at ${formatBps(aprBps)} APR (Trust Score ${score})`,
+          `Up to ${formatMoney(limit, u.currency)} at ${formatBps(aprBps)} APR (Kalo score ${score})`,
         )
       else activity.add(u.sim_month, 'credit_declined', 'Credit not approved yet', reasons.join(' '))
       audit(batch, {

@@ -38,7 +38,7 @@ function Form({ kind, s }: { kind: Kind; s: StateDTO }) {
   const maxReason =
     kind === 'deposit'
       ? L.maxWallet - s.balances.wallet <= 0
-        ? 'Your wallet is at the £10,000 prototype cap.'
+        ? 'Your wallet is at the £10,000 demo limit.'
         : 'That’s over the limit'
       : 'That’s more than your wallet balance'
 
@@ -86,7 +86,7 @@ function Form({ kind, s }: { kind: Kind; s: StateDTO }) {
               ? [500, 1000, 2500, 5000]
               : [100, 500, 1000, Math.max(100, s.balances.wallet)].filter((v, i, a) => v <= Math.max(s.balances.wallet, 100) && a.indexOf(v) === i)
           }
-          hint={kind === 'deposit' ? `${gbp(L.minDeposit)} to ${gbp(L.maxDeposit)} per deposit.` : 'Withdrawals return test money to your simulated bank.'}
+          hint={kind === 'deposit' ? `${gbp(L.minDeposit)} to ${gbp(L.maxDeposit)} each time.` : 'This sends test money back to your pretend bank.'}
         />
         {form ? (
           <Notice testID={`${kind}-error`} tone="bad" title={form.retryable ? 'Temporarily unavailable' : 'Couldn’t complete that'}>
@@ -99,12 +99,12 @@ function Form({ kind, s }: { kind: Kind; s: StateDTO }) {
             <Icon name="info" size={18} color={C.onDark2} />
             <View style={{ flex: 1, gap: 4 }}>
               <T v="h3" style={{ fontSize: 15 }}>
-                Sandbox tips
+                Demo tips
               </T>
-              <T v="small">This moves simulated money only — no bank or card details are needed or accepted.</T>
+              <T v="small">This moves test money only — no bank or card details are needed or accepted.</T>
               <T v="small">
-                £13.13 is always declined. £66.66 hits a one-off provider outage: it stays processing and the server retries it automatically (about a minute) —
-                the money is never lost or moved twice.
+                £13.13 is always declined. £66.66 hits a one-off outage: it stays processing and retries automatically (about a minute) — the money is never
+                lost or moved twice.
               </T>
             </View>
           </Row>
@@ -131,7 +131,7 @@ function Tracking({ id, kind }: { id: string; kind: Kind }) {
           <T v="muted" style={{ textAlign: 'center' }}>
             {done
               ? (recent?.title ?? 'Your wallet has been updated.')
-              : `The simulated provider is ${pending?.status ?? 'processing'} this ${kind}. We’ll update your balance as soon as it confirms — you can safely close this screen.`}
+              : `The pretend money service is ${pending?.status ?? 'processing'} this ${kind}. We’ll update your balance as soon as it confirms — you can safely close this screen.`}
           </T>
         </View>
       </Glass>

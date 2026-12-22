@@ -15,11 +15,11 @@ import { C, S } from '@/theme/tokens'
 type Risk = z.infer<typeof riskSchema>
 
 const RISKS: { key: Risk; label: string; sub: string }[] = [
-  { key: 'cautious', label: 'Earned-Wage Core', sub: 'Prefer verified earned-wage draws' },
-  { key: 'balanced', label: 'Balanced', sub: 'A wider mix of verified worker draws' },
-  { key: 'adventurous', label: 'Balanced plus', sub: 'Same pot, comfortable with a wider mix' },
+  { key: 'cautious', label: 'Shifts first', sub: 'Mostly verified shift pay' },
+  { key: 'balanced', label: 'Balanced mix', sub: 'A mix of verified shift pay' },
+  { key: 'adventurous', label: 'Wider mix', sub: 'Happy with a broader spread of verified shifts' },
 ]
-const STEPS = ['Your name', 'Your roles', 'Risk comfort', 'Identity check'] as const
+const STEPS = ['Your name', 'How you’ll use Kalo', 'How to spread money', 'Quick ID check'] as const
 
 export default function Onboarding() {
   const { data } = useAppState()
@@ -59,8 +59,8 @@ export default function Onboarding() {
       if (!v.ok) return setFields(v.fields)
       if (!legalName) setLegalName(v.data.name)
     }
-    if (step === 1 && roles.length === 0) return setFields({ roles: 'Choose at least one role. You can pick more than one.' })
-    if (step === 2 && !risk) return setFields({ risk: 'Choose how much risk you’re comfortable with.' })
+    if (step === 1 && roles.length === 0) return setFields({ roles: 'Pick at least one. You can choose more than one.' })
+    if (step === 2 && !risk) return setFields({ risk: 'Pick how you’d like your money spread.' })
     setFields({})
     setStep((s) => s + 1)
   }
@@ -126,7 +126,9 @@ export default function Onboarding() {
         {step === 1 ? (
           <>
             <T v="title">How will you use Kalo, {name.trim()}?</T>
-            <T v="muted">Pick every role that fits. You can change this later.</T>
+            <T v="muted">
+              Workers take some earned pay after a shift. Lenders put money in the private pot. You can pick more than one, and change this later.
+            </T>
             <View style={{ gap: S.sm }}>
               {USER_ROLES.map((role) => (
                 <Chip
@@ -146,8 +148,8 @@ export default function Onboarding() {
 
         {step === 2 ? (
           <>
-            <T v="title">How do you feel about risk?</T>
-            <T v="muted">This sets how the Kalo Pot auto-matches your money. You can change it at any time.</T>
+            <T v="title">How should we spread your money?</T>
+            <T v="muted">This only matters if you put money in the Kalo Pot. You can change it later. Capital at risk.</T>
             <View style={{ gap: S.sm }} accessibilityRole="radiogroup">
               {RISKS.map((r) => (
                 <Chip
@@ -166,29 +168,29 @@ export default function Onboarding() {
 
         {step === 3 ? (
           <>
-            <T v="title">Quick identity check</T>
+            <T v="title">Quick ID check</T>
             <Glass>
               <Row style={{ alignItems: 'flex-start' }}>
                 <Icon name="passport" size={22} color={C.accentHi} />
                 <T v="muted" style={{ flex: 1, fontSize: 14 }}>
-                  This check is simulated. No documents, bank details or card numbers are needed — just type the name you’d use on an ID. Passing it adds 15
-                  points to your Trust Score.
+                  This check is pretend. No documents, bank details or card numbers are needed — just type the name you’d use on an ID. Passing it adds 15
+                  points to your Kalo score.
                 </T>
               </Row>
             </Glass>
             {idStatus === 'rejected' ? (
-              <Notice testID="id-rejected" tone="bad" title="We couldn’t verify that name">
-                In this sandbox, names containing “reject” always fail. Check the spelling and try again.
+              <Notice testID="id-rejected" tone="bad" title="We couldn’t check that name">
+                In this demo, names containing “reject” always fail. Check the spelling and try again.
               </Notice>
             ) : null}
             {idStatus === 'review' ? (
-              <Notice testID="id-review" tone="warn" title="Your check needs a manual review">
-                The simulated screening flagged this name (names containing “sanction test” do this on purpose). Try a different legal name to continue.
+              <Notice testID="id-review" tone="warn" title="This name needs a closer look">
+                The pretend check flagged this name (names containing “sanction test” do this on purpose). Try a different legal name to continue.
               </Notice>
             ) : null}
             {idStatus === 'passed' ? (
-              <Notice testID="id-passed" tone="good" title="Identity verified">
-                You’re all set. Finish to open your dashboard.
+              <Notice testID="id-passed" tone="good" title="You’re in">
+                You’re all set. Finish to open Kalo.
               </Notice>
             ) : (
               <>
@@ -203,7 +205,7 @@ export default function Onboarding() {
                 />
                 <Checkbox
                   testID="onb-consent"
-                  label="I agree to a simulated identity check for this prototype."
+                  label="I agree to a pretend ID check for this demo."
                   value={consent}
                   onChange={setConsent}
                   error={fields.consent}
@@ -223,7 +225,7 @@ export default function Onboarding() {
           {step < 3 ? (
             <Button testID="onb-next" label="Continue" icon="arrowRight" onPress={next} />
           ) : idStatus === 'passed' ? (
-            <Button testID="onb-finish" label="Open my dashboard" icon="arrowRight" loading={complete.isPending} onPress={finish} />
+            <Button testID="onb-finish" label="Open Kalo" icon="arrowRight" loading={complete.isPending} onPress={finish} />
           ) : (
             <Button testID="onb-verify" label="Verify and finish" icon="shield" loading={idCheck.isPending || complete.isPending} onPress={runCheck} />
           )}

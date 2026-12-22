@@ -111,7 +111,7 @@ export function AdvanceMonth({ s, compact }: { s: StateDTO; compact?: boolean })
           <T v="h3" testID="sim-month">
             {s.sim.label}
           </T>
-          <T v="small">Skip ahead to payday, when earned-pay draws are deducted and pot returns arrive.</T>
+          <T v="small">Skip ahead to payday, when early pay comes off and any pot share arrives. Returns are not guaranteed.</T>
         </View>
       </Row>
       <Button testID="advance-month" variant="ghost" icon="forward" label="Advance a month" loading={m.isPending} onPress={go} />

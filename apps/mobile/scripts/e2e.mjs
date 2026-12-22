@@ -188,6 +188,8 @@ async function main() {
     await step('onboarding: profile, roles, risk', async () => {
       await id('onb-name').fill('Ada')
       await id('onb-next').click()
+      await id('onb-role-borrower').waitFor()
+      await shot('02-roles')
       await id('onb-role-borrower').click()
       await id('onb-role-lender').click()
       await id('onb-role-credit_builder').click()
@@ -214,6 +216,11 @@ async function main() {
       await id('home-take-out').waitFor()
       await clearToast()
       await shot('03-dashboard')
+      await id('home-take-out').click()
+      await id('take-out').waitFor()
+      await shot('03b-anytime-pay')
+      await id('header-back').click()
+      await id('home').waitFor()
     })
 
     await step('deposit: sandbox decline £13.13 shows failure', async () => {
@@ -270,12 +277,13 @@ async function main() {
       await page.waitForFunction(() => document.querySelector('[data-testid="wallet-tab-balance"]')?.textContent?.includes('150'), null, { timeout: 30000 })
     })
 
-    await step('put in spreads across anonymised worker draws', async () => {
+    await step('put in spreads across verified shifts in the private pot', async () => {
       await id('tab-index').click()
       await id('home-put-in').click()
       await id('pot-live').waitFor()
-      await id('how-blindfolded').waitFor()
+      await id('how-private-pot').waitFor()
       await clearToast()
+      await shot('04-kalo-pot')
       await shot('04-put-in')
       await id('pot-amount').fill('0.50')
       await id('pot-submit').click()
@@ -290,10 +298,10 @@ async function main() {
       await clearToast()
       await shot('04b-spread')
       const spread = await id('pot-spread').innerText()
-      if (!/verified worker draws/.test(spread)) throw new Error('missing anonymised diversification: ' + spread)
+      if (!/verified shift draws/.test(spread)) throw new Error('missing anonymised diversification: ' + spread)
       const names = await page.locator('body').innerText()
       if (/Rise & Crumb|Fade Lab|Jollof Junction|Loan #/.test(names)) throw new Error('loan listing or borrower PII leaked onto lender screens')
-      await page.getByText('Done').click()
+      await page.getByRole('button', { name: 'Done' }).click()
     })
 
     await step('advance a simulated month pays a pot return', async () => {
@@ -346,7 +354,7 @@ async function main() {
       await id('demo-rate-low').click()
       await page.waitForFunction(() => /50%/.test(document.querySelector('[data-testid="earned-mandatory-cap"]')?.textContent ?? ''), null, { timeout: 15000 })
       const lowTier = await id('earned-tier-copy').innerText()
-      if (!/cannot go above 50%/.test(lowTier)) throw new Error('living-wage tier missing 50% hard cap: ' + lowTier)
+      if (!/cannot go above 50%/.test(lowTier)) throw new Error('living-wage tier missing 50% safety limit: ' + lowTier)
       if (
         await id('cap-75')
           .isVisible()
@@ -399,14 +407,14 @@ async function main() {
       await id('earned-confirm-fee').waitFor()
       await clearToast()
       await shot('06d-earned-confirm')
-      await page.getByText('Done').click()
+      await page.getByRole('button', { name: 'Done' }).click()
       await id('take-out').waitFor({ timeout: 15000 })
       await id('earned-payday-remaining').waitFor()
       await shot('06e-take-out-after-draw')
       await id('header-back').click()
     })
 
-    await step('financial portal shows shifts, caps and the blindfolded pot', async () => {
+    await step('my money shows shifts, limits and the private pot', async () => {
       await id('home-portal').click()
       await id('portal').waitFor({ timeout: 15000 })
       await id('portal-overview').waitFor()
@@ -429,11 +437,11 @@ async function main() {
       await id('learn').waitFor()
       await id('lesson-caps').waitFor()
       await page
-        .getByText(/hard-capped at 50%/)
+        .getByText(/safety limit is 50%/)
         .first()
         .waitFor()
       await page
-        .getByText(/hard cap is 75%/)
+        .getByText(/safety limit is 75%/)
         .first()
         .waitFor()
       await page.getByText('Capital at risk').first().waitFor()
@@ -448,7 +456,7 @@ async function main() {
       await id('home-employers').click()
       await id('employers').waitFor()
       await id('employers')
-        .getByText(/punched shift/)
+        .getByText(/finished shift/)
         .first()
         .waitFor()
       await id('header-back').click()
@@ -465,7 +473,7 @@ async function main() {
 
     await step('ledger self-check is balanced', async () => {
       await id('ledger-check').click()
-      await page.getByText('Ledger balanced').waitFor({ timeout: 10000 })
+      await page.getByText('Balances add up').waitFor({ timeout: 10000 })
       await shot('08-account')
     })
 

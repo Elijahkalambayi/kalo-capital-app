@@ -77,7 +77,7 @@ export class SandboxPaymentsProvider implements PaymentsProvider {
         )
         .bind(newId('sbx_txn'), input.idempotencyKey, kind, input.amount, input.currency, input.clientReference, now, now)
         .run()
-      throw new ProviderUnavailableError('Sandbox simulated a timeout (magic amount £66.66). The request will be retried.')
+      throw new ProviderUnavailableError('The demo hit a one-off timeout (test amount £66.66). The request will be retried.')
     }
 
     const declined = input.amount === SANDBOX_MAGIC.declineAmount
@@ -119,7 +119,7 @@ export class SandboxPaymentsProvider implements PaymentsProvider {
   }
 
   private result(row: SandboxTxnRow): PaymentResult {
-    if (row.status === 'failed') return { externalRef: row.id, status: 'failed', failureReason: 'Declined by the sandbox (magic amount £13.13).' }
+    if (row.status === 'failed') return { externalRef: row.id, status: 'failed', failureReason: 'Declined by the demo (test amount £13.13).' }
     if (row.status === 'settled' || row.status === 'reversed') return { externalRef: row.id, status: 'settled' }
     return { externalRef: row.id, status: 'processing' }
   }

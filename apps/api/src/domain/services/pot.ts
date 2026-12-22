@@ -184,7 +184,7 @@ export async function topUpPot(deps: Deps, userId: string, body: PotTopUpBody, m
       new ActivityWriter(batch, userId, now, cur).add(
         u.sim_month,
         'pot_topup',
-        'Put in to the Kalo Pot',
+        'Put in to the private pot',
         `${POT_MIX_CATEGORY[mix]}. ${spread.label}`,
         -amount,
         entry,
@@ -200,7 +200,7 @@ export async function topUpPot(deps: Deps, userId: string, body: PotTopUpBody, m
       })
       return {
         result: { amount, mix, spread },
-        message: `${formatMoney(amount, cur)} entered the Kalo Pot. ${spread.label}.`,
+        message: `${formatMoney(amount, cur)} went into the private pot. ${spread.label}.`,
         status: 201,
       }
     },

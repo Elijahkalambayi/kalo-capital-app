@@ -41,7 +41,7 @@ describe('Blindfolded pot and earned pay', () => {
   })
 
   it('spreads a put-in across anonymised worker draws and prices a capped percentage fee', () => {
-    expect(spreadWorkerDraws(100_00).label).toBe('Spread across 20 verified worker draws · avg £5.00 each')
+    expect(spreadWorkerDraws(100_00).label).toBe('Spread across 20 verified shift draws · about £5.00 each')
     expect(spreadWorkerDraws(25_00).drawCount).toBe(5)
     expect(earnedAccessFee(5_00)).toBe(10)
     expect(earnedAccessFee(15_00)).toBe(30)

@@ -14,7 +14,7 @@ export default function Wallet() {
         return (
           <Screen testID="wallet" onRefresh={refetch} refreshing={refreshing}>
             <View style={{ gap: 4 }}>
-              <T v="eyebrow">Wallet and activity</T>
+              <T v="eyebrow">Wallet</T>
               <T v="title">Your test money</T>
             </View>
             <Glass testID="wallet-card-tab">
@@ -42,7 +42,7 @@ export default function Wallet() {
             <Glass testID="activity">
               <SectionTitle title="Activity" />
               {s.recentActivity.length === 0 ? (
-                <Empty icon="clock" title="Nothing yet" body="Put-ins, draws and payday deductions will appear here." />
+                <Empty icon="clock" title="Nothing yet" body="Money you put in, pay you take early, and payday amounts will show up here." />
               ) : (
                 s.recentActivity.map((a, i) => (
                   <View key={a.id} style={{ gap: S.md }}>

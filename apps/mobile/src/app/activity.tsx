@@ -13,7 +13,7 @@ export default function Activity() {
           <Screen testID="activity-screen" padTop={false} onRefresh={refetch} refreshing={refreshing}>
             <Glass>
               {s.recentActivity.length === 0 ? (
-                <Empty icon="clock" title="Nothing yet" body="Your activity will appear here." />
+                <Empty icon="clock" title="Nothing yet" body="Money you put in, pay you take early, and payday amounts will show up here." />
               ) : (
                 s.recentActivity.map((a, i) => (
                   <View key={a.id} style={{ gap: S.md }}>

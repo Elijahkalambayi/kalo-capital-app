@@ -18,7 +18,7 @@ const WINDOWS: EarningsWindow[] = ['day', 'week', 'month']
 export default function Portal() {
   return (
     <View style={{ flex: 1 }}>
-      <Header title="Financial Portal" close />
+      <Header title="My money" close />
       <WithState>{(s) => <Body s={s} />}</WithState>
     </View>
   )
@@ -35,7 +35,7 @@ function Body({ s }: { s: StateDTO }) {
   return (
     <Screen testID="portal" padTop={false}>
       <Glass testID="portal-overview">
-        <T v="eyebrow">Earnings and cap</T>
+        <T v="eyebrow">Pay and limits</T>
         <T v="h3">Overview</T>
         <View style={{ flexDirection: 'row', gap: S.sm, flexWrap: 'wrap' }}>
           {WINDOWS.map((w) => (
@@ -50,31 +50,31 @@ function Body({ s }: { s: StateDTO }) {
         </View>
         {overview ? (
           <>
-            <KV k="Punched shifts" v={String(overview.completedShifts)} />
-            <KV k="Verified hours" v={earnedPayHours(overview.hoursHundredths)} />
-            <KV k="Verified base earnings" v={gbp(overview.verifiedEarnings)} />
-            <KV k="Tips and bonuses held for payday" v={gbp(overview.excludedTips + overview.excludedBonuses)} />
-            <KV k="Hard cap" v={`${overview.mandatoryCapPercent}%`} />
-            <KV k="Optional cap" v={`${overview.optionalCapPercent}%`} />
-            <KV k="Effective cap" v={`${overview.capPercent}%`} />
-            <KV k="Withdrawn so far" v={gbp(overview.drawn)} />
-            <KV k="Remaining available" v={gbp(overview.available)} testID="portal-available" />
-            <KV k="Capped draw fees" v={gbp(overview.fees)} />
+            <KV k="Finished shifts" v={String(overview.completedShifts)} />
+            <KV k="Hours worked" v={earnedPayHours(overview.hoursHundredths)} />
+            <KV k="Pay from finished shifts" v={gbp(overview.verifiedEarnings)} />
+            <KV k="Tips and bonuses wait for payday" v={gbp(overview.excludedTips + overview.excludedBonuses)} />
+            <KV k="Your safety limit" v={`${overview.mandatoryCapPercent}%`} />
+            <KV k="Your own lower limit" v={`${overview.optionalCapPercent}%`} />
+            <KV k="You can take up to" v={`${overview.capPercent}%`} />
+            <KV k="Taken so far" v={gbp(overview.drawn)} />
+            <KV k="Ready to take now" v={gbp(overview.available)} testID="portal-available" />
+            <KV k="Fees so far" v={gbp(overview.fees)} />
             {overview.recommendFifty ? (
-              <T v="small">We recommend keeping at least half of daily or weekly earnings, even though the hard cap is 75%.</T>
+              <T v="small">We recommend keeping at least half of daily or weekly earnings, even though your safety limit is 75%.</T>
             ) : (
-              <T v="small">Annual pay is at or below the living-wage line, so the hard cap is 50%.</T>
+              <T v="small">Yearly pay is at or below the living-wage line, so your safety limit is 50%.</T>
             )}
           </>
         ) : (
-          <T v="small">Link work to see verified earnings.</T>
+          <T v="small">Link work to see pay from finished shifts.</T>
         )}
       </Glass>
 
       <Glass testID="portal-shifts">
-        <T v="eyebrow">Verified shift ledger</T>
+        <T v="eyebrow">Finished shifts</T>
         <T v="h3">Shifts</T>
-        {s.earnedPay.shifts.length === 0 ? <T v="small">No shifts yet. Link work to load the demo roster.</T> : null}
+        {s.earnedPay.shifts.length === 0 ? <T v="small">No shifts yet. Link work to load the demo shifts.</T> : null}
         {s.earnedPay.shifts.map((shift) => (
           <View key={shift.id} style={{ gap: 4 }} testID={`shift-${shift.status}`}>
             <Row style={{ justifyContent: 'space-between' }}>
@@ -88,8 +88,8 @@ function Body({ s }: { s: StateDTO }) {
               {shift.unlocked
                 ? `Unlocked ${gbp(shift.earnedAmount)} base pay`
                 : shift.punchedIn
-                  ? 'Punched in. Pay unlocks after punch-out.'
-                  : 'Locked until this shift is punched in and out'}
+                  ? 'Clocked in. Pay unlocks when you finish the shift.'
+                  : 'Locked until this shift is finished'}
             </T>
             {shift.tipsAmount + shift.bonusAmount > 0 ? (
               <T v="small">Tips and bonuses {gbp(shift.tipsAmount + shift.bonusAmount)} arrive in the next regular paycheck.</T>
@@ -98,7 +98,7 @@ function Body({ s }: { s: StateDTO }) {
               <Button
                 small
                 testID={shift.dayIndex === s.earnedPay.simDay ? 'portal-complete-shift' : `complete-${shift.id}`}
-                label="Complete shift"
+                label="Finish shift"
                 loading={complete.isPending}
                 onPress={() => complete.run({ shiftId: shift.id }, { onSuccess: (r) => toast(r.message), onError: (err) => toast(errorMessage(err), 'bad') })}
               />
@@ -108,33 +108,33 @@ function Body({ s }: { s: StateDTO }) {
       </Glass>
 
       <Glass testID="portal-draws">
-        <T v="eyebrow">Draw and payday ledger</T>
-        <T v="h3">Draws</T>
-        {s.earnedPay.draws.length === 0 ? <T v="small">No earned-pay draws yet.</T> : null}
+        <T v="eyebrow">Taken early and payday</T>
+        <T v="h3">Early pay</T>
+        {s.earnedPay.draws.length === 0 ? <T v="small">You haven’t taken any earned pay yet.</T> : null}
         {s.earnedPay.draws.map((draw) => (
           <View key={draw.id} style={{ gap: 2 }}>
-            <KV k={draw.settled ? 'Settled draw' : 'Instant draw'} v={gbp(draw.amount)} />
-            <KV k="Capped fee" v={gbp(draw.fee)} />
-            <T v="small">{draw.settled ? 'Deducted on payday.' : `Upcoming payday deduction ${gbp(draw.amount + draw.fee)}.`}</T>
+            <KV k={draw.settled ? 'Paid back on payday' : 'Taken early'} v={gbp(draw.amount)} />
+            <KV k="Fee" v={gbp(draw.fee)} />
+            <T v="small">{draw.settled ? 'Came off payday.' : `Coming off payday: ${gbp(draw.amount + draw.fee)}.`}</T>
           </View>
         ))}
       </Glass>
 
       <Glass testID="portal-pot">
-        <T v="eyebrow">Blindfolded Kalo Pot</T>
-        <KV k="Your deposit" v={maskable(s.pot.myContribution, hide)} />
-        <KV k="Available liquidity" v={maskable(s.pot.availableLiquidity, hide)} />
-        <KV k="Utilisation" v={`${(s.pot.utilisationBps / 100).toFixed(1)}%`} />
-        <KV k="Estimated target return" v={`${formatBps(s.pot.targetRateMinBps)}–${formatBps(s.pot.targetRateMaxBps)} a year`} />
-        <T v="small">{s.pot.myContribution > 0 ? spread.label : 'Put in to see an anonymised spread across verified worker draws.'}</T>
+        <T v="eyebrow">Private Kalo Pot</T>
+        <KV k="You put in" v={maskable(s.pot.myContribution, hide)} />
+        <KV k="Ready in the pot" v={maskable(s.pot.availableLiquidity, hide)} />
+        <KV k="Share of pot in use" v={`${(s.pot.utilisationBps / 100).toFixed(1)}%`} />
+        <KV k="Illustrative yearly target" v={`${formatBps(s.pot.targetRateMinBps)}–${formatBps(s.pot.targetRateMaxBps)}`} />
+        <T v="small">{s.pot.myContribution > 0 ? spread.label : 'Put in to see how it spreads across verified shifts.'}</T>
         <T v="small">
-          No worker names or employers are shown. About {s.pot.lenderFeeSharePercent}% of collected fees is an illustrative lender share over{' '}
+          Private pot — nobody sees names or employers. About {s.pot.lenderFeeSharePercent}% of collected fees is an illustrative lender share over{' '}
           {s.pot.returnWindow}. Kalo keeps {s.pot.kaloFeeSharePercent}%. Returns are not guaranteed.
         </T>
         <Row style={{ alignItems: 'flex-start' }}>
           <Icon name="alert" size={18} color={C.warn} />
           <T v="small" style={{ flex: 1 }}>
-            Capital at risk. Kalo Capital is not authorised by the FCA.
+            Capital at risk. Kalo Capital is not authorised by the FCA. This demo uses test money only.
           </T>
         </Row>
       </Glass>

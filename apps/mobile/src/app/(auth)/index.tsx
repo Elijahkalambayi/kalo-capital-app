@@ -8,10 +8,22 @@ import { API_URL } from '@/lib/config'
 import { useHealth } from '@/lib/queries'
 import { C, S } from '@/theme/tokens'
 
-const POINTS: { icon: IconName; label: string }[] = [
-  { icon: 'plus', label: 'Put In from £1' },
-  { icon: 'briefcase', label: 'Take Out earned pay' },
-  { icon: 'book', label: 'Learn how it works' },
+const POINTS: { icon: IconName; title: string; body: string }[] = [
+  {
+    icon: 'briefcase',
+    title: 'Workers · Anytime Pay',
+    body: 'Finish your shift, then take some of the pay you already earned. Fee is 2%, max £2. It comes off payday. Not a payday loan.',
+  },
+  {
+    icon: 'plus',
+    title: 'Lenders · Kalo Pot',
+    body: 'Put in from £1. Private pot — nobody sees names or employers. You can earn a share of those small fees. Illustrative. Capital at risk.',
+  },
+  {
+    icon: 'book',
+    title: 'Employers',
+    body: 'Offer Anytime Pay as a workplace perk.',
+  },
 ]
 
 export default function Welcome() {
@@ -21,38 +33,45 @@ export default function Welcome() {
       <Row style={{ justifyContent: 'space-between', marginTop: S.sm }}>
         <Logo height={30} />
       </Row>
-      <View style={{ gap: S.lg, marginTop: S.xxl }}>
-        <StatusPill>In development · Prototype</StatusPill>
-        <T v="display">Anytime Pay, funded together.</T>
-        <T style={{ fontSize: 19, lineHeight: 26, color: C.onDark }}>Put in to a blindfolded community pot. Take out earned pay when you need it.</T>
-        <T v="muted">Try it with £100 of test money. Lenders never see worker names or employers. Capital at risk.</T>
+      <View style={{ gap: S.sm, marginTop: S.lg }}>
+        <StatusPill>Demo · test money only</StatusPill>
+        <T v="display">Get paid after your shift.</T>
+        <T style={{ fontSize: 18, lineHeight: 25, color: C.onDark }}>
+          Finish work and take some of the pay you already earned. Or put £1 into a private pot that helps other workers do the same.
+        </T>
+        <T v="muted">Try it with £100 of test money. This is a demo. Capital at risk.</T>
       </View>
-      <View style={{ gap: S.md, marginTop: S.md }}>
-        <Button testID="cta-signup" label="Create a demo account" icon="arrowRight" onPress={() => router.push('/signup')} />
+      <View style={{ gap: S.sm }}>
+        <Button testID="cta-signup" label="Try the demo" icon="arrowRight" onPress={() => router.push('/signup')} />
         <Button testID="cta-login" label="Log in" variant="ghost" onPress={() => router.push('/login')} />
       </View>
-      <Row style={{ flexWrap: 'wrap', gap: S.lg, marginTop: S.sm }}>
+      <View style={{ gap: S.sm }}>
         {POINTS.map((p) => (
-          <Row key={p.label} gap={6}>
-            <Icon name={p.icon} size={16} color={C.accentHi} />
-            <T v="small" style={{ color: C.onDark2 }}>
-              {p.label}
-            </T>
-          </Row>
+          <Glass key={p.title} pad={S.lg}>
+            <Row gap={S.md} style={{ alignItems: 'flex-start' }}>
+              <Icon name={p.icon} size={20} color={C.accentHi} />
+              <View style={{ flex: 1, gap: 4 }}>
+                <T v="h3">{p.title}</T>
+                <T v="muted" style={{ fontSize: 14 }}>
+                  {p.body}
+                </T>
+              </View>
+            </Row>
+          </Glass>
         ))}
-      </Row>
+      </View>
       {health.isError ? (
-        <Notice testID="api-unreachable" tone="warn" title="Backend not reachable">
-          {`This preview can’t reach the Kalo API at ${API_URL}. The API runs locally (npm run dev) until it is deployed to Cloudflare Workers — see the README. Accounts can’t be created until it’s reachable.`}
+        <Notice testID="api-unreachable" tone="warn" title="Can’t reach Kalo right now">
+          {`This preview can’t reach the Kalo API at ${API_URL}. Start it locally with npm run dev, or check the README. You can’t create an account until it’s back.`}
         </Notice>
       ) : null}
       <Glass>
         <Row gap={S.md} style={{ alignItems: 'flex-start' }}>
           <Icon name="shield" size={20} color={C.accentHi} />
           <View style={{ flex: 1, gap: 4 }}>
-            <T v="h3">What this prototype is</T>
+            <T v="h3">This is a demo</T>
             <T v="muted" style={{ fontSize: 14 }}>
-              Everything runs on a simulated money provider. Never enter real bank or card details — Kalo will never ask for them here.
+              Everything uses simulated test money. Never enter real bank or card details — Kalo will never ask for them here.
             </T>
           </View>
         </Row>

@@ -9,7 +9,7 @@
     "userInterfaceStyle": "dark",
     "backgroundColor": "#0c0c0b",
     "primaryColor": "#2f8f6e",
-    "description": "Kalo Capital prototype: P2P investing from £1, inclusive credit and a behavioural Trust Score. Test money only.",
+    "description": "Kalo Capital demo: finish a shift and take some of the pay you already earned, or put £1 into a private pot. Test money only.",
     "ios": {
       "bundleIdentifier": "dev.kalocapital.app",
       "supportsTablet": false,
@@ -31,7 +31,7 @@
       "output": "single",
       "bundler": "metro",
       "favicon": "./assets/images/favicon.png",
-      "name": "Kalo Capital — prototype",
+      "name": "Kalō Capital — demo",
       "shortName": "Kalo",
       "themeColor": "#0c0c0b",
       "backgroundColor": "#0c0c0b"

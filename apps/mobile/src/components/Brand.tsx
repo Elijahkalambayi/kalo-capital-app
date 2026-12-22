@@ -84,7 +84,7 @@ export function StatusPill({ children }: { children: string }) {
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle)
 
-/** Circular 0–100 Trust Score gauge (same design as the landing ScoreRing: ticks, track, gradient arc). */
+/** Circular 0–100 Kalo score gauge (same design as the landing ScoreRing: ticks, track, gradient arc). */
 export function ScoreRing({
   value,
   size = 180,
@@ -110,7 +110,7 @@ export function ScoreRing({
   }, [value, prog])
   const offset = prog.interpolate({ inputRange: [0, 100], outputRange: [c, 0] })
   return (
-    <View style={{ width: size, height: size }} testID={testID} accessibilityLabel={`Trust Score: ${value} out of 100`}>
+    <View style={{ width: size, height: size }} testID={testID} accessibilityLabel={`Kalo score: ${value} out of 100`}>
       <Svg width={size} height={size}>
         <Defs>
           <SvgLinear id="ringG" x1="0" y1="0" x2="1" y2="1">

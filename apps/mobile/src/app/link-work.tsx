@@ -16,7 +16,7 @@ const CONNECTORS: WorkConnector[] = ['adp', 'workday', 'gusto', 'sage', 'open_ba
 export default function LinkWork() {
   return (
     <View style={{ flex: 1 }}>
-      <Header title="Link Work" close />
+      <Header title="Link work" close />
       <WithState>{() => <Form />}</WithState>
     </View>
   )
@@ -30,8 +30,8 @@ function Form() {
   const m = useKaloMutation<{ connector: WorkConnector; consent: true }>('POST', '/v1/me/work/link')
 
   const submit = () => {
-    if (!connector) return setError('Choose a demo payroll connector or Open Banking.')
-    if (!consent) return setError('Please confirm this simulated connection.')
+    if (!connector) return setError('Choose a demo payroll or paycheck link.')
+    if (!consent) return setError('Please confirm this demo connection.')
     setError(null)
     m.run(
       { connector, consent: true },
@@ -47,18 +47,15 @@ function Form() {
 
   return (
     <Screen testID="link-work-screen" padTop={false}>
-      <T v="title">Connect work or your paycheck</T>
-      <T v="muted">
-        This is a simulated demo connection. Kalo does not collect payroll passwords or bank logins. Verified hours stay with Kalo; lenders never see your
-        employer.
-      </T>
+      <T v="title">Link your work</T>
+      <T v="muted">This is a demo link. Kalo does not ask for payroll passwords or bank logins. Hours stay with Kalo. Lenders never see your employer.</T>
       <View style={{ gap: S.sm }} accessibilityRole="radiogroup">
         {CONNECTORS.map((c) => (
           <Chip
             key={c}
             testID={`work-connector-${c}`}
             label={WORK_CONNECTOR_LABEL[c]}
-            sub={c === 'open_banking' ? 'Demo paycheck / Open Banking link' : 'Demo payroll connector'}
+            sub={c === 'open_banking' ? 'Demo paycheck link' : 'Demo payroll link'}
             selected={connector === c}
             onPress={() => (setConnector(c), setError(null))}
           />
@@ -66,18 +63,17 @@ function Form() {
       </View>
       <Glass>
         <T v="small">
-          After linking, this prototype records simulated shifts. Pay unlocks only after you punch in and out. Tips and bonuses that are not in punch data
-          arrive in the next regular paycheck.
+          After linking, this demo records pretend shifts. Pay unlocks only after you finish a shift. Tips and bonuses that are not on the clock arrive in the
+          next regular paycheck.
         </T>
       </Glass>
       <Glass testID="link-work-employer">
-        <T v="h3">An employer perk</T>
+        <T v="h3">A workplace perk</T>
         <T v="small">
-          Workplaces can offer Kalo as a staff perk. Earned wages unlock after a punch-verified shift. Repayment comes off the final paycheck. The employer may
-          pay a perk fee.
+          Workplaces can offer Anytime Pay as a perk. Pay unlocks after a finished shift. What you take comes off payday. The employer may pay a perk fee.
         </T>
       </Glass>
-      <Checkbox testID="work-consent" label="I understand this is a simulated work connection for the prototype." value={consent} onChange={setConsent} />
+      <Checkbox testID="work-consent" label="I understand this is a demo work link." value={consent} onChange={setConsent} />
       {error ? (
         <Notice testID="work-error" tone="bad">
           {error}

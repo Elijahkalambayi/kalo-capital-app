@@ -126,7 +126,7 @@ describe('Kalo Pot put-in', () => {
 
     const put = await c.money('/v1/me/pot/top-up', { amount: 6000, currency: 'GBP', mix: 'balanced' })
     expect(put.status).toBe(201)
-    expect(put.json.result.spread.label).toMatch(/verified worker draws/)
+    expect(put.json.result.spread.label).toMatch(/verified shift draws/)
     expect(put.json.state.balances.wallet).toBe(4000)
     expect(put.json.state.balances.invested).toBe(6000)
     const mine = put.json.state.portfolio.investments[0]!
@@ -183,7 +183,7 @@ describe('blindfolded pot, anonymity and earned pay', () => {
     const top = await lender.money('/v1/me/pot/top-up', { amount: 5000, currency: 'GBP', mix: 'balanced' })
     expect(top.status).toBe(201)
     expect(top.json.result.spread.drawCount).toBe(10)
-    expect(top.json.result.spread.label).toMatch(/verified worker draws/)
+    expect(top.json.result.spread.label).toMatch(/verified shift draws/)
     assertNoLenderPii({ spread: top.json.result.spread, portfolio: top.json.state.portfolio, pot: top.json.state.pot })
     expect(JSON.stringify(top.json.result)).not.toMatch(/Loan #/)
     expect(top.json.state.balances.invested).toBe(5000)
@@ -199,7 +199,7 @@ describe('blindfolded pot, anonymity and earned pay', () => {
     expect(draw.json.result.fee).toBe(100)
     expect(draw.json.state.balances.wallet).toBe(10000 + 5000)
     expect(draw.json.state.pot.availableLiquidity).toBe(potBefore - 5000)
-    expect(draw.json.message).toMatch(/Kalo Pot|payday|access fee/)
+    expect(draw.json.message).toMatch(/payday|wallet|fee/)
     expect((await lender.call('GET', '/v1/me/state')).json.balances.invested).toBe(5000)
   })
 
@@ -210,7 +210,7 @@ describe('blindfolded pot, anonymity and earned pay', () => {
     const linked = await c.call('GET', '/v1/me/state')
     expect(linked.json.earnedPay.linked).toBe(true)
     expect(linked.json.earnedPay.availableNow).toBe(0)
-    expect(linked.json.earnedPay.unlockHint).toMatch(/punch/)
+    expect(linked.json.earnedPay.unlockHint).toMatch(/finish/)
     // Shift ids are hex, so a case-insensitive "Ada" match would flake on ids such as "...ada...".
     expect(JSON.stringify(linked.json.earnedPay)).not.toMatch(/Ada|employer name/)
     await completeToday(c)
@@ -242,7 +242,7 @@ describe('blindfolded pot, anonymity and earned pay', () => {
     expect(locked.earnedPay.availableNow).toBe(0)
     const draw = await c.money('/v1/me/earned/draw', { amount: 500, currency: 'GBP' })
     expect(draw.status).toBe(422)
-    expect(draw.json.error.message).toMatch(/punch/)
+    expect(draw.json.error.message).toMatch(/finish/)
   })
 
   it('unlocks available pay as soon as a shift is completed', async () => {
