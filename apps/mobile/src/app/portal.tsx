@@ -123,13 +123,12 @@ function Body({ s }: { s: StateDTO }) {
       <Glass testID="portal-pot">
         <T v="eyebrow">Private Kalo Pot</T>
         <KV k="You put in" v={maskable(s.pot.myContribution, hide)} />
-        <KV k="Ready in the pot" v={maskable(s.pot.availableLiquidity, hide)} />
-        <KV k="Share of pot in use" v={`${(s.pot.utilisationBps / 100).toFixed(1)}%`} />
         <KV k="Illustrative yearly target" v={`${formatBps(s.pot.targetRateMinBps)}–${formatBps(s.pot.targetRateMaxBps)}`} />
         <T v="small">{s.pot.myContribution > 0 ? spread.label : 'Put in to see how it spreads across verified shifts.'}</T>
         <T v="small">
-          Private pot — nobody sees names or employers. About {s.pot.lenderFeeSharePercent}% of collected fees is an illustrative lender share over{' '}
-          {s.pot.returnWindow}. Kalo keeps {s.pot.kaloFeeSharePercent}%. Returns are not guaranteed.
+          Aim to earn a small share of draw fees over {s.pot.returnWindow}, as paychecks settle. While your money is in, Anytime Pay is 1% (max £1). Private pot
+          — nobody sees names or employers. About {s.pot.lenderFeeSharePercent}% of collected fees is an illustrative lender share. Kalo keeps{' '}
+          {s.pot.kaloFeeSharePercent}%. Not guaranteed.
         </T>
         <Row style={{ alignItems: 'flex-start' }}>
           <Icon name="alert" size={18} color={C.warn} />

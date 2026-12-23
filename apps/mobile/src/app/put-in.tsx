@@ -62,11 +62,14 @@ function Form({ s }: { s: StateDTO }) {
     return (
       <Screen testID="put-in-done" padTop={false}>
         <Glass testID="pot-allocation">
-          <T v="h3">In the pot</T>
+          <T v="h3">Your money is in</T>
           <T v="body" testID="pot-spread">
             {spread}
           </T>
-          <T v="small">Private pot — nobody sees names or employers.</T>
+          <T v="small">
+            It went into Kalo’s private community pot. Aim to earn a small share of draw fees over 1–2 months. While it stays in, Anytime Pay is 1% (max £1).
+            Illustrative, not guaranteed. Capital at risk. Nobody sees names or employers.
+          </T>
         </Glass>
         <Button label="Done" onPress={() => router.back()} />
       </Screen>
@@ -78,19 +81,19 @@ function Form({ s }: { s: StateDTO }) {
       <Glass>
         <T v="h3">Put in from £1</T>
         <T v="muted" style={{ fontSize: 14 }}>
-          Your money joins one private community pot. Kalo spreads it across verified shifts. You can earn a share of the small fees workers pay. Illustrative.
-          Capital at risk.
+          Put money in from £1 and aim to earn a small share of draw fees over 1–2 months, as workers’ paychecks settle. While your money is in the pot, Anytime
+          Pay fees drop to 1% (max £1). Illustrative, not guaranteed. Capital at risk.
         </T>
       </Glass>
       <Glass testID="pot-live">
-        <T v="eyebrow">Kalo Pot right now</T>
+        <T v="eyebrow">Your money in the pot</T>
         <T v="display" style={{ fontSize: 34 }} testID="pot-available">
-          {maskable(s.pot.availableLiquidity, hide)}
+          {maskable(s.pot.myContribution, hide)}
         </T>
-        <KV k="Share of pot in use" v={`${(s.pot.utilisationBps / 100).toFixed(1)}%`} />
         <KV k="Illustrative yearly target" v={`${formatBps(s.pot.targetRateMinBps)}–${formatBps(s.pot.targetRateMaxBps)}`} />
         <T v="fine">
-          Illustrative {s.pot.lenderFeeSharePercent}% lender share over {s.pot.returnWindow}. Kalo keeps {s.pot.kaloFeeSharePercent}%. Not guaranteed.
+          Aim to earn a small share of draw fees over {s.pot.returnWindow}. Illustrative {s.pot.lenderFeeSharePercent}% lender share. Kalo keeps{' '}
+          {s.pot.kaloFeeSharePercent}%. While your money is in, Anytime Pay is 1% (max £1). Not guaranteed. Capital at risk.
         </T>
       </Glass>
       <Glass testID="how-private-pot">

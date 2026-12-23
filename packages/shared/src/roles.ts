@@ -10,7 +10,7 @@ export const ROLE_LABEL: Record<UserRole, string> = {
 
 export const ROLE_SUB: Record<UserRole, string> = {
   borrower: 'Finish a shift, then take some of the pay you already earned',
-  lender: 'Put in from £1. Nobody sees names or employers',
+  lender: 'Put in from £1 and aim to earn a small share of draw fees over 1–2 months. Illustrative. Capital at risk.',
   credit_builder: 'Build your Kalo score with simple habits',
 }
 

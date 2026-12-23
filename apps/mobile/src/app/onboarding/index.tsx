@@ -127,7 +127,8 @@ export default function Onboarding() {
           <>
             <T v="title">How will you use Kalo, {name.trim()}?</T>
             <T v="muted">
-              Workers take some earned pay after a shift. Lenders put money in the private pot. You can pick more than one, and change this later.
+              Workers take some earned pay after a shift. Lenders put money in from £1 and aim to earn a small share of draw fees over 1–2 months. You can pick
+              more than one, and change this later.
             </T>
             <View style={{ gap: S.sm }}>
               {USER_ROLES.map((role) => (

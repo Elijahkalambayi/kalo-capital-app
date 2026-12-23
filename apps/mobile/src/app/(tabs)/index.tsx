@@ -31,7 +31,7 @@ export default function Home() {
               <T v="title" testID="home-greeting">
                 {s.user.name}
               </T>
-              <T v="muted">Finish a shift and take some earned pay. Or put money in the private pot.</T>
+              <T v="muted">Finish a shift and take some earned pay. Or put money in from £1 and aim to earn a small share of draw fees over 1–2 months.</T>
             </View>
 
             <View style={{ gap: S.sm }}>
@@ -47,7 +47,7 @@ export default function Home() {
               <T v="display" testID="wallet-balance" style={{ fontSize: 40, lineHeight: 46 }}>
                 {maskable(s.balances.wallet, hide, s.currency)}
               </T>
-              <T v="small">In the pot {maskable(s.balances.invested, hide)}</T>
+              <T v="small">You put in {maskable(s.pot.myContribution, hide)}</T>
             </Glass>
 
             {borrower && s.earnedPay.linked ? (
@@ -62,24 +62,24 @@ export default function Home() {
               <Glass testID="home-anytime-intro">
                 <T v="eyebrow">Anytime Pay</T>
                 <T v="h3">Finish a shift. Take some of your pay.</T>
-                <T v="small">Fee is 2%, max £2. It comes off payday. Not a payday loan.</T>
+                <T v="small">Standard fee is 2%, max £2. Regular use drops it to 1.5%. Money in the Kalo Pot drops it to 1%. It comes off payday.</T>
               </Glass>
             ) : null}
 
             {lender ? (
               <Glass testID="pot-live">
-                <Row style={{ justifyContent: 'space-between' }}>
-                  <T v="eyebrow">Kalo Pot</T>
-                  <T v="small">{s.pot.instantMatch ? 'Ready' : 'Limited'}</T>
-                </Row>
+                <T v="eyebrow">Kalo Pot</T>
+                <T v="h3">Your money in the private pot</T>
                 <T v="num" testID="pot-available">
-                  {maskable(s.pot.availableLiquidity, hide)}
+                  {maskable(s.pot.myContribution, hide)}
                 </T>
-                <KV k="Share of pot in use" v={`${(s.pot.utilisationBps / 100).toFixed(1)}%`} testID="pot-utilisation" />
                 <KV k="Illustrative yearly target" v={`${formatBps(s.pot.targetRateMinBps)}–${formatBps(s.pot.targetRateMaxBps)}`} testID="pot-target-range" />
+                <T v="small">
+                  Your money goes into Kalo’s private community pot. Aim to earn a small share of draw fees over {s.pot.returnWindow}, as paychecks settle.
+                  While your money is in, Anytime Pay is 1% (max £1).
+                </T>
                 <T v="fine">
-                  Private pot — nobody sees names or employers. Illustrative {s.pot.lenderFeeSharePercent}% lender share over {s.pot.returnWindow}. Not
-                  guaranteed. Capital at risk.
+                  Private pot — nobody sees names or employers. Illustrative {s.pot.lenderFeeSharePercent}% lender share. Not guaranteed. Capital at risk.
                 </T>
               </Glass>
             ) : null}

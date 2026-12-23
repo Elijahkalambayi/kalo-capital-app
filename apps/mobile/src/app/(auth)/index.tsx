@@ -17,7 +17,7 @@ const POINTS: { icon: IconName; title: string; body: string }[] = [
   {
     icon: 'plus',
     title: 'Lenders · Kalo Pot',
-    body: 'Put in from £1. Private pot — nobody sees names or employers. You can earn a share of those small fees. Illustrative. Capital at risk.',
+    body: 'Put money in from £1 and aim to earn a small share of draw fees over 1–2 months, as paychecks settle. Private pot — nobody sees names or employers. Illustrative, not guaranteed. Capital at risk.',
   },
   {
     icon: 'book',
@@ -37,7 +37,7 @@ export default function Welcome() {
         <StatusPill>Demo · test money only</StatusPill>
         <T v="display">Get paid after your shift.</T>
         <T style={{ fontSize: 18, lineHeight: 25, color: C.onDark }}>
-          Finish work and take some of the pay you already earned. Or put £1 into a private pot that helps other workers do the same.
+          Finish work and take some of the pay you already earned. Or put £1 in and aim to earn a small share of draw fees over 1–2 months.
         </T>
         <T v="muted">Try it with £100 of test money. This is a demo. Capital at risk.</T>
       </View>

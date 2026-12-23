@@ -3,7 +3,7 @@ import { router } from 'expo-router'
 import { useState } from 'react'
 import { View } from 'react-native'
 import { AmountInput, checkAmount } from '@/components/AmountInput'
-import { WithState } from '@/components/AppBits'
+import { FeeRate, WithState } from '@/components/AppBits'
 import { useToast } from '@/components/chrome'
 import { Header } from '@/components/Header'
 import { T } from '@/components/Text'
@@ -42,14 +42,14 @@ function Draw({ s }: { s: StateDTO }) {
   const [raw, setRaw] = useState('')
   const [error, setError] = useState<string | undefined>()
   const [form, setForm] = useState<string | null>(null)
-  const [done, setDone] = useState<{ amount: number; fee: number; remaining: number; deduction: number } | null>(null)
+  const [done, setDone] = useState<{ amount: number; fee: number; remaining: number; deduction: number; feeLabel: string } | null>(null)
   const m = useKaloMutation<{ amount: number; currency: 'GBP' }, { amount: number; fee: number; paydayRemaining: number; paydayDeduction: number }>(
     'POST',
     '/v1/me/earned/draw',
   )
   const parsed = parseAmount(raw)
   const previewDraw = parsed.ok ? parsed.amount : 0
-  const previewFee = previewDraw ? earnedAccessFee(previewDraw) : 0
+  const previewFee = previewDraw ? earnedAccessFee(previewDraw, e.feeTier) : 0
   const remainingAfter = Math.max(0, e.expectedPay - e.drawn - e.feesOwed - previewDraw - previewFee)
 
   const submit = () => {
@@ -60,7 +60,13 @@ function Draw({ s }: { s: StateDTO }) {
       { amount: v.amount, currency: 'GBP' },
       {
         onSuccess: (r) => {
-          setDone({ amount: v.amount, fee: r.result.fee, remaining: r.result.paydayRemaining, deduction: r.result.paydayDeduction })
+          setDone({
+            amount: v.amount,
+            fee: r.result.fee,
+            remaining: r.result.paydayRemaining,
+            deduction: r.result.paydayDeduction,
+            feeLabel: e.feeLabel,
+          })
           toast(r.message)
         },
         onError: (err) =>
@@ -75,7 +81,7 @@ function Draw({ s }: { s: StateDTO }) {
         <Glass>
           <T v="h3">Pay added to your wallet</T>
           <KV k="Added to wallet" v={gbp(done.amount)} strong />
-          <KV k="Fee" v={gbp(done.fee)} testID="earned-confirm-fee" />
+          <KV k={done.feeLabel} v={gbp(done.fee)} testID="earned-confirm-fee" />
           <KV k="Comes off payday" v={gbp(done.deduction)} />
           <KV k="Left on payday" v={gbp(done.remaining)} testID="earned-confirm-remaining" />
         </Glass>
@@ -108,13 +114,14 @@ function Draw({ s }: { s: StateDTO }) {
           <T v="small">Your yearly pay is at or below the living-wage line, so Anytime Pay cannot go above 50%.</T>
         )}
       </Glass>
+      <FeeRate e={e} />
       <Glass testID="payday-breakdown">
         <T v="h3">What comes off payday</T>
         <KV k="Expected payday" v={gbp(e.expectedPay)} />
         <KV k="Taken so far" v={gbp(e.drawn)} />
         <KV k="Fees so far" v={gbp(e.feesOwed)} />
         <KV k="This time" v={previewDraw ? gbp(previewDraw) : '—'} />
-        <KV k="Fee (2%, max £2)" v={previewFee ? gbp(previewFee) : '2%, never more than £2'} testID="earned-fee" />
+        <KV k={e.feeLabel} v={previewFee ? gbp(previewFee) : e.feeLabel} testID="earned-fee" />
         <KV k="Left on payday" v={gbp(remainingAfter)} strong />
         <T v="fine">{lessonById('fee').body} Tips and bonuses arrive in this paycheck. This demo does not move real wages.</T>
       </Glass>

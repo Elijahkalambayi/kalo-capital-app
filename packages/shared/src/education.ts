@@ -14,17 +14,17 @@ export const LESSONS: readonly Lesson[] = [
   {
     id: 'fee',
     title: 'A small fee, with a max of £2',
-    body: 'Each time you take pay early, the fee is 2% of the amount, and never more than £2. A small amount costs a few pence. This is not a payday loan, and the fee does not grow over time.',
+    body: 'The standard fee is 2%, never more than £2. After 3 Anytime Pay takes are paid back on payday, regular users pay 1.5% (max £1.50). If you have money in the Kalo Pot, the fee is 1% (max £1). If both apply, you get the lower rate. This is not a payday loan, and the fee does not grow over time.',
   },
   {
     id: 'pot',
     title: 'One private pot',
-    body: 'Lenders put money into one Kalo Pot. Kalo spreads it across verified shifts. Private pot — nobody sees names or employers.',
+    body: 'Lenders put money into one private Kalo Pot. Kalo spreads it across verified shifts. While your money is in the pot, Anytime Pay fees drop to 1% (max £1). Private pot — nobody sees names or employers. Illustrative, not guaranteed. Capital at risk.',
   },
   {
     id: 'split',
     title: 'How lenders can earn a share',
-    body: 'The small fees are split. About 70% is an illustrative share for lenders over 1 to 2 months. Kalo keeps about 30% to run the app. This is only an example. Returns are not guaranteed. Capital at risk.',
+    body: 'Put money in and aim to earn a small share of draw fees over 1–2 months, as workers’ paychecks settle. About 70% of collected fees is an illustrative lender share. Kalo keeps about 30% to run the app. Not guaranteed. Capital at risk.',
   },
   {
     id: 'punch',

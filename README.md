@@ -69,7 +69,7 @@ Sign up with any email and a password of 10 or more characters. You start with *
 - **Onboarding:** name, one or more roles (Borrower, Lender, Credit-builder), and risk comfort, then a simulated identity check.
 - **Home:** wallet, live Kalo Pot, and the two actions **Put In** and **Take Out**.
 - **Put In:** add from £1, choose Earned-Wage Core or Balanced, and see the money spread across anonymised worker draws. About 70% of collected fees is an illustrative lender share over 1 to 2 months. Capital at risk.
-- **Take Out:** link demo payroll or Open Banking. Pay unlocks only after a punched shift. Annual pay at or below the living-wage line is hard-capped at 50%. Above that line the hard cap is 75%, with a 50% recommendation. An optional stricter cap can always be set. Each draw costs 2%, never more than £2.
+- **Take Out:** link demo payroll or Open Banking. Pay unlocks only after a punched shift. Annual pay at or below the living-wage line is hard-capped at 50%. Above that line the hard cap is 75%, with a 50% recommendation. An optional stricter cap can always be set. The standard fee is 2%, never more than £2. After 3 Anytime Pay takes are paid back on payday the fee is 1.5% (max £1.50). Money currently in the Kalo Pot makes it 1% (max £1). The lower rate wins if both apply. Screens show the person's own pot balance, never the total pot size.
 - **Financial Portal:** Day / Week / Month earnings, the verified shift ledger, draw history, and the blindfolded pot summary. Capital at risk.
 - **Wallet:** add or withdraw test money, advance the simulated month, and read activity.
 - **Learn:** Anytime Pay caps, the capped fee, the shared pot, punch verification, credit-building habits and the employer perk.

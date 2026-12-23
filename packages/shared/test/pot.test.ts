@@ -47,6 +47,7 @@ describe('Blindfolded pot and earned pay', () => {
     expect(earnedAccessFee(15_00)).toBe(30)
     expect(earnedAccessFee(100_00)).toBe(2_00)
     expect(earnedAccessFee(180_00)).toBe(2_00)
+    expect(earnedAccessFee(15_00, 'pot_member')).toBe(15)
     expect(paydayPayout(earnedWages(3650, 1350), 15_00, 30).remaining).toBe(49_275 - 15_30)
   })
 })

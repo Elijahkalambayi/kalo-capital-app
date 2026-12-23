@@ -22,7 +22,7 @@ export default function Wallet() {
               <T v="display" testID="wallet-tab-balance" style={{ fontSize: 36, lineHeight: 42 }}>
                 {maskable(s.balances.wallet, hide, s.currency)}
               </T>
-              <T v="small">In the Kalo Pot {maskable(s.pot.myContribution, hide)}</T>
+              <T v="small">You put in {maskable(s.pot.myContribution, hide)}</T>
               <Row gap={S.sm} style={{ marginTop: S.sm }}>
                 <ActionTile testID="home-deposit" label="Add money" icon="plus" onPress={() => router.push('/deposit')} />
                 <ActionTile testID="home-withdraw" label="Withdraw" icon="arrowUpRight" onPress={() => router.push('/withdraw')} />

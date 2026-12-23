@@ -21,7 +21,11 @@ import {
   WORK_CONNECTOR_LABEL,
   annualizedPay,
   capPercentFromBps,
+  EARNED_FEE_RULE,
+  EARNED_FEE_TIER,
   earnedAccessFee,
+  earnedFeeNudge,
+  earnedFeeTier,
   earnedWages,
   formatMoney,
   isAtOrBelowLivingWage,
@@ -104,6 +108,21 @@ function overview(
   return { window, ...stats }
 }
 
+function feeFields(draws: EarnedDrawRow[], potContribution: number) {
+  const settledDrawCount = draws.filter((d) => d.settled === 1).length
+  const feeTier = earnedFeeTier({ potContribution, settledDrawCount })
+  const rate = EARNED_FEE_TIER[feeTier]
+  return {
+    feeTier,
+    feeBps: rate.bps,
+    feeCap: rate.cap,
+    feeLabel: rate.label,
+    feeRule: EARNED_FEE_RULE,
+    feeNudge: earnedFeeNudge(feeTier),
+    settledDrawCount,
+  }
+}
+
 function emptyWindow(window: EarningsWindow): WindowOverviewDTO {
   return {
     window,
@@ -130,6 +149,7 @@ export function toEarnedPayDTO(
   shifts: WorkShiftRow[] = [],
   draws: EarnedDrawRow[] = [],
   simMonth = 0,
+  potContribution = 0,
 ): EarnedPayDTO {
   const emptyWindows = EARNINGS_WINDOWS.map(emptyWindow)
   if (!link) {
@@ -167,6 +187,7 @@ export function toEarnedPayDTO(
       shifts: [],
       draws: [],
       windows: emptyWindows,
+      ...feeFields(draws, potContribution),
     }
   }
   const windows = EARNINGS_WINDOWS.map((window) => overview(shifts, draws, link, window, potCash, simMonth))
@@ -209,6 +230,7 @@ export function toEarnedPayDTO(
     unlockHint: locked ? 'Pay unlocks only after you finish a shift. You cannot take earned pay until then.' : null,
     punchHint: PUNCH_HINT,
     previewEmpty: link.preview_empty === 1,
+    ...feeFields(draws, potContribution),
     shifts: shifts.filter((s) => s.sim_month === simMonth).map(toShiftDTO),
     draws: draws
       .filter((d) => d.sim_month === simMonth)
@@ -414,14 +436,14 @@ export async function drawEarned(deps: Deps, userId: string, body: EarnedDrawBod
       if (body.amount < LIMITS.minEarnedDraw)
         throw new AppError('limit_exceeded', `The smallest amount you can take is ${formatMoney(LIMITS.minEarnedDraw, cur)}.`)
       const pot = await loadPotStats(deps.db, cur)
-      const view = toEarnedPayDTO(link, pot.availableCash, snap.shifts, snap.earnedDraws, u.sim_month)
+      const view = toEarnedPayDTO(link, pot.availableCash, snap.shifts, snap.earnedDraws, u.sim_month, snap.balances.invested)
       if (view.completedShifts === 0) throw new AppError('limit_exceeded', 'Pay unlocks only after you finish a shift.')
       if (body.amount > view.availableNow)
         throw new AppError('limit_exceeded', `You can take up to ${formatMoney(view.availableNow, cur)} of earned pay for this ${view.window}.`)
       if (snap.balances.wallet + body.amount > LIMITS.maxWallet)
         throw new AppError('limit_exceeded', `This would take your wallet over the ${formatMoney(LIMITS.maxWallet, cur)} cap.`)
 
-      const fee = earnedAccessFee(body.amount)
+      const fee = earnedAccessFee(body.amount, view.feeTier)
       batch.add('UPDATE work_links SET drawn = drawn + ?, fees_owed = fees_owed + ? WHERE user_id = ?', body.amount, fee, userId)
       batch.add(
         'INSERT INTO earned_draws (id, user_id, sim_month, day_index, amount, fee, settled, created_at) VALUES (?, ?, ?, ?, ?, ?, 0, ?)',

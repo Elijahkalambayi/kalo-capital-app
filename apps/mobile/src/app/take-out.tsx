@@ -2,7 +2,7 @@ import type { CapPercent, EarningsWindow, StateDTO } from '@kalo/shared'
 import { allowedOptionalCaps, lessonById } from '@kalo/shared'
 import { router } from 'expo-router'
 import { View } from 'react-native'
-import { WithState } from '@/components/AppBits'
+import { FeeRate, WithState } from '@/components/AppBits'
 import { useToast } from '@/components/chrome'
 import { Header } from '@/components/Header'
 import { T } from '@/components/Text'
@@ -40,7 +40,7 @@ function Body({ s }: { s: StateDTO }) {
       <Glass testID="borrower-privacy">
         <T v="h3">Finish a shift. Take some of your pay.</T>
         <T v="muted" style={{ fontSize: 14 }}>
-          Take some of the pay you already earned. Fee is 2%, max £2. It comes off payday. Not a payday loan. Lenders never see your name or employer.
+          Take some of the pay you already earned. The fee comes off payday. Not a payday loan. Lenders never see your name or employer.
         </T>
       </Glass>
       <Glass testID="earned-pay">
@@ -168,6 +168,7 @@ function Body({ s }: { s: StateDTO }) {
           </>
         )}
       </Glass>
+      <FeeRate e={e} />
       <Glass testID="take-out-learn">
         <T v="eyebrow">Learn</T>
         <T v="h3">{lessonById('caps').title}</T>
@@ -175,7 +176,7 @@ function Body({ s }: { s: StateDTO }) {
         <T v="small">{lessonById('fee').body}</T>
         <T v="small">{lessonById('punch').body}</T>
       </Glass>
-      <T v="fine">Each time you take pay, the fee is 2%, max £2. It comes off payday. This demo does not move real wages.</T>
+      <T v="fine">Your current fee is shown above. It comes off payday. This demo does not move real wages.</T>
     </Screen>
   )
 }
