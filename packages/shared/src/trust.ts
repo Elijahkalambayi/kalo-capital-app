@@ -105,7 +105,7 @@ function rawFactors(input: TrustInput): { key: FactorKey; label: string; raw: nu
       key: 'identity',
       label: 'Identity check',
       raw: input.identityVerified ? FACTOR_MAX.identity : 0,
-      detail: input.identityVerified ? 'Simulated identity check passed.' : 'Complete the simulated identity check.',
+      detail: input.identityVerified ? 'Demo ID check passed.' : 'Finish the demo ID check.',
     },
   ]
 }

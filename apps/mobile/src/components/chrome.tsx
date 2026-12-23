@@ -141,7 +141,7 @@ export function PhoneFrame({ children }: { children: ReactNode }) {
         <View style={{ flex: 1, borderRadius: w / 7.2 - pad, overflow: 'hidden', backgroundColor: '#0a0a09' }}>{children}</View>
       </View>
       <T v="fine" style={{ marginTop: 18, color: C.onDark3 }}>
-        Kalo Capital · interactive prototype · test money only
+        Kalō Capital · demo · test money only
       </T>
     </View>
   )

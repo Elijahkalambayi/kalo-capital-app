@@ -31,7 +31,15 @@ export default function Home() {
               <T v="title" testID="home-greeting">
                 {s.user.name}
               </T>
-              <T v="muted">Anytime Pay, funded by a blindfolded community pot.</T>
+              <T v="muted">Finish a shift and take some earned pay. Or put money in from £1 and aim to earn a small share of draw fees over 1–2 months.</T>
+            </View>
+
+            <View style={{ gap: S.sm }}>
+              {borrower ? <Button testID="home-take-out" label="Take some earned pay" icon="arrowDown" onPress={() => router.push('/take-out')} /> : null}
+              {lender ? <Button testID="home-put-in" label="Put in from £1" icon="plus" variant="ghost" onPress={() => router.push('/put-in')} /> : null}
+              {credit ? <Button testID="home-credit" label="My Kalo score" variant="ghost" onPress={() => router.push('/credit')} /> : null}
+              <Button testID="home-portal" label="My money" variant="ghost" onPress={() => router.push('/portal')} />
+              {borrower ? <Button testID="home-employers" label="Workplace perk" variant="ghost" onPress={() => router.push('/employers')} /> : null}
             </View>
 
             <Glass testID="wallet-card">
@@ -39,40 +47,39 @@ export default function Home() {
               <T v="display" testID="wallet-balance" style={{ fontSize: 40, lineHeight: 46 }}>
                 {maskable(s.balances.wallet, hide, s.currency)}
               </T>
-              <T v="small">In the pot {maskable(s.balances.invested, hide)}</T>
+              <T v="small">You put in {maskable(s.pot.myContribution, hide)}</T>
             </Glass>
-
-            {lender ? (
-              <Glass testID="pot-live">
-                <Row style={{ justifyContent: 'space-between' }}>
-                  <T v="eyebrow">Live Kalo Pot</T>
-                  <T v="small">{s.pot.instantMatch ? 'Instant' : 'Limited'}</T>
-                </Row>
-                <T v="num" testID="pot-available">
-                  {maskable(s.pot.availableLiquidity, hide)}
-                </T>
-                <KV k="Utilisation" v={`${(s.pot.utilisationBps / 100).toFixed(1)}%`} testID="pot-utilisation" />
-                <KV k="Target return" v={`${formatBps(s.pot.targetRateMinBps)}–${formatBps(s.pot.targetRateMaxBps)} a year`} testID="pot-target-range" />
-                <T v="fine">
-                  Illustrative {s.pot.lenderFeeSharePercent}% lender share over {s.pot.returnWindow}. Not guaranteed. Capital at risk.
-                </T>
-              </Glass>
-            ) : null}
-
-            <View style={{ gap: S.sm }}>
-              {lender ? <Button testID="home-put-in" label="Put In" icon="plus" onPress={() => router.push('/put-in')} /> : null}
-              {borrower ? <Button testID="home-take-out" label="Take Out" icon="arrowDown" variant="ghost" onPress={() => router.push('/take-out')} /> : null}
-              {credit ? <Button testID="home-credit" label="Credit-builder" variant="ghost" onPress={() => router.push('/credit')} /> : null}
-              <Button testID="home-portal" label="Financial Portal" variant="ghost" onPress={() => router.push('/portal')} />
-              {borrower ? <Button testID="home-employers" label="Employer perk" variant="ghost" onPress={() => router.push('/employers')} /> : null}
-            </View>
 
             {borrower && s.earnedPay.linked ? (
               <Glass testID="home-earned">
-                <T v="eyebrow">Available to Draw Now</T>
+                <T v="eyebrow">Anytime Pay · ready now</T>
                 <T v="num">{gbp(s.earnedPay.availableNow)}</T>
                 <T v="small">
-                  Effective cap {s.earnedPay.capPercent}% of punched {s.earnedPay.window} shifts. Hard cap {s.earnedPay.mandatoryCapPercent}%.
+                  You can take up to {s.earnedPay.capPercent}% of finished {s.earnedPay.window} shifts. Your safety limit is {s.earnedPay.mandatoryCapPercent}%.
+                </T>
+              </Glass>
+            ) : borrower ? (
+              <Glass testID="home-anytime-intro">
+                <T v="eyebrow">Anytime Pay</T>
+                <T v="h3">Finish a shift. Take some of your pay.</T>
+                <T v="small">Standard fee is 2%, max £2. Regular use drops it to 1.5%. Money in the Kalo Pot drops it to 1%. It comes off payday.</T>
+              </Glass>
+            ) : null}
+
+            {lender ? (
+              <Glass testID="pot-live">
+                <T v="eyebrow">Kalo Pot</T>
+                <T v="h3">Your money in the private pot</T>
+                <T v="num" testID="pot-available">
+                  {maskable(s.pot.myContribution, hide)}
+                </T>
+                <KV k="Illustrative yearly target" v={`${formatBps(s.pot.targetRateMinBps)}–${formatBps(s.pot.targetRateMaxBps)}`} testID="pot-target-range" />
+                <T v="small">
+                  Your money goes into Kalo’s private community pot. Aim to earn a small share of draw fees over {s.pot.returnWindow}, as paychecks settle.
+                  While your money is in, Anytime Pay is 1% (max £1).
+                </T>
+                <T v="fine">
+                  Private pot — nobody sees names or employers. Illustrative {s.pot.lenderFeeSharePercent}% lender share. Not guaranteed. Capital at risk.
                 </T>
               </Glass>
             ) : null}
@@ -86,7 +93,7 @@ export default function Home() {
             <Row gap={S.sm} style={{ alignItems: 'flex-start' }}>
               <Icon name="shield" size={18} color={C.accentHi} />
               <T v="small" style={{ flex: 1 }}>
-                Lenders never see worker names or employers. Kalo uses identity only for verification.
+                Private pot — nobody sees names or employers. This demo uses test money only.
               </T>
             </Row>
           </Screen>

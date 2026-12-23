@@ -1,4 +1,4 @@
-import type { ActivityDTO, ActivityKind, StateDTO } from '@kalo/shared'
+import type { ActivityDTO, ActivityKind, EarnedPayDTO, StateDTO } from '@kalo/shared'
 import { formatSignedMoney } from '@kalo/shared'
 import type { ReactNode } from 'react'
 import { View } from 'react-native'
@@ -10,6 +10,24 @@ import { C, S } from '@/theme/tokens'
 import { Icon, type IconName } from './Icon'
 import { T } from './Text'
 import { Button, ErrorState, Glass, LoadingScreen, Row } from './ui'
+
+/** Current Anytime Pay fee, including the regular-user and Kalo Pot discounts. */
+export function FeeRate({ e }: { e: Pick<EarnedPayDTO, 'feeLabel' | 'feeRule' | 'feeNudge'> }) {
+  return (
+    <Glass testID="earned-fee-rate">
+      <T v="eyebrow">Your Anytime Pay fee</T>
+      <T v="h3" testID="earned-fee-label">
+        {e.feeLabel}
+      </T>
+      <T v="small">{e.feeRule}</T>
+      {e.feeNudge ? (
+        <T v="small" testID="earned-fee-nudge">
+          {e.feeNudge}
+        </T>
+      ) : null}
+    </Glass>
+  )
+}
 
 /** Renders loading / error / data for the account state, with cached data shown while refetching. */
 export function WithState({ children }: { children: (s: StateDTO, refetch: () => void, refreshing: boolean) => ReactNode }) {
@@ -111,7 +129,7 @@ export function AdvanceMonth({ s, compact }: { s: StateDTO; compact?: boolean })
           <T v="h3" testID="sim-month">
             {s.sim.label}
           </T>
-          <T v="small">Skip ahead to payday, when earned-pay draws are deducted and pot returns arrive.</T>
+          <T v="small">Skip ahead to payday, when early pay comes off and any pot share arrives. Returns are not guaranteed.</T>
         </View>
       </Row>
       <Button testID="advance-month" variant="ghost" icon="forward" label="Advance a month" loading={m.isPending} onPress={go} />

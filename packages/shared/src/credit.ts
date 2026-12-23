@@ -40,7 +40,7 @@ export function decideCredit(input: CreditDecisionInput): CreditDecision {
   const missed = repaymentStats(input.instalmentStatuses).missed
   if (!input.identityVerified) reasons.push('Simulated identity check not completed.')
   if (missed > 0) reasons.push('You have a missed instalment that is still unpaid.')
-  if (input.score < CREDIT_MIN_SCORE) reasons.push(`Trust Score ${input.score} is below the minimum of ${CREDIT_MIN_SCORE}.`)
+  if (input.score < CREDIT_MIN_SCORE) reasons.push(`Kalo score ${input.score} is below the minimum of ${CREDIT_MIN_SCORE}.`)
   const tier = CREDIT_TIERS.find((t) => input.score >= t.minScore)
   if (reasons.length || !tier) return { approved: false, score: input.score, limit: 0, aprBps: 0, reasons }
   return {
@@ -48,7 +48,7 @@ export function decideCredit(input: CreditDecisionInput): CreditDecision {
     score: input.score,
     limit: tier.limit,
     aprBps: tier.aprBps,
-    reasons: [`Trust Score ${input.score} falls in the ${tier.minScore}+ tier.`, 'No missed repayments outstanding.', 'Simulated identity check passed.'],
+    reasons: [`Kalo score ${input.score} falls in the ${tier.minScore}+ band.`, 'No missed repayments outstanding.', 'Simulated identity check passed.'],
   }
 }
 

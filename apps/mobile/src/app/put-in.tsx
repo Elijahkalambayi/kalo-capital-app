@@ -16,14 +16,14 @@ import { useKaloMutation } from '@/lib/queries'
 import { C, S } from '@/theme/tokens'
 
 const MIXES: { key: PotMix; sub: string }[] = [
-  { key: 'earned_core', sub: 'Verified earned-wage draws only' },
-  { key: 'balanced', sub: 'A wider mix of verified worker draws' },
+  { key: 'earned_core', sub: 'Mostly verified shift pay' },
+  { key: 'balanced', sub: 'A broader spread of verified shifts' },
 ]
 
 export default function PutIn() {
   return (
     <View style={{ flex: 1 }}>
-      <Header title="Put In" close />
+      <Header title="Kalo Pot" close />
       <WithState>{(s) => <Form s={s} />}</WithState>
     </View>
   )
@@ -62,11 +62,14 @@ function Form({ s }: { s: StateDTO }) {
     return (
       <Screen testID="put-in-done" padTop={false}>
         <Glass testID="pot-allocation">
-          <T v="h3">In the pot</T>
+          <T v="h3">Your money is in</T>
           <T v="body" testID="pot-spread">
             {spread}
           </T>
-          <T v="small">No worker names or employers are shown.</T>
+          <T v="small">
+            It went into Kalo’s private community pot. Aim to earn a small share of draw fees over 1–2 months. While it stays in, Anytime Pay is 1% (max £1).
+            Illustrative, not guaranteed. Capital at risk. Nobody sees names or employers.
+          </T>
         </Glass>
         <Button label="Done" onPress={() => router.back()} />
       </Screen>
@@ -75,21 +78,28 @@ function Form({ s }: { s: StateDTO }) {
 
   return (
     <Screen testID="put-in" padTop={false}>
-      <Glass testID="pot-live">
-        <T v="eyebrow">Live Kalo Pot</T>
-        <T v="display" style={{ fontSize: 34 }} testID="pot-available">
-          {maskable(s.pot.availableLiquidity, hide)}
-        </T>
-        <KV k="Utilisation" v={`${(s.pot.utilisationBps / 100).toFixed(1)}%`} />
-        <KV k="Target return" v={`${formatBps(s.pot.targetRateMinBps)}–${formatBps(s.pot.targetRateMaxBps)} a year`} />
-        <T v="fine">
-          Illustrative {s.pot.lenderFeeSharePercent}% lender share over {s.pot.returnWindow}. Kalo keeps {s.pot.kaloFeeSharePercent}%. Not guaranteed.
+      <Glass>
+        <T v="h3">Put in from £1</T>
+        <T v="muted" style={{ fontSize: 14 }}>
+          Put money in from £1 and aim to earn a small share of draw fees over 1–2 months, as workers’ paychecks settle. While your money is in the pot, Anytime
+          Pay fees drop to 1% (max £1). Illustrative, not guaranteed. Capital at risk.
         </T>
       </Glass>
-      <Glass testID="how-blindfolded">
-        <T v="h3">Blindfolded by design</T>
+      <Glass testID="pot-live">
+        <T v="eyebrow">Your money in the pot</T>
+        <T v="display" style={{ fontSize: 34 }} testID="pot-available">
+          {maskable(s.pot.myContribution, hide)}
+        </T>
+        <KV k="Illustrative yearly target" v={`${formatBps(s.pot.targetRateMinBps)}–${formatBps(s.pot.targetRateMaxBps)}`} />
+        <T v="fine">
+          Aim to earn a small share of draw fees over {s.pot.returnWindow}. Illustrative {s.pot.lenderFeeSharePercent}% lender share. Kalo keeps{' '}
+          {s.pot.kaloFeeSharePercent}%. While your money is in, Anytime Pay is 1% (max £1). Not guaranteed. Capital at risk.
+        </T>
+      </Glass>
+      <Glass testID="how-private-pot">
+        <T v="h3">Private pot — nobody sees names or employers</T>
         <T v="muted" style={{ fontSize: 14 }}>
-          Your money joins one shared pot and is spread across verified anonymous worker draws. You never see who is paid.
+          Your money joins one shared pot and is spread across verified shifts. You never see who is paid.
         </T>
       </Glass>
       <Glass testID="put-in-learn">
@@ -126,12 +136,12 @@ function Form({ s }: { s: StateDTO }) {
           </T>
         ) : null}
         {form ? <Notice tone="bad">{form}</Notice> : null}
-        <Button testID="pot-submit" label="Put In" icon="arrowRight" loading={m.isPending} onPress={submit} />
+        <Button testID="pot-submit" label="Put in" icon="arrowRight" loading={m.isPending} onPress={submit} />
       </Glass>
       <Row style={{ alignItems: 'flex-start' }}>
         <Icon name="alert" size={18} color={C.warn} />
         <T v="small" style={{ flex: 1 }}>
-          Capital at risk. Target returns are estimates, not guaranteed. Kalo Capital is not authorised by the FCA.
+          Capital at risk. Any target is only an example, not a promise. Kalo Capital is not authorised by the FCA. This demo uses test money only.
         </T>
       </Row>
     </Screen>

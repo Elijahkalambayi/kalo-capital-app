@@ -74,7 +74,7 @@ export async function applyForCredit(deps: Deps, userId: string, meta: RequestMe
           u.sim_month,
           'credit_approved',
           'Credit approved',
-          `Up to ${formatMoney(limit, u.currency)} at ${formatBps(aprBps)} APR (Trust Score ${score})`,
+          `Up to ${formatMoney(limit, u.currency)} at ${formatBps(aprBps)} APR (Kalo score ${score})`,
         )
       else activity.add(u.sim_month, 'credit_declined', 'Credit not approved yet', reasons.join(' '))
       audit(batch, {
@@ -110,8 +110,7 @@ export async function drawCredit(deps: Deps, userId: string, body: CreditDrawBod
     if (snap.balances.wallet + body.amount > LIMITS.maxWallet)
       throw new AppError('limit_exceeded', `This would take your wallet over the ${formatMoney(LIMITS.maxWallet, cur)} cap.`)
     const pot = await loadPotStats(deps.db, cur)
-    if (body.amount > pot.availableCash)
-      throw new AppError('limit_exceeded', `The Kalo Pot has ${formatMoney(pot.availableCash, cur)} available to draw right now.`)
+    if (body.amount > pot.availableCash) throw new AppError('limit_exceeded', 'The Kalo Pot cannot cover that amount right now. Try a smaller amount.')
 
     const schedule = buildRepaymentSchedule(body.amount, line.apr_bps, body.term, u.sim_month)
     const drawdownId = newId('drw')

@@ -63,7 +63,7 @@ export async function advanceMonth(deps: Deps, userId: string, meta: RequestMeta
         } else {
           batch.add("UPDATE instalments SET status = 'missed' WHERE drawdown_id = ? AND n = ? AND status = 'upcoming'", i.drawdown_id, i.n)
           statusAfter.set(`${i.drawdown_id}:${i.n}`, 'missed')
-          activity.add(month, 'credit_missed', `Missed instalment ${i.n}`, `${formatMoney(owed, cur)} is overdue. Repay it to stop the Trust Score penalty.`)
+          activity.add(month, 'credit_missed', `Missed instalment ${i.n}`, `${formatMoney(owed, cur)} is overdue. Repay it to stop the Kalo score penalty.`)
           missed++
         }
       }
@@ -89,7 +89,7 @@ export async function advanceMonth(deps: Deps, userId: string, meta: RequestMeta
       // Late this month: nothing arrives; it is caught up next month. Never late past the end of the term + 1.
       if (isLateThisMonth(inv.id, next, inv.band) && next - inv.start_month <= inv.term) {
         batch.add('UPDATE investments SET late_months = late_months + 1 WHERE id = ?', inv.id)
-        activity.add(next, 'late', 'A verified worker draw is late this month', 'Repayments usually catch up next month. No worker is named.')
+        activity.add(next, 'late', 'A verified shift payment is late this month', 'It usually catches up next month. No worker is named.')
         late++
         continue
       }
@@ -157,7 +157,7 @@ export async function advanceMonth(deps: Deps, userId: string, meta: RequestMeta
     const score = trustScore(trustInputOf(snap, { month: next, instalmentStatuses: statuses, hasActiveDrawdown: stillActive }))
     batch.add('INSERT OR REPLACE INTO score_history (user_id, month, score) VALUES (?, ?, ?)', userId, next, score)
     const label = simulatedMonthLabel(u.sim_epoch, next, false)
-    activity.add(next, 'month', `Moved to ${label}`, 'Simulated month advanced. Payday deductions and pot returns are applied.')
+    activity.add(next, 'month', `Moved to ${label}`, 'Demo month moved on. Payday amounts and any pot share are applied. Returns are not guaranteed.')
     audit(batch, {
       actorType: 'user',
       actorId: userId,

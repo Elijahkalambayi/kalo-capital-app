@@ -9,6 +9,8 @@ import {
   LIVING_WAGE_ANNUAL,
   annualizedPay,
   earnedAccessFee,
+  earnedFeeNudge,
+  earnedFeeTier,
   earnedWages,
   effectiveCapPercent,
   mandatoryCapPercent,
@@ -151,5 +153,26 @@ describe('shift-verified earnings and withdrawal caps', () => {
     expect(earnedAccessFee(50_00)).toBe(1_00)
     expect(earnedAccessFee(100_00)).toBe(2_00)
     expect(earnedAccessFee(250_00)).toBe(2_00)
+  })
+
+  it('gives regular users 1.5% capped at £1.50 after 3 payday repayments', () => {
+    expect(earnedFeeTier({ potContribution: 0, settledDrawCount: 2 })).toBe('standard')
+    expect(earnedFeeTier({ potContribution: 0, settledDrawCount: 3 })).toBe('regular')
+    expect(earnedAccessFee(5_00, 'regular')).toBe(7)
+    expect(earnedAccessFee(15_00, 'regular')).toBe(22)
+    expect(earnedAccessFee(100_00, 'regular')).toBe(1_50)
+    expect(earnedAccessFee(250_00, 'regular')).toBe(1_50)
+    expect(earnedFeeNudge('regular')).toMatch(/Kalo Pot/)
+  })
+
+  it('gives Kalo Pot members 1% capped at £1, and the lower rate when both discounts apply', () => {
+    expect(earnedFeeTier({ potContribution: 1_00, settledDrawCount: 0 })).toBe('pot_member')
+    expect(earnedFeeTier({ potContribution: 1_00, settledDrawCount: 3 })).toBe('pot_member')
+    expect(earnedAccessFee(5_00, 'pot_member')).toBe(5)
+    expect(earnedAccessFee(15_00, 'pot_member')).toBe(15)
+    expect(earnedAccessFee(100_00, 'pot_member')).toBe(1_00)
+    expect(earnedAccessFee(250_00, 'pot_member')).toBe(1_00)
+    expect(earnedFeeNudge('standard')).toMatch(/1\.5% max £1\.50/)
+    expect(earnedFeeNudge('pot_member')).toBeNull()
   })
 })

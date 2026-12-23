@@ -21,7 +21,11 @@ import {
   WORK_CONNECTOR_LABEL,
   annualizedPay,
   capPercentFromBps,
+  EARNED_FEE_RULE,
+  EARNED_FEE_TIER,
   earnedAccessFee,
+  earnedFeeNudge,
+  earnedFeeTier,
   earnedWages,
   formatMoney,
   isAtOrBelowLivingWage,
@@ -42,7 +46,7 @@ import { loadPotStats } from './pot'
 import type { EarnedDrawRow, WorkLinkRow, WorkShiftRow } from './snapshot'
 
 const DATE_LABELS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
-const PUNCH_HINT = 'Pay unlocks only after you punch in and out of a shift. Tips and bonuses that are not in punch data arrive in your next regular paycheck.'
+const PUNCH_HINT = 'Pay unlocks only after you finish a shift. Tips and bonuses that are not on the clock arrive in your next regular paycheck.'
 
 function shiftLike(row: WorkShiftRow) {
   return {
@@ -104,6 +108,21 @@ function overview(
   return { window, ...stats }
 }
 
+function feeFields(draws: EarnedDrawRow[], potContribution: number) {
+  const settledDrawCount = draws.filter((d) => d.settled === 1).length
+  const feeTier = earnedFeeTier({ potContribution, settledDrawCount })
+  const rate = EARNED_FEE_TIER[feeTier]
+  return {
+    feeTier,
+    feeBps: rate.bps,
+    feeCap: rate.cap,
+    feeLabel: rate.label,
+    feeRule: EARNED_FEE_RULE,
+    feeNudge: earnedFeeNudge(feeTier),
+    settledDrawCount,
+  }
+}
+
 function emptyWindow(window: EarningsWindow): WindowOverviewDTO {
   return {
     window,
@@ -130,6 +149,7 @@ export function toEarnedPayDTO(
   shifts: WorkShiftRow[] = [],
   draws: EarnedDrawRow[] = [],
   simMonth = 0,
+  potContribution = 0,
 ): EarnedPayDTO {
   const emptyWindows = EARNINGS_WINDOWS.map(emptyWindow)
   if (!link) {
@@ -167,6 +187,7 @@ export function toEarnedPayDTO(
       shifts: [],
       draws: [],
       windows: emptyWindows,
+      ...feeFields(draws, potContribution),
     }
   }
   const windows = EARNINGS_WINDOWS.map((window) => overview(shifts, draws, link, window, potCash, simMonth))
@@ -206,9 +227,10 @@ export function toEarnedPayDTO(
     livingWageAnnual: LIVING_WAGE_ANNUAL,
     belowLivingWage: isAtOrBelowLivingWage(link.hourly_rate),
     recommendFifty: active.recommendFifty,
-    unlockHint: locked ? 'Pay unlocks only after you punch in and out of a shift. You cannot draw earned pay until then.' : null,
+    unlockHint: locked ? 'Pay unlocks only after you finish a shift. You cannot take earned pay until then.' : null,
     punchHint: PUNCH_HINT,
     previewEmpty: link.preview_empty === 1,
+    ...feeFields(draws, potContribution),
     shifts: shifts.filter((s) => s.sim_month === simMonth).map(toShiftDTO),
     draws: draws
       .filter((d) => d.sim_month === simMonth)
@@ -250,8 +272,8 @@ function seedShifts(batch: Batch, userId: string, simMonth: number, locked: bool
 /** Simulated payroll / Open Banking link. No real credentials are collected. */
 export async function linkWork(deps: Deps, userId: string, body: WorkLinkBody, meta: RequestMeta, idem: IdempotencyContext | null) {
   return runUserMutation(deps, userId, idem, (snap, batch, now): MutationOutcome<{ connector: string }> => {
-    if (snap.user.onboarded !== 1) throw invalidState('Finish onboarding before linking work.')
-    if (snap.user.identity_status !== 'passed') throw invalidState('Complete identity verification before linking work.')
+    if (snap.user.onboarded !== 1) throw invalidState('Finish setup before linking work.')
+    if (snap.user.identity_status !== 'passed') throw invalidState('Finish the ID check before linking work.')
     batch.add(
       `INSERT INTO work_links (user_id, connector, hours_hundredths, hourly_rate, earned, drawn, expected_pay, linked_at, cap_bps, earnings_window, sim_day, preview_empty)
        VALUES (?, ?, 0, ?, 0, 0, 0, ?, 5000, 'day', ?, 0)
@@ -268,7 +290,7 @@ export async function linkWork(deps: Deps, userId: string, body: WorkLinkBody, m
       snap.user.sim_month,
       'work_linked',
       'Work linked (simulated)',
-      `${WORK_CONNECTOR_LABEL[body.connector]} · shifts recorded. Pay unlocks after a punched shift. Lenders never see your employer.`,
+      `${WORK_CONNECTOR_LABEL[body.connector]} · shifts recorded. Pay unlocks after a finished shift. Lenders never see your employer.`,
     )
     audit(batch, {
       actorType: 'user',
@@ -279,20 +301,20 @@ export async function linkWork(deps: Deps, userId: string, body: WorkLinkBody, m
       detail: { connector: body.connector },
       now,
     })
-    return { result: { connector: body.connector }, message: `${WORK_CONNECTOR_LABEL[body.connector]} linked. Punch out of today's shift to unlock day pay.` }
+    return { result: { connector: body.connector }, message: `${WORK_CONNECTOR_LABEL[body.connector]} linked. Finish today’s shift to unlock today’s pay.` }
   })
 }
 
 export async function setEarnedPrefs(deps: Deps, userId: string, body: EarnedPrefsBody, meta: RequestMeta, idem: IdempotencyContext | null) {
   return runUserMutation(deps, userId, idem, (snap, batch, now): MutationOutcome<{ capPercent: CapPercent; window: EarningsWindow }> => {
-    if (!snap.workLink) throw invalidState('Link your work before choosing a withdrawal cap.')
+    if (!snap.workLink) throw invalidState('Link your work before choosing your own lower limit.')
     const mandatory = mandatoryCapPercent(snap.workLink.hourly_rate)
     if (body.capPercent > mandatory) {
       throw new AppError(
         'limit_exceeded',
         mandatory === 50
           ? 'Your annual pay is at or below the living-wage line, so Anytime Pay cannot go above 50%.'
-          : `You can choose an optional cap up to ${mandatory}%.`,
+          : `You can set your own lower limit up to ${mandatory}%.`,
       )
     }
     batch.add('UPDATE work_links SET cap_bps = ?, earnings_window = ?, preview_empty = 0 WHERE user_id = ?', body.capPercent * 100, body.window, userId)
@@ -307,7 +329,7 @@ export async function setEarnedPrefs(deps: Deps, userId: string, body: EarnedPre
     })
     return {
       result: { capPercent: body.capPercent, window: body.window },
-      message: `Optional cap set to ${body.capPercent}% of verified ${body.window} earnings. The lower of this and your ${mandatory}% hard cap applies.`,
+      message: `Your own lower limit is now ${body.capPercent}% of finished ${body.window} shifts. The lower of this and your ${mandatory}% safety limit applies.`,
     }
   })
 }
@@ -340,8 +362,8 @@ export async function setDemoRate(deps: Deps, userId: string, body: DemoRateBody
     })
     const tier =
       mandatory === 50
-        ? 'Annual pay is at or below the living-wage line, so the hard cap is 50%.'
-        : 'Annual pay is above the living-wage line, so you can withdraw up to 75%. We still recommend keeping at least half.'
+        ? 'Yearly pay is at or below the living-wage line, so your safety limit is 50%.'
+        : 'Yearly pay is above the living-wage line, so you can take up to 75%. We still recommend keeping at least half.'
     return { result: { hourlyRate: rate, mandatoryCapPercent: mandatory }, message: tier }
   })
 }
@@ -373,8 +395,8 @@ export async function completeShift(deps: Deps, userId: string, body: ShiftCompl
     new ActivityWriter(batch, userId, now, snap.user.currency).add(
       snap.user.sim_month,
       'work_linked',
-      'Shift punched out',
-      `${shift.label} verified. ${formatMoney(earned, snap.user.currency)} of base pay is now earned. Tips and bonuses wait for payday.`,
+      'Shift finished',
+      `${shift.label} is finished. ${formatMoney(earned, snap.user.currency)} of base pay is now ready. Tips and bonuses wait for payday.`,
     )
     audit(batch, {
       actorType: 'user',
@@ -385,7 +407,7 @@ export async function completeShift(deps: Deps, userId: string, body: ShiftCompl
       detail: { shiftId: shift.id },
       now,
     })
-    return { result: { shiftId: shift.id, earnedAmount: earned }, message: `${shift.label} punched out. Verified base pay is available to draw.` }
+    return { result: { shiftId: shift.id, earnedAmount: earned }, message: `${shift.label} is finished. You can take some of that pay now.` }
   })
 }
 
@@ -395,7 +417,7 @@ export async function previewEmptyShifts(deps: Deps, userId: string, meta: Reque
     if (!snap.workLink) throw invalidState('Link your work before previewing the locked state.')
     batch.add('UPDATE work_links SET preview_empty = 1 WHERE user_id = ?', userId)
     audit(batch, { actorType: 'user', actorId: userId, action: 'shift.preview_empty', requestId: meta.requestId, ipHash: meta.ipHash, now })
-    return { result: { previewEmpty: true }, message: 'Previewing no punched shifts. Available pay is £0.00 until a shift is punched out.' }
+    return { result: { previewEmpty: true }, message: 'Previewing no finished shifts. Available pay is £0.00 until a shift is finished.' }
   })
 }
 
@@ -409,18 +431,19 @@ export async function drawEarned(deps: Deps, userId: string, body: EarnedDrawBod
       const u = snap.user
       const cur = u.currency
       const link = snap.workLink
-      if (!link) throw invalidState('Link your work or paycheck before drawing earned pay.')
+      if (!link) throw invalidState('Link your work or paycheck before taking earned pay.')
       if (body.currency !== cur) throw new AppError('validation_failed', `Only ${cur} is enabled.`, { fields: { currency: 'Unsupported currency.' } })
-      if (body.amount < LIMITS.minEarnedDraw) throw new AppError('limit_exceeded', `The minimum earned-pay draw is ${formatMoney(LIMITS.minEarnedDraw, cur)}.`)
+      if (body.amount < LIMITS.minEarnedDraw)
+        throw new AppError('limit_exceeded', `The smallest amount you can take is ${formatMoney(LIMITS.minEarnedDraw, cur)}.`)
       const pot = await loadPotStats(deps.db, cur)
-      const view = toEarnedPayDTO(link, pot.availableCash, snap.shifts, snap.earnedDraws, u.sim_month)
-      if (view.completedShifts === 0) throw new AppError('limit_exceeded', 'Pay unlocks only after you punch in and out of a shift.')
+      const view = toEarnedPayDTO(link, pot.availableCash, snap.shifts, snap.earnedDraws, u.sim_month, snap.balances.invested)
+      if (view.completedShifts === 0) throw new AppError('limit_exceeded', 'Pay unlocks only after you finish a shift.')
       if (body.amount > view.availableNow)
-        throw new AppError('limit_exceeded', `You can draw up to ${formatMoney(view.availableNow, cur)} of earned pay in this ${view.window} window.`)
+        throw new AppError('limit_exceeded', `You can take up to ${formatMoney(view.availableNow, cur)} of earned pay for this ${view.window}.`)
       if (snap.balances.wallet + body.amount > LIMITS.maxWallet)
         throw new AppError('limit_exceeded', `This would take your wallet over the ${formatMoney(LIMITS.maxWallet, cur)} cap.`)
 
-      const fee = earnedAccessFee(body.amount)
+      const fee = earnedAccessFee(body.amount, view.feeTier)
       batch.add('UPDATE work_links SET drawn = drawn + ?, fees_owed = fees_owed + ? WHERE user_id = ?', body.amount, fee, userId)
       batch.add(
         'INSERT INTO earned_draws (id, user_id, sim_month, day_index, amount, fee, settled, created_at) VALUES (?, ?, ?, ?, ?, ?, 0, ?)',
@@ -454,8 +477,8 @@ export async function drawEarned(deps: Deps, userId: string, body: EarnedDrawBod
       new ActivityWriter(batch, userId, now, cur).add(
         u.sim_month,
         'earned_draw',
-        'Took out earned pay from the Kalo Pot',
-        `${formatMoney(payout.deduction, cur)} will be deducted on payday, including a ${formatMoney(fee, cur)} capped fee. Remaining payout ${formatMoney(payout.remaining, cur)}.`,
+        'Took some earned pay',
+        `${formatMoney(payout.deduction, cur)} comes off payday, including a ${formatMoney(fee, cur)} fee. Left on payday: ${formatMoney(payout.remaining, cur)}.`,
         body.amount,
         entry,
       )
@@ -470,7 +493,7 @@ export async function drawEarned(deps: Deps, userId: string, body: EarnedDrawBod
       })
       return {
         result: { amount: body.amount, fee, paydayRemaining: payout.remaining, paydayDeduction: payout.deduction },
-        message: `${formatMoney(body.amount, cur)} drawn instantly. ${formatMoney(payout.deduction, cur)} will be deducted on payday, including the ${formatMoney(fee, cur)} fee.`,
+        message: `${formatMoney(body.amount, cur)} added to your wallet. ${formatMoney(payout.deduction, cur)} comes off payday, including the ${formatMoney(fee, cur)} fee.`,
         status: 201,
       }
     },
@@ -518,7 +541,7 @@ export function settleEarnedPayday(
     month,
     'payday',
     'Payday deduction',
-    `${formatMoney(drawn + fee, currency)} was deducted from this payday, including ${formatMoney(fee, currency)} in capped draw fees. Tips and bonuses are paid with this paycheck.`,
+    `${formatMoney(drawn + fee, currency)} came off this payday, including ${formatMoney(fee, currency)} in fees. Tips and bonuses are paid with this paycheck.`,
   )
   return drawn
 }

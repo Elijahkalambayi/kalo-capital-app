@@ -3,15 +3,15 @@ export const USER_ROLES = ['borrower', 'lender', 'credit_builder'] as const
 export type UserRole = (typeof USER_ROLES)[number]
 
 export const ROLE_LABEL: Record<UserRole, string> = {
-  borrower: 'Borrower',
+  borrower: 'Worker',
   lender: 'Lender',
   credit_builder: 'Credit-builder',
 }
 
 export const ROLE_SUB: Record<UserRole, string> = {
-  borrower: 'Take out earned pay after a verified shift',
-  lender: 'Put money into the shared Kalo Pot',
-  credit_builder: 'Build a simple Kalo credit history',
+  borrower: 'Finish a shift, then take some of the pay you already earned',
+  lender: 'Put in from £1 and aim to earn a small share of draw fees over 1–2 months. Illustrative. Capital at risk.',
+  credit_builder: 'Build your Kalo score with simple habits',
 }
 
 /** Keep the old single goal column valid for the existing CHECK constraint. */
