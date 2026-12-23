@@ -25,8 +25,8 @@ export default function EarnedDraw() {
               <Empty
                 icon="briefcase"
                 title="Link work first"
-                body="Connect a demo payroll provider or Open Banking to see earned pay."
-                action={<Button small label="Link Work" onPress={() => router.replace('/link-work')} />}
+                body="Connect your job with an employer invite code to see earned pay."
+                action={<Button small label="Connect Your Job" onPress={() => router.replace('/connect-job')} />}
               />
             </Screen>
           )

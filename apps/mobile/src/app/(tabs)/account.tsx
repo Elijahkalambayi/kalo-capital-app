@@ -1,4 +1,5 @@
 import { deleteAccountBody, profilePatchBody, resetBody, ROLE_LABEL, USER_ROLES, type StateDTO, type UserRole } from '@kalo/shared'
+import { router } from 'expo-router'
 import { useState } from 'react'
 import { Platform, Share, View } from 'react-native'
 import { WithState } from '@/components/AppBits'
@@ -30,6 +31,7 @@ export default function Account() {
             <T v="small">{s.user.email}</T>
           </View>
           <Profile s={s} />
+          <JobAndEmployers s={s} />
           <Settings s={s} />
           <Data />
           <Status s={s} />
@@ -72,6 +74,26 @@ function Profile({ s }: { s: StateDTO }) {
         ))}
       </Row>
       <Button testID="profile-save" label="Save profile" small disabled={!dirty} loading={m.isPending} onPress={save} />
+    </Glass>
+  )
+}
+
+function JobAndEmployers({ s }: { s: StateDTO }) {
+  return (
+    <Glass testID="account-job">
+      <SectionTitle title="Work" />
+      <T v="small">
+        {s.earnedPay.connectedJob
+          ? `Connected to ${s.earnedPay.connectedJob.employerName}. Payday is settled through payroll.`
+          : 'Connect your job with an employer invite code, or open the pilot portal to demo it for a workplace.'}
+      </T>
+      <Button
+        testID="account-connect-job"
+        variant="ghost"
+        label={s.earnedPay.connectedJob ? 'Connected Job' : 'Connect Your Job'}
+        onPress={() => router.push('/connect-job')}
+      />
+      <Button testID="account-employer-portal" variant="ghost" label="Employer Pilot Portal" onPress={() => router.push('/employer-portal')} />
     </Glass>
   )
 }

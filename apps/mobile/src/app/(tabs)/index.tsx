@@ -62,6 +62,14 @@ export default function Home() {
             <View style={{ gap: S.sm }}>
               {lender ? <Button testID="home-put-in" label="Put In" icon="plus" onPress={() => router.push('/put-in')} /> : null}
               {borrower ? <Button testID="home-take-out" label="Take Out" icon="arrowDown" variant="ghost" onPress={() => router.push('/take-out')} /> : null}
+              {borrower ? (
+                <Button
+                  testID="home-connect-job"
+                  label={s.earnedPay.connectedJob ? 'Connected Job' : 'Connect Your Job'}
+                  variant="ghost"
+                  onPress={() => router.push('/connect-job')}
+                />
+              ) : null}
               {credit ? <Button testID="home-credit" label="Credit-builder" variant="ghost" onPress={() => router.push('/credit')} /> : null}
               <Button testID="home-portal" label="Financial Portal" variant="ghost" onPress={() => router.push('/portal')} />
               {borrower ? <Button testID="home-employers" label="Employer perk" variant="ghost" onPress={() => router.push('/employers')} /> : null}
@@ -74,6 +82,7 @@ export default function Home() {
                 <T v="small">
                   Effective cap {s.earnedPay.capPercent}% of punched {s.earnedPay.window} shifts. Hard cap {s.earnedPay.mandatoryCapPercent}%.
                 </T>
+                {s.earnedPay.connectedJob ? <T v="small">Connected to {s.earnedPay.connectedJob.employerName}.</T> : null}
               </Glass>
             ) : null}
 

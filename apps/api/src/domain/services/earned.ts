@@ -9,6 +9,7 @@ import type {
   ShiftDTO,
   WindowOverviewDTO,
   WorkLinkBody,
+  ConnectedJobDTO,
 } from '@kalo/shared'
 import {
   DEMO_HOURLY_RATE,
@@ -18,6 +19,9 @@ import {
   EARNINGS_WINDOWS,
   LIMITS,
   LIVING_WAGE_ANNUAL,
+  PAY_CYCLE_LABEL,
+  PAYDAY_SETTLEMENT_NOTE,
+  SHIFT_SYNC_LABEL,
   WORK_CONNECTOR_LABEL,
   annualizedPay,
   capPercentFromBps,
@@ -39,7 +43,7 @@ import { ActivityWriter, audit } from './journal'
 import type { IdempotencyContext, MutationOutcome, RequestMeta } from './mutation'
 import { runUserMutation } from './mutation'
 import { loadPotStats } from './pot'
-import type { EarnedDrawRow, WorkLinkRow, WorkShiftRow } from './snapshot'
+import type { EarnedDrawRow, EmployerRow, WorkLinkRow, WorkShiftRow } from './snapshot'
 
 const DATE_LABELS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 const PUNCH_HINT = 'Pay unlocks only after you punch in and out of a shift. Tips and bonuses that are not in punch data arrive in your next regular paycheck.'
@@ -124,12 +128,29 @@ function emptyWindow(window: EarningsWindow): WindowOverviewDTO {
 }
 
 /** Borrower-facing earned-pay view. Connector labels are shown only to the worker. */
+function connectedJobOf(link: WorkLinkRow, employer: EmployerRow | null): ConnectedJobDTO | null {
+  if (!employer) return null
+  const method = link.shift_sync_method ?? 'invite_code'
+  return {
+    employerId: employer.id,
+    employerName: employer.name,
+    payCycle: employer.pay_cycle,
+    payCycleLabel: PAY_CYCLE_LABEL[employer.pay_cycle],
+    hourlyRate: link.hourly_rate,
+    shiftSyncMethod: method,
+    shiftSyncLabel: SHIFT_SYNC_LABEL[method],
+    paydayNote: PAYDAY_SETTLEMENT_NOTE,
+    verified: true,
+  }
+}
+
 export function toEarnedPayDTO(
   link: WorkLinkRow | null,
   potCash: number,
   shifts: WorkShiftRow[] = [],
   draws: EarnedDrawRow[] = [],
   simMonth = 0,
+  employer: EmployerRow | null = null,
 ): EarnedPayDTO {
   const emptyWindows = EARNINGS_WINDOWS.map(emptyWindow)
   if (!link) {
@@ -167,6 +188,7 @@ export function toEarnedPayDTO(
       shifts: [],
       draws: [],
       windows: emptyWindows,
+      connectedJob: null,
     }
   }
   const windows = EARNINGS_WINDOWS.map((window) => overview(shifts, draws, link, window, potCash, simMonth))
@@ -214,10 +236,11 @@ export function toEarnedPayDTO(
       .filter((d) => d.sim_month === simMonth)
       .map((d) => ({ id: d.id, amount: d.amount, fee: d.fee, dayIndex: d.day_index, settled: d.settled === 1, createdAt: d.created_at })),
     windows,
+    connectedJob: connectedJobOf(link, employer),
   }
 }
 
-function seedShifts(batch: Batch, userId: string, simMonth: number, locked: boolean, now: number, hourlyRate = DEMO_HOURLY_RATE) {
+export function seedShifts(batch: Batch, userId: string, simMonth: number, locked: boolean, now: number, hourlyRate = DEMO_HOURLY_RATE) {
   batch.add('DELETE FROM work_shifts WHERE user_id = ? AND sim_month = ?', userId, simMonth)
   const seeds = locked ? DEMO_SHIFT_SEEDS_LOCKED : DEMO_SHIFT_SEEDS
   for (const seed of seeds) {
@@ -253,9 +276,9 @@ export async function linkWork(deps: Deps, userId: string, body: WorkLinkBody, m
     if (snap.user.onboarded !== 1) throw invalidState('Finish onboarding before linking work.')
     if (snap.user.identity_status !== 'passed') throw invalidState('Complete identity verification before linking work.')
     batch.add(
-      `INSERT INTO work_links (user_id, connector, hours_hundredths, hourly_rate, earned, drawn, expected_pay, linked_at, cap_bps, earnings_window, sim_day, preview_empty)
-       VALUES (?, ?, 0, ?, 0, 0, 0, ?, 5000, 'day', ?, 0)
-       ON CONFLICT(user_id) DO UPDATE SET connector = excluded.connector, linked_at = excluded.linked_at, preview_empty = 0, sim_day = excluded.sim_day`,
+      `INSERT INTO work_links (user_id, connector, hours_hundredths, hourly_rate, earned, drawn, expected_pay, linked_at, cap_bps, earnings_window, sim_day, preview_empty, shift_sync_method)
+       VALUES (?, ?, 0, ?, 0, 0, 0, ?, 5000, 'day', ?, 0, 'demo_connector')
+       ON CONFLICT(user_id) DO UPDATE SET connector = excluded.connector, linked_at = excluded.linked_at, preview_empty = 0, sim_day = excluded.sim_day, shift_sync_method = COALESCE(work_links.shift_sync_method, 'demo_connector')`,
       userId,
       body.connector,
       DEMO_HOURLY_RATE,

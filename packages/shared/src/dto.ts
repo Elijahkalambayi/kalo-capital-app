@@ -1,6 +1,7 @@
 import type { CreditTier } from './credit'
 import type { RiskAppetite, Goal, RiskBand } from './investing'
 import type { CapPercent, EarningsWindow, ShiftStatus, WorkConnector } from './earned'
+import type { PayCycle, ShiftSyncMethod } from './employer'
 import type { UserRole } from './roles'
 import type { PotMix, PotStats } from './pot'
 import type { BasisPoints, Currency, MinorUnits } from './money'
@@ -248,6 +249,66 @@ export interface EarnedPayDTO {
   shifts: ShiftDTO[]
   draws: EarnedDrawDTO[]
   windows: WindowOverviewDTO[]
+  connectedJob: ConnectedJobDTO | null
+}
+
+export interface ConnectedJobDTO {
+  employerId: string
+  employerName: string
+  payCycle: PayCycle
+  payCycleLabel: string
+  hourlyRate: MinorUnits
+  shiftSyncMethod: ShiftSyncMethod
+  shiftSyncLabel: string
+  paydayNote: string
+  verified: boolean
+}
+
+export interface EmployerSummaryDTO {
+  id: string
+  name: string
+  inviteCode: string
+  workEmailDomain: string
+  payCycle: PayCycle
+  payCycleLabel: string
+  hourlyRate: MinorUnits
+  status: 'pilot'
+  statusBadge: string
+}
+
+export interface EmployerStaffDTO {
+  userId: string
+  name: string
+  email: string
+  workEmail: string | null
+  verified: boolean
+  hourlyRate: MinorUnits
+  hoursHundredths: number
+  drawn: MinorUnits
+  feesOwed: MinorUnits
+}
+
+export interface PaydayDeductionDTO {
+  employeeName: string
+  email: string
+  drawsCount: number
+  grossDrawn: MinorUnits
+  feeTotal: MinorUnits
+  totalPayrollDeduction: MinorUnits
+  payDate: string
+}
+
+export interface EmployerPilotOverviewDTO {
+  employer: EmployerSummaryDTO
+  staff: EmployerStaffDTO[]
+  payday: {
+    payDate: string
+    rows: PaydayDeductionDTO[]
+    csv: string
+    filename: string
+  }
+  sampleCsvDate: string
+  notice: string
 }
 
 export interface PotDTO extends PotStats {
