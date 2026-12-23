@@ -5,6 +5,9 @@ SANDBOX_WEBHOOK_SECRET=replace-with-a-random-secret
 IP_HASH_SALT=replace-with-a-random-salt
 # Optional: enables /admin/* (reconciliation, outbox, ledger check). >= 32 chars.
 ADMIN_TOKEN=
+# Optional: Learn Money Coach LLM. If neither key is set, a pay-tailored guide answers locally.
+XAI_API_KEY=
+OPENAI_API_KEY=
 # Only when MONEY_PROVIDER=partner (see docs/PARTNER_INTEGRATION.md)
 PARTNER_API_BASE_URL=
 PARTNER_API_KEY=

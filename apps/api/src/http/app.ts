@@ -8,6 +8,7 @@ import { LedgerInvariantError } from '../infra/db'
 import { AppError } from './errors'
 import { requestContext } from './middleware/context'
 import { authRoutes } from './routes/auth'
+import { learnRoutes } from './routes/learn'
 import { meRoutes } from './routes/me'
 import { systemRoutes } from './routes/system'
 
@@ -54,6 +55,8 @@ export function createApp() {
   app.route('/', systemRoutes)
   app.route('/v1/auth', authRoutes)
   app.route('/v1/me', meRoutes)
+  app.route('/api/learn', learnRoutes)
+  app.route('/v1/learn', learnRoutes)
 
   app.notFound((c) => {
     const body: ApiErrorBody = { error: { code: 'not_found', message: 'No such endpoint.', requestId: c.get('requestId') } }

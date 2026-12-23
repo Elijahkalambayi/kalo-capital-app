@@ -4,6 +4,7 @@ import {
   earnedDrawBody,
   earnedPrefsBody,
   demoRateBody,
+  learnCoachBody,
   investBody,
   onboardingCompleteBody,
   moneyMovementBody,
@@ -48,6 +49,9 @@ describe('Request schemas', () => {
     expect(shiftCompleteBody.safeParse({ shiftId: 'shf_1' }).success).toBe(true)
     expect(demoRateBody.safeParse({ hourlyRate: 1100 }).success).toBe(true)
     expect(demoRateBody.safeParse({ hourlyRate: 1200 }).success).toBe(false)
+    expect(learnCoachBody.safeParse({ question: 'How much of my shift is safe to take?', hourlyRate: 1350, weeklyHours: 40 }).success).toBe(true)
+    expect(learnCoachBody.safeParse({ question: 'Hi', email: 'ada@example.test' }).success).toBe(false)
+    expect(learnCoachBody.safeParse({ question: '' }).success).toBe(false)
     expect(onboardingCompleteBody.safeParse({ name: 'Ada', roles: ['borrower', 'lender'], risk: 'balanced' }).success).toBe(true)
     expect(onboardingCompleteBody.safeParse({ name: 'Ada', goal: 'invest', risk: 'balanced' }).success).toBe(false)
   })

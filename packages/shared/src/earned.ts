@@ -36,6 +36,16 @@ export const LIVING_WAGE_ANNUAL: MinorUnits = 25_000_00
 export const EARNED_FEE_BPS = 200
 export const EARNED_FEE_CAP: MinorUnits = 2_00
 
+/** Anytime Pay fee tiers. Live draws still use the standard capped 2% unless a later change wires the lower tiers. */
+export const FEE_TIERS = ['standard', 'regular', 'lender'] as const
+export type FeeTier = (typeof FEE_TIERS)[number]
+
+export const FEE_TIER_RULES: Record<FeeTier, { bps: number; cap: MinorUnits; percentLabel: string; capLabel: string; title: string }> = {
+  standard: { bps: 200, cap: 2_00, percentLabel: '2%', capLabel: '£2', title: 'Standard' },
+  regular: { bps: 150, cap: 1_50, percentLabel: '1.5%', capLabel: '£1.50', title: 'Regular on-time' },
+  lender: { bps: 100, cap: 1_00, percentLabel: '1%', capLabel: '£1', title: 'Active Kalo Pot lender' },
+}
+
 export interface ShiftLike {
   id: string
   dayIndex: number
@@ -239,8 +249,21 @@ export function earnedAvailable(earned: MinorUnits, drawn: MinorUnits, potCash: 
  * This is a capped percentage fee, not compounding interest.
  */
 export function earnedAccessFee(amount: MinorUnits): MinorUnits {
+  return earnedFeeForTier(amount, 'standard')
+}
+
+/** Draw fee for a named tier: a capped percentage, never compounding interest. */
+export function earnedFeeForTier(amount: MinorUnits, tier: FeeTier = 'standard'): MinorUnits {
   if (amount <= 0) return 0
-  return Math.min(EARNED_FEE_CAP, Math.max(1, Math.floor((amount * EARNED_FEE_BPS) / 10_000)))
+  const rule = FEE_TIER_RULES[tier]
+  return Math.min(rule.cap, Math.max(1, Math.floor((amount * rule.bps) / 10_000)))
+}
+
+/** Education helper: pot lenders see 1%, otherwise standard 2% until regular-user tracking exists. */
+export function feeTierFromActivity(opts: { hasPotBalance: boolean; regularOnTime?: boolean }): FeeTier {
+  if (opts.hasPotBalance) return 'lender'
+  if (opts.regularOnTime) return 'regular'
+  return 'standard'
 }
 
 export function paydayPayout(
