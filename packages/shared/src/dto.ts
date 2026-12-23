@@ -349,6 +349,13 @@ export interface MutationResponse<R = Record<string, unknown>> {
   state: StateDTO
 }
 
+export interface LearnCoachDTO {
+  answer: string
+  topic: string
+  source: 'model' | 'guide'
+  disclaimer: string
+}
+
 export interface LedgerCheckDTO {
   ok: boolean
   checkedAt: number

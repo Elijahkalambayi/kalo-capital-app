@@ -32,6 +32,12 @@ export interface Env {
   PARTNER_API_BASE_URL?: string
   PARTNER_API_KEY?: string
   PARTNER_WEBHOOK_SECRET?: string
+
+  /** Optional LLM keys for the Learn Money Coach. When absent, a deterministic guide answers. */
+  XAI_API_KEY?: string
+  OPENAI_API_KEY?: string
+  XAI_MODEL?: string
+  OPENAI_MODEL?: string
 }
 
 export interface AuthContext {

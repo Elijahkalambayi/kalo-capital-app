@@ -424,9 +424,30 @@ async function main() {
       await id('header-back').click()
     })
 
-    await step('learn explains the pot, fees and capital at risk', async () => {
+    await step('learn is pay-tailored, interactive, and keeps the old cap lessons', async () => {
       await id('tab-learn').click()
       await id('learn').waitFor()
+      await id('learn-profile').waitFor()
+      await id('learn-simulator').waitFor()
+      await id('learn-rate-1100').click()
+      await id('learn-hours-40').click()
+      await page.waitForFunction(() => document.querySelector('[data-testid="learn-annualized"]')?.textContent?.includes('22,880'))
+      await id('learn-percent-50').click()
+      await id('learn-cash-now').waitFor()
+      await id('learn-disclaimer').waitFor()
+      await shot('07-learn')
+      await id('learn-simulator').scrollIntoViewIfNeeded()
+      await shot('07b-learn-simulator')
+      await id('learn-choice-surprise-bill-half').click()
+      await id('learn-feedback-surprise-bill').waitFor()
+      await id('learn-score').waitFor()
+      await shot('07c-learn-scenario')
+      await id('learn-coach-chip-safe').click()
+      await id('learn-coach-reply').waitFor({ timeout: 15000 })
+      const coach = await id('learn-coach-reply').innerText()
+      if (!/Educational information only/.test(coach)) throw new Error('coach reply missing educational disclaimer: ' + coach)
+      if (!/not regulated financial advice/.test(coach)) throw new Error('coach reply missing advice guardrail: ' + coach)
+      await shot('07d-learn-coach')
       await id('lesson-caps').waitFor()
       await page
         .getByText(/hard-capped at 50%/)
@@ -437,7 +458,6 @@ async function main() {
         .first()
         .waitFor()
       await page.getByText('Capital at risk').first().waitFor()
-      await shot('07-learn')
     })
 
     await step('credit-builder and employer perk screens are available', async () => {

@@ -32,6 +32,7 @@
     "REFRESH_TOKEN_TTL_DAYS": "30",
   },
   // Secrets (never in this file): JWT_SECRET, ADMIN_TOKEN, SANDBOX_WEBHOOK_SECRET, IP_HASH_SALT,
+  // optional Learn coach keys XAI_API_KEY or OPENAI_API_KEY,
   // and for MONEY_PROVIDER=partner: PARTNER_API_BASE_URL, PARTNER_API_KEY, PARTNER_WEBHOOK_SECRET.
   // Set with `wrangler secret put NAME`; locally they come from .dev.vars (see .dev.vars.example).
 }

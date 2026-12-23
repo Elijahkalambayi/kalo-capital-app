@@ -9,6 +9,7 @@ import {
   LIVING_WAGE_ANNUAL,
   annualizedPay,
   earnedAccessFee,
+  earnedFeeForTier,
   earnedWages,
   effectiveCapPercent,
   mandatoryCapPercent,
@@ -151,5 +152,7 @@ describe('shift-verified earnings and withdrawal caps', () => {
     expect(earnedAccessFee(50_00)).toBe(1_00)
     expect(earnedAccessFee(100_00)).toBe(2_00)
     expect(earnedAccessFee(250_00)).toBe(2_00)
+    expect(earnedFeeForTier(100_00, 'regular')).toBe(1_50)
+    expect(earnedFeeForTier(100_00, 'lender')).toBe(1_00)
   })
 })

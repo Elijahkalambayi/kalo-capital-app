@@ -114,6 +114,19 @@ export const demoRateBody = z.object({
   hourlyRate: z.union([z.literal(1100), z.literal(1350)]),
 })
 
+/** Pay-tailored Money Coach question. Never accepts names, emails or other PII. */
+export const learnCoachBody = z
+  .object({
+    question: z.string().trim().min(2, 'Ask a short money question.').max(500, 'Keep the question under 500 characters.'),
+    hourlyRate: z.number().int().min(500).max(8000).optional(),
+    weeklyHours: z.number().min(1).max(80).optional(),
+    capPercent: z.union([z.literal(25), z.literal(50), z.literal(75)]).optional(),
+    hasActiveDraws: z.boolean().optional(),
+    hasPotBalance: z.boolean().optional(),
+    feeTier: z.enum(['standard', 'regular', 'lender']).optional(),
+  })
+  .strict()
+
 export const creditDrawBody = z.object({
   amount: minorAmountSchema,
   term: z.union([z.literal(CREDIT_TERMS[0]), z.literal(CREDIT_TERMS[1])], { message: 'Choose a 3 or 6 month term.' }),
@@ -142,3 +155,4 @@ export type EarnedDrawBody = z.infer<typeof earnedDrawBody>
 export type EarnedPrefsBody = z.infer<typeof earnedPrefsBody>
 export type ShiftCompleteBody = z.infer<typeof shiftCompleteBody>
 export type DemoRateBody = z.infer<typeof demoRateBody>
+export type LearnCoachBody = z.infer<typeof learnCoachBody>
