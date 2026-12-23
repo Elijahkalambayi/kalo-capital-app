@@ -120,6 +120,22 @@ export interface WorkLinkRow {
   earnings_window: 'day' | 'week' | 'month'
   sim_day: number
   preview_empty: number
+  employer_id: string | null
+  pay_cycle: 'weekly' | 'fortnightly' | 'monthly' | null
+  shift_sync_method: 'invite_code' | 'work_email' | 'sample_sync' | 'csv_upload' | 'demo_connector' | null
+  work_email: string | null
+}
+
+export interface EmployerRow {
+  id: string
+  name: string
+  invite_code: string
+  work_email_domain: string
+  pay_cycle: 'weekly' | 'fortnightly' | 'monthly'
+  hourly_rate: number
+  status: 'pilot'
+  created_at: number
+  updated_at: number
 }
 
 export interface WorkShiftRow {
@@ -162,6 +178,7 @@ export interface UserSnapshot {
   investments: InvestmentRow[]
   openPayments: PaymentRow[]
   workLink: WorkLinkRow | null
+  employer: EmployerRow | null
   shifts: WorkShiftRow[]
   earnedDraws: EarnedDrawRow[]
   scoreHistory: { month: number; score: number }[]
@@ -193,6 +210,7 @@ export async function loadSnapshot(db: D1Database, userId: string, options: { fu
     q('SELECT * FROM work_links WHERE user_id = ?'),
     q('SELECT * FROM work_shifts WHERE user_id = ? ORDER BY sim_month, day_index, start_time'),
     q('SELECT * FROM earned_draws WHERE user_id = ? ORDER BY created_at'),
+    q(`SELECT e.* FROM employers e JOIN work_links w ON w.employer_id = e.id WHERE w.user_id = ?`),
   ]
   if (options.full) {
     statements.push(
@@ -220,10 +238,11 @@ export async function loadSnapshot(db: D1Database, userId: string, options: { fu
     investments: rows<InvestmentRow>(6),
     openPayments: rows<PaymentRow>(7),
     workLink: rows<WorkLinkRow>(8)[0] ?? null,
+    employer: rows<EmployerRow>(11)[0] ?? null,
     shifts: rows<WorkShiftRow>(9),
     earnedDraws: rows<EarnedDrawRow>(10),
-    scoreHistory: options.full ? rows<{ month: number; score: number }>(11) : [],
-    activity: options.full ? rows<ActivityRow>(12) : [],
+    scoreHistory: options.full ? rows<{ month: number; score: number }>(12) : [],
+    activity: options.full ? rows<ActivityRow>(13) : [],
   }
 }
 

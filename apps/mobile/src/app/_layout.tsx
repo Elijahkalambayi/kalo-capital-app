@@ -69,6 +69,8 @@ function Navigator() {
         <Stack.Screen name="put-in" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
         <Stack.Screen name="take-out" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
         <Stack.Screen name="link-work" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
+        <Stack.Screen name="connect-job" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
+        <Stack.Screen name="employer-portal" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
         <Stack.Screen name="earned-draw" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
         <Stack.Screen name="portal" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
         <Stack.Screen name="credit" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />

@@ -96,6 +96,57 @@ export const workLinkBody = z.object({
   consent: z.literal(true, { message: 'Please confirm this simulated work connection.' }),
 })
 
+export const inviteCodeSchema = z
+  .string()
+  .trim()
+  .toUpperCase()
+  .min(3, 'Enter the invite code from your employer.')
+  .max(24, 'That invite code is too long.')
+  .regex(/^[A-Z0-9-]+$/, 'Use letters, numbers or hyphens only.')
+
+export const workEmailDomainSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .min(3, 'Enter a work email domain.')
+  .max(80, 'That domain is too long.')
+  .regex(/^[a-z0-9.-]+\.[a-z]{2,}$/, 'Use a domain like northgate-logistics.example.')
+
+export const employerNameSchema = z
+  .string()
+  .trim()
+  .min(2, 'Enter the company name.')
+  .max(80, 'Keep the company name under 80 characters.')
+  .regex(/^[\p{L}\p{M}0-9'&.,() -]+$/u, 'Use letters, numbers and simple punctuation only.')
+
+export const payCycleSchema = z.enum(['weekly', 'fortnightly', 'monthly'])
+
+export const connectJobBody = z
+  .object({
+    inviteCode: inviteCodeSchema.optional(),
+    workEmail: emailSchema.optional(),
+    consent: z.literal(true, { message: 'Please confirm this simulated job connection.' }),
+  })
+  .refine((v) => Boolean(v.inviteCode || v.workEmail), { message: 'Enter an invite code or a work email.', path: ['inviteCode'] })
+
+export const employerUpsertBody = z.object({
+  id: z.string().min(1).max(80).optional(),
+  name: employerNameSchema,
+  inviteCode: inviteCodeSchema,
+  workEmailDomain: workEmailDomainSchema,
+  payCycle: payCycleSchema,
+  hourlyRate: minorAmountSchema,
+})
+
+export const employerIdBody = z.object({
+  employerId: z.string().min(1).max(80),
+})
+
+export const shiftCsvBody = z.object({
+  employerId: z.string().min(1).max(80),
+  csv: z.string().trim().min(1, 'Paste or upload a shift CSV.').max(12_000, 'That CSV is too large for this prototype.'),
+})
+
 export const earnedDrawBody = z.object({
   amount: minorAmountSchema,
   currency: currencySchema,
@@ -138,6 +189,10 @@ export type InvestBody = z.infer<typeof investBody>
 export type PotTopUpBody = z.infer<typeof potTopUpBody>
 export type CreditDrawBody = z.infer<typeof creditDrawBody>
 export type WorkLinkBody = z.infer<typeof workLinkBody>
+export type ConnectJobBody = z.infer<typeof connectJobBody>
+export type EmployerUpsertBody = z.infer<typeof employerUpsertBody>
+export type EmployerIdBody = z.infer<typeof employerIdBody>
+export type ShiftCsvBody = z.infer<typeof shiftCsvBody>
 export type EarnedDrawBody = z.infer<typeof earnedDrawBody>
 export type EarnedPrefsBody = z.infer<typeof earnedPrefsBody>
 export type ShiftCompleteBody = z.infer<typeof shiftCompleteBody>

@@ -11,6 +11,9 @@ import {
   shiftCompleteBody,
   signupBody,
   workLinkBody,
+  connectJobBody,
+  employerUpsertBody,
+  shiftCsvBody,
 } from '../src'
 
 describe('Request schemas', () => {
@@ -41,6 +44,19 @@ describe('Request schemas', () => {
     expect(potTopUpBody.safeParse({ amount: 1000, risk: 'balanced' }).success).toBe(true)
     expect(workLinkBody.safeParse({ connector: 'gusto', consent: true }).success).toBe(true)
     expect(workLinkBody.safeParse({ connector: 'gusto', consent: false }).success).toBe(false)
+    expect(connectJobBody.safeParse({ inviteCode: 'kalo-demo', consent: true }).success).toBe(true)
+    expect(connectJobBody.safeParse({ workEmail: 'sam@northgate-logistics.example', consent: true }).success).toBe(true)
+    expect(connectJobBody.safeParse({ consent: true }).success).toBe(false)
+    expect(
+      employerUpsertBody.safeParse({
+        name: 'Northgate Logistics Ltd',
+        inviteCode: 'KALO-DEMO',
+        workEmailDomain: 'northgate-logistics.example',
+        payCycle: 'monthly',
+        hourlyRate: 1350,
+      }).success,
+    ).toBe(true)
+    expect(shiftCsvBody.safeParse({ employerId: 'emp_northgate', csv: 'email,date,hours,hourly_rate\n' }).success).toBe(true)
     expect(earnedDrawBody.safeParse({ amount: 2500 }).success).toBe(true)
     expect(earnedPrefsBody.safeParse({ capPercent: 25, window: 'week' }).success).toBe(true)
     expect(earnedPrefsBody.safeParse({ capPercent: 40, window: 'day' }).success).toBe(false)

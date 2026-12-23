@@ -54,7 +54,7 @@ export async function resetDemo(deps: Deps, userId: string, meta: RequestMeta, i
     batch.add("UPDATE drawdowns SET status = 'closed' WHERE user_id = ? AND status <> 'closed'", userId)
     if (snap.workLink?.drawn)
       restorePotPrincipal(batch, cur, snap.workLink.drawn, now, userId, snap.user.sim_month, 'Demo reset: earned-pay principal returned to pot')
-    for (const table of ['credit_lines', 'saving_months', 'score_history', 'activity', 'earned_draws', 'work_shifts', 'work_links'])
+    for (const table of ['credit_lines', 'saving_months', 'score_history', 'activity', 'earned_draws', 'work_shifts', 'work_links', 'employer_staff'])
       batch.add(`DELETE FROM ${table} WHERE user_id = ?`, userId)
     batch.add('UPDATE users SET sim_month = 0, sim_epoch = ? WHERE id = ?', now, userId)
     let granted = 0
@@ -90,6 +90,7 @@ export async function deleteAccount(deps: Deps, userId: string, password: string
     zeroBalances(batch, snap, 'account_closure', 'Account closed', now)
     const lenderLeft = snap.investments.filter((i) => i.status === 'active').reduce((a, i) => a + (i.principal - i.principal_returned), 0)
     releasePotPrincipal(batch, snap.user.currency, lenderLeft, now, userId, snap.user.sim_month, 'Account closed: lender principal released from pot')
+    batch.add('DELETE FROM employer_staff WHERE user_id = ?', userId)
     batch.add("UPDATE users SET status = 'deleted', email = ?, name = '', password_hash = '!' WHERE id = ?", `deleted+${userId}@invalid.kalo`, userId)
     batch.add("UPDATE sessions SET revoked_at = ?, revoke_reason = 'account_deleted' WHERE user_id = ? AND revoked_at IS NULL", now, userId)
     audit(batch, { actorType: 'user', actorId: userId, action: 'account.delete', requestId: meta.requestId, ipHash: meta.ipHash, now })

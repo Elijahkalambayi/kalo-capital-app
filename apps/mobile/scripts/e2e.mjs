@@ -153,6 +153,13 @@ async function main() {
       .waitFor({ state: 'hidden', timeout: 5000 })
       .catch(() => {})
   }
+  const waitForToastThenClear = async () => {
+    await page
+      .getByTestId('toast')
+      .waitFor({ timeout: 5000 })
+      .catch(() => {})
+    await clearToast()
+  }
   const email = `e2e+${Date.now()}@example.com`
   const password = 'kalo-e2e-Passphrase'
 
@@ -308,11 +315,20 @@ async function main() {
       await id('tab-index').click()
       await id('home-take-out').click()
       await id('borrower-privacy').waitFor()
+      await clearToast()
       await shot('06-take-out')
       await id('link-work').click()
-      await id('work-connector-gusto').click()
-      await id('work-consent').click()
-      await id('work-submit').click()
+      await id('connect-job-screen').waitFor({ timeout: 15000 })
+      await id('connect-job-form').waitFor()
+      await id('payroll-connectors-preview').waitFor()
+      await clearToast()
+      await shot('connect-job')
+      await id('invite-code').fill('KALO-DEMO')
+      await id('connect-consent').click()
+      await id('connect-submit').click()
+      await id('connected-job-card').waitFor({ timeout: 15000 })
+      await clearToast()
+      await page.getByTestId('header-back').last().click()
       await id('earned-available').waitFor({ timeout: 15000 })
       await clearToast()
       const locked = await id('earned-available').innerText()
@@ -438,6 +454,41 @@ async function main() {
         .waitFor()
       await page.getByText('Capital at risk').first().waitFor()
       await shot('07-learn')
+    })
+
+    await step('connect a job via invite code from Home', async () => {
+      await id('tab-index').click()
+      await id('home-connect-job').click()
+      await id('connect-job-screen').waitFor({ timeout: 15000 })
+      await id('payroll-connectors-preview').waitFor()
+      await id('connected-job-card').waitFor({ timeout: 15000 })
+      const card = await id('connected-job-card').innerText()
+      if (!/Northgate Logistics Ltd/.test(card)) throw new Error('connected job missing employer: ' + card)
+      if (!/payday through payroll/i.test(card)) throw new Error('connected job missing payday note: ' + card)
+      await clearToast()
+      await shot('connected-job')
+      await clearToast()
+      await page.getByTestId('header-back').last().click()
+    })
+
+    await step('employer pilot portal syncs shifts and shows a payday sheet', async () => {
+      await id('tab-account').click()
+      await id('account-employer-portal').click()
+      await id('employer-portal').waitFor({ timeout: 15000 })
+      await id('employer-overview').waitFor()
+      await id('portal-invite-code').waitFor()
+      await id('staff-roster').waitFor()
+      await id('shift-sync').waitFor()
+      await clearToast()
+      await shot('employer-portal')
+      await id('sync-sample-shifts').click()
+      await waitForToastThenClear()
+      await id('payday-sheet').scrollIntoViewIfNeeded()
+      await id('payday-sheet').waitFor()
+      await shot('payday-sheet')
+      await id('download-payday-csv').waitFor()
+      await clearToast()
+      await page.getByTestId('header-back').last().click()
     })
 
     await step('credit-builder and employer perk screens are available', async () => {
