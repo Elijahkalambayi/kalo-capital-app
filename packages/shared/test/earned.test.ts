@@ -19,8 +19,6 @@ import {
   type ShiftLike,
 } from '../src'
 
-const POT = 1_000_000_00
-
 function roster(completeToday = false, hourlyRate = DEMO_HOURLY_RATE, punchToday = completeToday): ShiftLike[] {
   return DEMO_SHIFT_SEEDS.map((seed, i) => {
     const isToday = seed.dayIndex === DEMO_SIM_DAY
@@ -50,7 +48,7 @@ function stats(
   previewEmpty = false,
   hourlyRate = DEMO_HOURLY_RATE,
 ) {
-  return windowEarnings(roster(completeToday, hourlyRate), draws, DEMO_SIM_DAY, window, percent, POT, previewEmpty, hourlyRate)
+  return windowEarnings(roster(completeToday, hourlyRate), draws, DEMO_SIM_DAY, window, percent, previewEmpty, hourlyRate)
 }
 
 describe('shift-verified earnings and withdrawal caps', () => {
@@ -70,7 +68,7 @@ describe('shift-verified earnings and withdrawal caps', () => {
   })
 
   it('does not unlock a completed shift that was not punched out', () => {
-    const view = windowEarnings(roster(true, DEMO_HOURLY_RATE, false), [], DEMO_SIM_DAY, 'day', 50, POT, false, DEMO_HOURLY_RATE)
+    const view = windowEarnings(roster(true, DEMO_HOURLY_RATE, false), [], DEMO_SIM_DAY, 'day', 50, false, DEMO_HOURLY_RATE)
     expect(view.completedShifts).toBe(0)
     expect(view.available).toBe(0)
   })
@@ -142,6 +140,12 @@ describe('shift-verified earnings and withdrawal caps', () => {
     const unlocked = stats('day', 25, true)
     const draws: DrawLike[] = [{ amount: unlocked.capAmount, fee: 20, dayIndex: DEMO_SIM_DAY, settled: false }]
     expect(stats('day', 25, true, draws).available).toBe(0)
+  })
+
+  it('shows the personal cap even when that amount is larger than a small remaining balance', () => {
+    const unlocked = stats('day', 50, true)
+    expect(unlocked.available).toBe(unlocked.capAmount)
+    expect(unlocked.available).toBeGreaterThan(0)
   })
 
   it('charges pennies on a small pull and never more than £2', () => {

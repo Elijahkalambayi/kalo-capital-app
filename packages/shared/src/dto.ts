@@ -101,7 +101,7 @@ export interface CreditDTO {
   pastDrawdowns: DrawdownDTO[]
   tiers: readonly CreditTier[]
   minScore: number
-  /** Amount the borrower can draw instantly from the Kalo Pot, after KYC, affordability and pot liquidity. */
+  /** Amount the borrower can draw from their approved personal credit limit. */
   availableToDraw: MinorUnits
 }
 

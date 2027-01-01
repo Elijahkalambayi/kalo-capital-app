@@ -194,7 +194,6 @@ export function windowEarnings(
   today: number,
   window: EarningsWindow,
   optionalCap: CapPercent,
-  potCash: MinorUnits,
   previewEmpty = false,
   hourlyRate: MinorUnits = DEMO_HOURLY_RATE,
 ): WindowEarnings {
@@ -223,15 +222,15 @@ export function windowEarnings(
     mandatoryCapPercent: mandatory,
     capPercent: effective,
     capAmount,
-    available: Math.max(0, Math.min(raw, potCash, LIMITS.maxWallet)),
+    available: Math.max(0, Math.min(raw, LIMITS.maxWallet)),
     recommendFifty: !isAtOrBelowLivingWage(hourlyRate),
   }
 }
 
 /** @deprecated Window caps replaced the fixed 50% / £200 rule. Kept for older call sites during the transition. */
-export function earnedAvailable(earned: MinorUnits, drawn: MinorUnits, potCash: MinorUnits): MinorUnits {
+export function earnedAvailable(earned: MinorUnits, drawn: MinorUnits): MinorUnits {
   const cap = Math.floor((earned * 5000) / 10_000)
-  return Math.max(0, Math.min(cap - drawn, potCash, LIMITS.maxWallet))
+  return Math.max(0, Math.min(cap - drawn, LIMITS.maxWallet))
 }
 
 /**

@@ -34,6 +34,7 @@ describe('credit lifecycle', () => {
     const cash = await env.DB.prepare("SELECT balance FROM ledger_accounts WHERE id = 'system:kalo_pot:GBP'").first<{ balance: number }>()
     await env.DB.prepare("UPDATE ledger_accounts SET balance = 100 WHERE id = 'system:kalo_pot:GBP'").run()
     try {
+      expect((await c.state()).credit.availableToDraw).toBe(5000)
       const unfunded = await c.money('/v1/me/credit/draw', { amount: 5000, term: 3 })
       expect(unfunded.status).toBe(422)
       expect(unfunded.json.error.message).toBe("We can't fund that amount right now. Try a smaller amount.")
@@ -192,6 +193,38 @@ describe('blindfolded pot, anonymity and earned pay', () => {
     expect(state.json.pot).not.toHaveProperty('utilisationBps')
     expect(state.json.pot).not.toHaveProperty('seedLiquidity')
     expect(JSON.stringify(state.json.pot)).not.toMatch(/2500000|25_000/)
+  })
+
+  it('keeps personal draw amounts visible when the pot cannot fund them', async () => {
+    const creditUser = await creditReady()
+    await creditUser.call('POST', '/v1/me/credit/apply', {})
+    const earnedUser = new Client()
+    await earnedUser.onboard()
+    await earnedUser.call('POST', '/v1/me/work/link', { connector: 'adp', consent: true })
+    await completeToday(earnedUser)
+
+    const cash = await env.DB.prepare("SELECT balance FROM ledger_accounts WHERE id = 'system:kalo_pot:GBP'").first<{ balance: number }>()
+    await env.DB.prepare("UPDATE ledger_accounts SET balance = 100 WHERE id = 'system:kalo_pot:GBP'").run()
+    try {
+      const creditState = await creditUser.state()
+      expect(creditState.credit.limit).toBe(5000)
+      expect(creditState.credit.availableToDraw).toBe(5000)
+      const creditDraw = await creditUser.money('/v1/me/credit/draw', { amount: 5000, term: 3 })
+      expect(creditDraw.status).toBe(422)
+      expect(creditDraw.json.error.message).toBe("We can't fund that amount right now. Try a smaller amount.")
+
+      const earnedState = await earnedUser.state()
+      expect(earnedState.earnedPay.availableNow).toBe(earnedState.earnedPay.capAmount)
+      expect(earnedState.earnedPay.availableNow).toBeGreaterThan(100)
+      const earnedDraw = await earnedUser.money('/v1/me/earned/draw', { amount: earnedState.earnedPay.availableNow, currency: 'GBP' })
+      expect(earnedDraw.status).toBe(422)
+      expect(earnedDraw.json.error.message).toBe("We can't fund that amount right now. Try a smaller amount.")
+      expect(earnedDraw.json.error.message).not.toMatch(/£/)
+    } finally {
+      await env.DB.prepare("UPDATE ledger_accounts SET balance = ? WHERE id = 'system:kalo_pot:GBP'")
+        .bind(cash?.balance ?? 0)
+        .run()
+    }
   })
 
   it('tops up the pot, auto-matches anonymously, and lets a borrower draw instantly', async () => {
