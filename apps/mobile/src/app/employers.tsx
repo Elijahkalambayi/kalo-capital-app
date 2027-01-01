@@ -9,6 +9,10 @@ export default function Employers() {
     <View style={{ flex: 1 }}>
       <Header title="Employer perk" close />
       <Screen testID="employers" padTop={false}>
+        <View style={{ gap: 4 }}>
+          <T v="title">Employer perk</T>
+          <T v="muted">How a workplace could offer Anytime Pay. This prototype does not move real wages.</T>
+        </View>
         <Glass>
           <T v="eyebrow">For workplaces</T>
           <T v="h3">Offer Kalo as a staff perk</T>

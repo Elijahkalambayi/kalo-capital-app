@@ -1,13 +1,15 @@
 import { router } from 'expo-router'
 import type { ReactNode } from 'react'
 import { Pressable, View } from 'react-native'
-import { C, S, TAP } from '@/theme/tokens'
+import { useColors } from '@/theme/ThemeProvider'
+import { S, TAP } from '@/theme/tokens'
 import { Icon } from './Icon'
 import { T } from './Text'
 import { tap } from './ui'
 
 /** Back/close header for stack and modal screens. */
 export function Header({ title, close, right, onBack }: { title?: string; close?: boolean; right?: ReactNode; onBack?: () => void }) {
+  const C = useColors()
   const back = () => {
     tap()
     if (onBack) return onBack()
@@ -15,7 +17,7 @@ export function Header({ title, close, right, onBack }: { title?: string; close?
     else router.replace('/')
   }
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 56, paddingHorizontal: S.sm, gap: S.sm }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 56, paddingHorizontal: S.sm, gap: S.sm, backgroundColor: C.ink }}>
       <Pressable
         testID="header-back"
         accessibilityRole="button"

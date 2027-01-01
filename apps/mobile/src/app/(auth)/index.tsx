@@ -6,20 +6,24 @@ import { T } from '@/components/Text'
 import { Button, Glass, Notice, Row, Screen } from '@/components/ui'
 import { API_URL } from '@/lib/config'
 import { useHealth } from '@/lib/queries'
-import { C, S } from '@/theme/tokens'
+import { ThemeToggle } from '@/components/ThemeToggle'
+import { useColors } from '@/theme/ThemeProvider'
+import { S } from '@/theme/tokens'
 
 const POINTS: { icon: IconName; label: string }[] = [
   { icon: 'plus', label: 'Put In from £1' },
-  { icon: 'briefcase', label: 'Take Out earned pay' },
+  { icon: 'briefcase', label: 'Get paid now' },
   { icon: 'book', label: 'Learn how it works' },
 ]
 
 export default function Welcome() {
   const health = useHealth()
+  const C = useColors()
   return (
     <Screen testID="welcome">
       <Row style={{ justifyContent: 'space-between', marginTop: S.sm }}>
         <Logo height={30} />
+        <ThemeToggle testID="theme-toggle-welcome" />
       </Row>
       <View style={{ gap: S.lg, marginTop: S.xxl }}>
         <StatusPill>In development · Prototype</StatusPill>

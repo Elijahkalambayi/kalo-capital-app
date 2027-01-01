@@ -10,7 +10,8 @@ import { useToast } from '@/components/chrome'
 import { serverErrors, validate } from '@/lib/forms'
 import { useAppState, useKaloMutation } from '@/lib/queries'
 import { useSession } from '@/lib/session'
-import { C, S } from '@/theme/tokens'
+import { useColors } from '@/theme/ThemeProvider'
+import { S } from '@/theme/tokens'
 
 type Risk = z.infer<typeof riskSchema>
 
@@ -22,6 +23,7 @@ const RISKS: { key: Risk; label: string; sub: string }[] = [
 const STEPS = ['Your name', 'Your roles', 'Risk comfort', 'Identity check'] as const
 
 export default function Onboarding() {
+  const C = useColors()
   const { data } = useAppState()
   const { logout } = useSession()
   const toast = useToast()

@@ -20,6 +20,10 @@ function Body({ s }: { s: StateDTO }) {
   const paid = s.credit.activeDrawdown?.instalments.filter((i) => i.status === 'paid' || i.status === 'paid_late').length ?? 0
   return (
     <Screen testID="credit-builder" padTop={false}>
+      <View style={{ gap: 4 }}>
+        <T v="title">Credit-builder</T>
+        <T v="muted">Simple habits and your prototype Trust Score. This is educational only.</T>
+      </View>
       <Glass>
         <T v="eyebrow">Kalo credit history</T>
         <T v="h3">Build a steadier record</T>

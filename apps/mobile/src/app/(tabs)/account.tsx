@@ -11,7 +11,8 @@ import { API_URL, APP_VERSION } from '@/lib/config'
 import { serverErrors, validate } from '@/lib/forms'
 import { useHealth, useKaloMutation } from '@/lib/queries'
 import { useSession } from '@/lib/session'
-import { C, S } from '@/theme/tokens'
+import { useColors, useTheme } from '@/theme/ThemeProvider'
+import { S } from '@/theme/tokens'
 
 const RISKS = [
   ['cautious', 'Cautious'],
@@ -28,6 +29,7 @@ export default function Account() {
             <T v="eyebrow">Profile</T>
             <T v="title">{s.user.name}</T>
             <T v="small">{s.user.email}</T>
+            <T v="muted">Your demo account, settings and data. Test money only.</T>
           </View>
           <Profile s={s} />
           <Settings s={s} />
@@ -78,12 +80,21 @@ function Profile({ s }: { s: StateDTO }) {
 
 function Settings({ s }: { s: StateDTO }) {
   const toast = useToast()
+  const { mode, setMode } = useTheme()
   const m = useKaloMutation<{ autopay?: boolean; hideBalances?: boolean }>('PATCH', '/v1/me/settings')
   const set = (body: { autopay?: boolean; hideBalances?: boolean }) => m.run(body, { onError: (e) => toast(errorMessage(e), 'bad') })
   const pending = m.isPending ? m.variables?.body : undefined
   return (
     <Glass testID="settings">
       <SectionTitle title="Settings" />
+      <Toggle
+        testID="toggle-dark"
+        label="Dark mode"
+        detail="Turn this on for the darker look. Your choice is saved on this device."
+        value={mode === 'dark'}
+        onChange={(v) => setMode(v ? 'dark' : 'light')}
+      />
+      <Divider />
       <Toggle
         testID="toggle-autopay"
         label="Autopay instalments"
@@ -154,6 +165,7 @@ function Data() {
 
 function Status({ s }: { s: StateDTO }) {
   const h = useHealth()
+  const C = useColors()
   return (
     <Glass testID="status">
       <SectionTitle title="Prototype status" />

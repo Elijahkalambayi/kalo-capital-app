@@ -1,6 +1,7 @@
 import { parseAmount } from '@kalo/shared'
 import { View } from 'react-native'
-import { C, S } from '@/theme/tokens'
+import { useColors } from '@/theme/ThemeProvider'
+import { S } from '@/theme/tokens'
 import { Chip, Field } from './ui'
 import { gbp } from '@/lib/format'
 
@@ -23,6 +24,7 @@ export function AmountInput({
   testID?: string
 }) {
   const current = parseAmount(value)
+  const C = useColors()
   return (
     <View style={{ gap: S.md }}>
       <Field

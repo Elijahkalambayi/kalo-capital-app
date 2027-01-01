@@ -13,7 +13,8 @@ import { Button, Chip, Glass, KV, Notice, Row, Screen } from '@/components/ui'
 import { ApiError } from '@/lib/api'
 import { gbp, maskable } from '@/lib/format'
 import { useKaloMutation } from '@/lib/queries'
-import { C, S } from '@/theme/tokens'
+import { useColors } from '@/theme/ThemeProvider'
+import { S } from '@/theme/tokens'
 
 const MIXES: { key: PotMix; sub: string }[] = [
   { key: 'earned_core', sub: 'Verified earned-wage draws only' },
@@ -23,7 +24,7 @@ const MIXES: { key: PotMix; sub: string }[] = [
 export default function PutIn() {
   return (
     <View style={{ flex: 1 }}>
-      <Header title="Put In" close />
+      <Header title="Put in the Kalo Pot" close />
       <WithState>{(s) => <Form s={s} />}</WithState>
     </View>
   )
@@ -31,6 +32,7 @@ export default function PutIn() {
 
 function Form({ s }: { s: StateDTO }) {
   const toast = useToast()
+  const C = useColors()
   const [raw, setRaw] = useState('')
   const [mix, setMix] = useState<PotMix>(s.pot.myMix)
   const [error, setError] = useState<string | undefined>()
@@ -75,12 +77,18 @@ function Form({ s }: { s: StateDTO }) {
 
   return (
     <Screen testID="put-in" padTop={false}>
+      <View style={{ gap: 4 }}>
+        <T v="title">Put in from £1</T>
+        <T v="muted">Move test money from your wallet into the shared Kalo Pot. You only see your own amount.</T>
+      </View>
       <Glass testID="pot-live">
-        <T v="eyebrow">Live Kalo Pot</T>
+        <T v="eyebrow">Your Kalo Pot</T>
         <T v="display" style={{ fontSize: 34 }} testID="pot-available">
-          {maskable(s.pot.availableLiquidity, hide)}
+          {maskable(s.pot.myContribution, hide)}
         </T>
-        <KV k="Utilisation" v={`${(s.pot.utilisationBps / 100).toFixed(1)}%`} />
+        <T v="small">This is the test money you have put in so far.</T>
+        <KV k="Wallet" v={maskable(s.balances.wallet, hide)} />
+        <KV k="Your mix" v={POT_MIX_LABEL[s.pot.myMix]} />
         <KV k="Target return" v={`${formatBps(s.pot.targetRateMinBps)}–${formatBps(s.pot.targetRateMaxBps)} a year`} />
         <T v="fine">
           Illustrative {s.pot.lenderFeeSharePercent}% lender share over {s.pot.returnWindow}. Kalo keeps {s.pot.kaloFeeSharePercent}%. Not guaranteed.
@@ -99,7 +107,8 @@ function Form({ s }: { s: StateDTO }) {
         <T v="small">{lessonById('pot').body}</T>
       </Glass>
       <Glass testID="pot-topup">
-        <T v="h3">Put in</T>
+        <T v="h3">Choose a mix and amount</T>
+        <T v="small">Pick how your money is spread, then enter at least {gbp(s.limits.minInvestment)}.</T>
         <View style={{ gap: S.sm }}>
           {MIXES.map((item) => (
             <Chip
@@ -131,7 +140,7 @@ function Form({ s }: { s: StateDTO }) {
       <Row style={{ alignItems: 'flex-start' }}>
         <Icon name="alert" size={18} color={C.warn} />
         <T v="small" style={{ flex: 1 }}>
-          Capital at risk. Target returns are estimates, not guaranteed. Kalo Capital is not authorised by the FCA.
+          Capital at risk. Target returns are estimates, not guaranteed. Kalo Capital is not authorised by the FCA. Prototype, test money only.
         </T>
       </Row>
     </Screen>

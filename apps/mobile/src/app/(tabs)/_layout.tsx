@@ -3,7 +3,8 @@ import { Platform } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Icon, type IconName } from '@/components/Icon'
 import { tap } from '@/components/ui'
-import { C, F } from '@/theme/tokens'
+import { useColors } from '@/theme/ThemeProvider'
+import { F } from '@/theme/tokens'
 
 const TABS: { name: string; title: string; icon: IconName }[] = [
   { name: 'index', title: 'Home', icon: 'home' },
@@ -14,17 +15,18 @@ const TABS: { name: string; title: string; icon: IconName }[] = [
 
 export default function TabsLayout() {
   const insets = useSafeAreaInsets()
+  const C = useColors()
   return (
     <Tabs
       screenListeners={{ tabPress: () => tap() }}
       screenOptions={{
         headerShown: false,
         sceneStyle: { backgroundColor: C.ink },
-        tabBarActiveTintColor: C.paper,
+        tabBarActiveTintColor: C.onDark,
         tabBarInactiveTintColor: C.onDark3,
         tabBarLabelStyle: { fontFamily: F.medium, fontSize: 11.5 },
         tabBarStyle: {
-          backgroundColor: 'rgba(14,14,13,0.97)',
+          backgroundColor: C.tabBar,
           borderTopColor: C.line,
           height: 62 + insets.bottom,
           paddingTop: 6,

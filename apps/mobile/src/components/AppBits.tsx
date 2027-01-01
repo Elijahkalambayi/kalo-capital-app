@@ -6,7 +6,8 @@ import { useToast } from '@/components/chrome'
 import { errorMessage } from '@/lib/api'
 import { gbp } from '@/lib/format'
 import { useAppState, useKaloMutation } from '@/lib/queries'
-import { C, S } from '@/theme/tokens'
+import { useColors } from '@/theme/ThemeProvider'
+import { S } from '@/theme/tokens'
 import { Icon, type IconName } from './Icon'
 import { T } from './Text'
 import { Button, ErrorState, Glass, LoadingScreen, Row } from './ui'
@@ -42,6 +43,7 @@ const ICON: Record<ActivityKind, IconName> = {
 }
 
 export function ActivityRow({ a, hide }: { a: ActivityDTO; hide?: boolean }) {
+  const C = useColors()
   const tone = a.kind === 'late' || a.kind === 'credit_missed' ? C.warn : a.amount && a.amount > 0 ? C.accentHi : C.onDark
   return (
     <Row style={{ minHeight: 52, alignItems: 'center' }} gap={S.md}>
@@ -52,7 +54,7 @@ export function ActivityRow({ a, hide }: { a: ActivityDTO; hide?: boolean }) {
           borderRadius: 19,
           alignItems: 'center',
           justifyContent: 'center',
-          backgroundColor: 'rgba(245,245,242,0.05)',
+          backgroundColor: C.overlay,
           borderWidth: 1,
           borderColor: C.line,
         }}
@@ -60,10 +62,10 @@ export function ActivityRow({ a, hide }: { a: ActivityDTO; hide?: boolean }) {
         <Icon name={ICON[a.kind] ?? 'info'} size={17} color={C.onDark2} />
       </View>
       <View style={{ flex: 1, gap: 1 }}>
-        <T v="body" style={{ fontSize: 15 }} numberOfLines={1}>
+        <T v="body" style={{ fontSize: 15, color: C.onDark }} numberOfLines={1}>
           {a.title}
         </T>
-        <T v="small" numberOfLines={2}>
+        <T v="small" numberOfLines={3}>
           {[a.detail, a.monthLabel].filter(Boolean).join(' · ')}
         </T>
       </View>
@@ -111,7 +113,7 @@ export function AdvanceMonth({ s, compact }: { s: StateDTO; compact?: boolean })
           <T v="h3" testID="sim-month">
             {s.sim.label}
           </T>
-          <T v="small">Skip ahead to payday, when earned-pay draws are deducted and pot returns arrive.</T>
+          <T v="small">Skip ahead to payday, when earned-pay draws are deducted and pot returns arrive. This is test money only.</T>
         </View>
       </Row>
       <Button testID="advance-month" variant="ghost" icon="forward" label="Advance a month" loading={m.isPending} onPress={go} />
