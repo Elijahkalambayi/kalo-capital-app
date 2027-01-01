@@ -117,8 +117,8 @@ export function toHoldingsDTO(rows: MarketplaceHoldingRow[]): MarketplaceHolding
 
 export async function listPublishedProducts(deps: Deps, category?: string): Promise<MarketplaceProductDTO[]> {
   const sql = category
-    ? `${PRODUCT_SELECT} WHERE p.status = 'published' AND p.category = ? ORDER BY p.category, p.name`
-    : `${PRODUCT_SELECT} WHERE p.status = 'published' ORDER BY p.category, p.name`
+    ? `${PRODUCT_SELECT} WHERE p.status = 'published' AND p.category = ? ORDER BY p.name`
+    : `${PRODUCT_SELECT} WHERE p.status = 'published' ORDER BY CASE p.category WHEN 'investment' THEN 0 WHEN 'insurance' THEN 1 ELSE 2 END, p.name`
   const stmt = category ? deps.db.prepare(sql).bind(category) : deps.db.prepare(sql)
   const { results } = await stmt.all<MarketplaceProductRow>()
   return (results ?? []).map(toProductDTO)
