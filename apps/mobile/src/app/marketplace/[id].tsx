@@ -160,7 +160,7 @@ function ProductBody({ s, productId }: { s: StateDTO; productId: string }) {
             · {term}
           </T>
         ))}
-        {p.illustrativeNote ? <T v="fine">{p.illustrativeNote} Illustrative only.</T> : null}
+        {p.illustrativeNote ? <T v="fine">{p.illustrativeNote}</T> : null}
       </Glass>
       <Notice testID="marketplace-disclaimers">{p.disclaimers.join(' ')}</Notice>
       <Button testID="marketplace-pay-open" label="Pay in from wallet" onPress={() => setStep('amount')} />

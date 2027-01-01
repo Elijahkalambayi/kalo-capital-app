@@ -480,7 +480,8 @@ async function main() {
       await id('marketplace-success-mine').click()
       await id('marketplace-mine-screen').waitFor()
       await id('marketplace-holding-prd_demo_starter').waitFor()
-      await id('header-back').click()
+      await page.getByRole('button', { name: 'Close' }).last().click()
+      await id('home-marketplace').waitFor({ timeout: 10000 })
     })
 
     await step('partner desk can open a demo listing editor', async () => {
@@ -495,7 +496,8 @@ async function main() {
       await id('partner-edit-prd_demo_starter').click()
       await id('partner-editor').waitFor()
       await shot('12e-partner-editor')
-      await id('header-back').click()
+      await page.getByRole('button', { name: 'Close' }).last().click()
+      await id('account-partner').waitFor({ timeout: 10000 })
     })
 
     await step('settings: hide balances masks the wallet', async () => {
