@@ -103,7 +103,7 @@ export default function Home() {
                   <T v="small">{s.pot.myMix === 'earned_core' ? 'Earned-Wage Core' : 'Balanced'}</T>
                 </Row>
                 <T v="h3">Money you have put in</T>
-                <T v="num" testID="pot-available">
+                <T v="num" testID="pot-mine">
                   {maskable(s.pot.myContribution, hide)}
                 </T>
                 <KV k="Target return" v={`${formatBps(s.pot.targetRateMinBps)}–${formatBps(s.pot.targetRateMaxBps)} a year`} testID="pot-target-range" />

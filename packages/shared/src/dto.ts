@@ -256,7 +256,6 @@ export interface PotDTO extends PotStats {
   myContribution: MinorUnits
   myRisk: RiskAppetite | null
   myMix: PotMix
-  seedLiquidity: MinorUnits
   returnFundedBy: 'capped_draw_fees'
   lenderFeeSharePercent: number
   kaloFeeSharePercent: number

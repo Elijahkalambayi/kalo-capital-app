@@ -83,7 +83,7 @@ function Form({ s }: { s: StateDTO }) {
       </View>
       <Glass testID="pot-live">
         <T v="eyebrow">Your Kalo Pot</T>
-        <T v="display" style={{ fontSize: 34 }} testID="pot-available">
+        <T v="display" style={{ fontSize: 34 }} testID="pot-mine">
           {maskable(s.pot.myContribution, hide)}
         </T>
         <T v="small">This is the test money you have put in so far.</T>

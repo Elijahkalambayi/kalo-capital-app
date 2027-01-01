@@ -27,11 +27,16 @@ describe('Blindfolded pot and earned pay', () => {
     expect(result.slices.length).toBeGreaterThan(1)
   })
 
-  it('reports live pot utilisation from cash and outstanding draws', () => {
-    const stats = potStats({ availableCash: 20_000_00, utilised: 5_000_00, lenderPrincipal: 1_000_00, seedLiquidity: 25_000_00 })
-    expect(stats.availableLiquidity).toBe(20_000_00)
-    expect(stats.utilisationBps).toBe(2000)
-    expect(stats.instantMatch).toBe(true)
+  it('reports whether draws can settle instantly without exposing pot cash', () => {
+    const live = potStats({ availableCash: 20_000_00 })
+    expect(live.instantMatch).toBe(true)
+    expect(live.status).toBe('live')
+    expect(live).not.toHaveProperty('availableLiquidity')
+    expect(live).not.toHaveProperty('totalLiquidity')
+    expect(live).not.toHaveProperty('utilisationBps')
+    const limited = potStats({ availableCash: 0 })
+    expect(limited.instantMatch).toBe(false)
+    expect(limited.status).toBe('limited')
   })
 
   it('shows the payday remainder after an earned-pay draw', () => {

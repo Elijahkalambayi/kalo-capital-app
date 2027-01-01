@@ -31,6 +31,18 @@ describe('credit lifecycle', () => {
 
     expect((await c.money('/v1/me/credit/draw', { amount: 5001, term: 3 })).status).toBe(422)
     expect((await c.money('/v1/me/credit/draw', { amount: 5000, term: 4 })).status).toBe(400)
+    const cash = await env.DB.prepare("SELECT balance FROM ledger_accounts WHERE id = 'system:kalo_pot:GBP'").first<{ balance: number }>()
+    await env.DB.prepare("UPDATE ledger_accounts SET balance = 100 WHERE id = 'system:kalo_pot:GBP'").run()
+    try {
+      const unfunded = await c.money('/v1/me/credit/draw', { amount: 5000, term: 3 })
+      expect(unfunded.status).toBe(422)
+      expect(unfunded.json.error.message).toBe("We can't fund that amount right now. Try a smaller amount.")
+      expect(unfunded.json.error.message).not.toMatch(/£/)
+    } finally {
+      await env.DB.prepare("UPDATE ledger_accounts SET balance = ? WHERE id = 'system:kalo_pot:GBP'")
+        .bind(cash?.balance ?? 0)
+        .run()
+    }
     const draw = await c.money('/v1/me/credit/draw', { amount: 5000, term: 3 })
     expect(draw.status).toBe(201)
     const dd = draw.json.state.credit.activeDrawdown!
@@ -173,8 +185,13 @@ describe('blindfolded pot, anonymity and earned pay', () => {
     assertNoLenderPii(opps.json, ['Ada Lovelace'])
     const state = await c.call('GET', '/v1/me/state')
     assertNoLenderPii({ pot: state.json.pot, portfolio: state.json.portfolio, opportunities: opps.json })
-    expect(state.json.pot.availableLiquidity).toBeGreaterThan(0)
     expect(state.json.pot.instantMatch).toBe(true)
+    expect(state.json.pot).not.toHaveProperty('availableLiquidity')
+    expect(state.json.pot).not.toHaveProperty('totalLiquidity')
+    expect(state.json.pot).not.toHaveProperty('utilised')
+    expect(state.json.pot).not.toHaveProperty('utilisationBps')
+    expect(state.json.pot).not.toHaveProperty('seedLiquidity')
+    expect(JSON.stringify(state.json.pot)).not.toMatch(/2500000|25_000/)
   })
 
   it('tops up the pot, auto-matches anonymously, and lets a borrower draw instantly', async () => {
@@ -193,12 +210,11 @@ describe('blindfolded pot, anonymity and earned pay', () => {
     await borrower.onboard()
     expect((await borrower.call('POST', '/v1/me/work/link', { connector: 'adp', consent: true })).status).toBe(200)
     await completeToday(borrower)
-    const potBefore = (await borrower.call('GET', '/v1/me/state')).json.pot.availableLiquidity
     const draw = await borrower.money('/v1/me/earned/draw', { amount: 5000, currency: 'GBP' })
     expect(draw.status).toBe(201)
     expect(draw.json.result.fee).toBe(100)
     expect(draw.json.state.balances.wallet).toBe(10000 + 5000)
-    expect(draw.json.state.pot.availableLiquidity).toBe(potBefore - 5000)
+    expect(draw.json.state.pot).not.toHaveProperty('availableLiquidity')
     expect(draw.json.message).toMatch(/Kalo Pot|payday|access fee/)
     expect((await lender.call('GET', '/v1/me/state')).json.balances.invested).toBe(5000)
   })
