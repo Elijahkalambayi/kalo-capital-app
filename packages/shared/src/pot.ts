@@ -154,31 +154,20 @@ export function allocateAutoMatch(amount: MinorUnits, minSlice: MinorUnits, loan
 
 export interface PotSnapshotInput {
   availableCash: MinorUnits
-  utilised: MinorUnits
-  lenderPrincipal: MinorUnits
-  seedLiquidity: MinorUnits
 }
 
+/** Public pot status. Never includes the pot's total size or available cash. */
 export interface PotStats {
-  availableLiquidity: MinorUnits
-  totalLiquidity: MinorUnits
-  utilised: MinorUnits
-  utilisationBps: number
   instantMatch: boolean
   status: 'live' | 'limited'
 }
 
-/** Derive the live pot figures lenders see. Utilisation is outstanding draws over total pot size. */
+/** Derive whether draws can settle instantly. Cash stays on the server. */
 export function potStats(input: PotSnapshotInput): PotStats {
-  const totalLiquidity = Math.max(0, input.availableCash + input.utilised)
-  const utilisationBps = totalLiquidity === 0 ? 0 : Math.min(10_000, Math.round((input.utilised * 10_000) / totalLiquidity))
+  const live = input.availableCash >= LIMITS.minDrawdown
   return {
-    availableLiquidity: Math.max(0, input.availableCash),
-    totalLiquidity,
-    utilised: Math.max(0, input.utilised),
-    utilisationBps,
-    instantMatch: input.availableCash >= LIMITS.minDrawdown,
-    status: input.availableCash >= LIMITS.minDrawdown ? 'live' : 'limited',
+    instantMatch: live,
+    status: live ? 'live' : 'limited',
   }
 }
 

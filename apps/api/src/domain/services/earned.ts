@@ -415,6 +415,7 @@ export async function drawEarned(deps: Deps, userId: string, body: EarnedDrawBod
       const pot = await loadPotStats(deps.db, cur)
       const view = toEarnedPayDTO(link, pot.availableCash, snap.shifts, snap.earnedDraws, u.sim_month)
       if (view.completedShifts === 0) throw new AppError('limit_exceeded', 'Pay unlocks only after you punch in and out of a shift.')
+      if (body.amount > pot.availableCash) throw new AppError('limit_exceeded', "We can't fund that amount right now. Try a smaller amount.")
       if (body.amount > view.availableNow)
         throw new AppError('limit_exceeded', `You can draw up to ${formatMoney(view.availableNow, cur)} of earned pay in this ${view.window} window.`)
       if (snap.balances.wallet + body.amount > LIMITS.maxWallet)

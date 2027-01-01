@@ -48,10 +48,7 @@ export default function Home() {
                   <T v="eyebrow">Live Kalo Pot</T>
                   <T v="small">{s.pot.instantMatch ? 'Instant' : 'Limited'}</T>
                 </Row>
-                <T v="num" testID="pot-available">
-                  {maskable(s.pot.availableLiquidity, hide)}
-                </T>
-                <KV k="Utilisation" v={`${(s.pot.utilisationBps / 100).toFixed(1)}%`} testID="pot-utilisation" />
+                <KV k="Your money in the pot" v={maskable(s.pot.myContribution, hide)} testID="pot-mine" />
                 <KV k="Target return" v={`${formatBps(s.pot.targetRateMinBps)}–${formatBps(s.pot.targetRateMaxBps)} a year`} testID="pot-target-range" />
                 <T v="fine">
                   Illustrative {s.pot.lenderFeeSharePercent}% lender share over {s.pot.returnWindow}. Not guaranteed. Capital at risk.
