@@ -77,10 +77,7 @@ function Form({ s }: { s: StateDTO }) {
     <Screen testID="put-in" padTop={false}>
       <Glass testID="pot-live">
         <T v="eyebrow">Live Kalo Pot</T>
-        <T v="display" style={{ fontSize: 34 }} testID="pot-available">
-          {maskable(s.pot.availableLiquidity, hide)}
-        </T>
-        <KV k="Utilisation" v={`${(s.pot.utilisationBps / 100).toFixed(1)}%`} />
+        <KV k="Your money in the pot" v={maskable(s.pot.myContribution, hide)} testID="pot-mine" />
         <KV k="Target return" v={`${formatBps(s.pot.targetRateMinBps)}–${formatBps(s.pot.targetRateMaxBps)} a year`} />
         <T v="fine">
           Illustrative {s.pot.lenderFeeSharePercent}% lender share over {s.pot.returnWindow}. Kalo keeps {s.pot.kaloFeeSharePercent}%. Not guaranteed.

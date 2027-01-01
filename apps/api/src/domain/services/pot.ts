@@ -1,15 +1,5 @@
 import type { Currency, PotDTO, PotMix, PotTopUpBody } from '@kalo/shared'
-import {
-  LIMITS,
-  POT_MIX_CATEGORY,
-  POT_MIX_OPPORTUNITY,
-  POT_MIX_RATES,
-  POT_SEED_LIQUIDITY,
-  formatMoney,
-  mixFromRisk,
-  potStats,
-  spreadWorkerDraws,
-} from '@kalo/shared'
+import { LIMITS, POT_MIX_CATEGORY, POT_MIX_OPPORTUNITY, POT_MIX_RATES, formatMoney, mixFromRisk, potStats, spreadWorkerDraws } from '@kalo/shared'
 import { AppError, insufficientFunds, invalidState } from '../../http/errors'
 import type { Batch } from '../../infra/db'
 import { newId } from '../../infra/ids'
@@ -51,18 +41,12 @@ export function toPotDTO(stats: PotRowStats, snap: Pick<UserSnapshot, 'user' | '
   const rates = POT_MIX_RATES[mix]
   const myContribution = snap.investments.filter((i) => i.status === 'active').reduce((a, i) => a + (i.principal - i.principal_returned), 0)
   return {
-    ...potStats({
-      availableCash: stats.availableCash,
-      utilised: stats.utilised,
-      lenderPrincipal: stats.lenderPrincipal,
-      seedLiquidity: POT_SEED_LIQUIDITY,
-    }),
+    ...potStats({ availableCash: stats.availableCash }),
     targetRateMinBps: rates.minBps,
     targetRateMaxBps: rates.maxBps,
     myContribution,
     myRisk: snap.user.risk,
     myMix: mix,
-    seedLiquidity: POT_SEED_LIQUIDITY,
     returnFundedBy: 'capped_draw_fees',
     lenderFeeSharePercent: 70,
     kaloFeeSharePercent: 30,

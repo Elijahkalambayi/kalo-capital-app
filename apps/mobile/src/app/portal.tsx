@@ -122,9 +122,7 @@ function Body({ s }: { s: StateDTO }) {
 
       <Glass testID="portal-pot">
         <T v="eyebrow">Blindfolded Kalo Pot</T>
-        <KV k="Your deposit" v={maskable(s.pot.myContribution, hide)} />
-        <KV k="Available liquidity" v={maskable(s.pot.availableLiquidity, hide)} />
-        <KV k="Utilisation" v={`${(s.pot.utilisationBps / 100).toFixed(1)}%`} />
+        <KV k="Your money in the pot" v={maskable(s.pot.myContribution, hide)} />
         <KV k="Estimated target return" v={`${formatBps(s.pot.targetRateMinBps)}–${formatBps(s.pot.targetRateMaxBps)} a year`} />
         <T v="small">{s.pot.myContribution > 0 ? spread.label : 'Put in to see an anonymised spread across verified worker draws.'}</T>
         <T v="small">
