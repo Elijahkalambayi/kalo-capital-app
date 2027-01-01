@@ -27,7 +27,7 @@ export function toStateDTO(s: UserSnapshot, provider: Pick<ProviderBundle, 'name
   const drawdowns = s.drawdowns.map((d) => toDrawdownDTO(d, instalmentsOf(s, d.id), u.sim_month, u.sim_epoch))
   const active = drawdowns.find((d) => d.status === 'active') ?? null
   const approvedLimit = s.creditLine?.status === 'approved' ? s.creditLine.limit_amount : 0
-  const availableToDraw = s.creditLine?.status === 'approved' && !active ? Math.max(0, Math.min(approvedLimit, pot.availableCash)) : 0
+  const availableToDraw = s.creditLine?.status === 'approved' && !active ? Math.max(0, approvedLimit) : 0
 
   const credit: CreditDTO = {
     status: s.creditLine?.status ?? 'none',
@@ -93,7 +93,7 @@ export function toStateDTO(s: UserSnapshot, provider: Pick<ProviderBundle, 'name
     trust: { ...breakdown, history },
     credit,
     pot: toPotDTO(pot, s),
-    earnedPay: toEarnedPayDTO(s.workLink, pot.availableCash, s.shifts, s.earnedDraws, s.user.sim_month),
+    earnedPay: toEarnedPayDTO(s.workLink, s.shifts, s.earnedDraws, s.user.sim_month),
     portfolio: {
       investments,
       principalOutstanding: investments.reduce((a, i) => a + (i.principal - i.principalReturned), 0),

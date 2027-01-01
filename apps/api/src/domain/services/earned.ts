@@ -81,14 +81,7 @@ function toShiftDTO(row: WorkShiftRow): ShiftDTO {
   }
 }
 
-function overview(
-  shifts: WorkShiftRow[],
-  draws: EarnedDrawRow[],
-  link: WorkLinkRow,
-  window: EarningsWindow,
-  potCash: number,
-  simMonth: number,
-): WindowOverviewDTO {
+function overview(shifts: WorkShiftRow[], draws: EarnedDrawRow[], link: WorkLinkRow, window: EarningsWindow, simMonth: number): WindowOverviewDTO {
   const monthShifts = shifts.filter((s) => s.sim_month === simMonth)
   const monthDraws = draws.filter((d) => d.sim_month === simMonth)
   const stats = windowEarnings(
@@ -97,7 +90,6 @@ function overview(
     link.sim_day,
     window,
     capPercentFromBps(link.cap_bps),
-    potCash,
     link.preview_empty === 1,
     link.hourly_rate,
   )
@@ -124,13 +116,7 @@ function emptyWindow(window: EarningsWindow): WindowOverviewDTO {
 }
 
 /** Borrower-facing earned-pay view. Connector labels are shown only to the worker. */
-export function toEarnedPayDTO(
-  link: WorkLinkRow | null,
-  potCash: number,
-  shifts: WorkShiftRow[] = [],
-  draws: EarnedDrawRow[] = [],
-  simMonth = 0,
-): EarnedPayDTO {
+export function toEarnedPayDTO(link: WorkLinkRow | null, shifts: WorkShiftRow[] = [], draws: EarnedDrawRow[] = [], simMonth = 0): EarnedPayDTO {
   const emptyWindows = EARNINGS_WINDOWS.map(emptyWindow)
   if (!link) {
     return {
@@ -169,7 +155,7 @@ export function toEarnedPayDTO(
       windows: emptyWindows,
     }
   }
-  const windows = EARNINGS_WINDOWS.map((window) => overview(shifts, draws, link, window, potCash, simMonth))
+  const windows = EARNINGS_WINDOWS.map((window) => overview(shifts, draws, link, window, simMonth))
   const active = windows.find((w) => w.window === link.earnings_window) ?? windows[0]!
   const verified = shifts.filter((s) => s.sim_month === simMonth && shiftCountsForInstantPay(shiftLike(s)))
   const monthEarned = verified.reduce((a, s) => a + s.earned_amount, 0)
@@ -413,7 +399,7 @@ export async function drawEarned(deps: Deps, userId: string, body: EarnedDrawBod
       if (body.currency !== cur) throw new AppError('validation_failed', `Only ${cur} is enabled.`, { fields: { currency: 'Unsupported currency.' } })
       if (body.amount < LIMITS.minEarnedDraw) throw new AppError('limit_exceeded', `The minimum earned-pay draw is ${formatMoney(LIMITS.minEarnedDraw, cur)}.`)
       const pot = await loadPotStats(deps.db, cur)
-      const view = toEarnedPayDTO(link, pot.availableCash, snap.shifts, snap.earnedDraws, u.sim_month)
+      const view = toEarnedPayDTO(link, snap.shifts, snap.earnedDraws, u.sim_month)
       if (view.completedShifts === 0) throw new AppError('limit_exceeded', 'Pay unlocks only after you punch in and out of a shift.')
       if (body.amount > pot.availableCash) throw new AppError('limit_exceeded', "We can't fund that amount right now. Try a smaller amount.")
       if (body.amount > view.availableNow)
