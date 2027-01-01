@@ -480,7 +480,7 @@ async function main() {
       await id('marketplace-success-mine').click()
       await id('marketplace-mine-screen').waitFor()
       await id('marketplace-holding-prd_demo_starter').waitFor()
-      await page.getByRole('button', { name: 'Close' }).last().click()
+      await page.goto(WEB)
       await id('home-marketplace').waitFor({ timeout: 10000 })
     })
 
@@ -495,8 +495,10 @@ async function main() {
       await id('partner-edit-prd_demo_starter').waitFor({ timeout: 15000 })
       await id('partner-edit-prd_demo_starter').click()
       await id('partner-editor').waitFor()
+      await id('partner-save').scrollIntoViewIfNeeded()
       await shot('12e-partner-editor')
-      await page.getByRole('button', { name: 'Close' }).last().click()
+      await page.goto(WEB)
+      await id('tab-account').click()
       await id('account-partner').waitFor({ timeout: 10000 })
     })
 
