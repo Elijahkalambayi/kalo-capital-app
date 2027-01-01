@@ -1,5 +1,6 @@
 import type { ActivityDTO, ActivityKind, CreditDTO, DrawdownDTO, InstalmentDTO, InvestmentDTO, PaymentDTO, StateDTO } from '@kalo/shared'
 import { toEarnedPayDTO } from './earned'
+import { toHoldingsDTO } from './marketplace'
 import {
   CREDIT_MIN_SCORE,
   CREDIT_TIERS,
@@ -101,6 +102,10 @@ export function toStateDTO(s: UserSnapshot, provider: Pick<ProviderBundle, 'name
       projectedInterest: investments.filter((i) => i.status === 'active').reduce((a, i) => a + i.projectedInterest - i.interestEarned, 0),
     },
     pendingPayments: s.openPayments.map(toPaymentDTO),
+    marketplace: {
+      holdings: toHoldingsDTO(s.marketplaceHoldings),
+      paidIn: s.marketplaceHoldings.reduce((a, h) => a + h.amount, 0),
+    },
     recentActivity: s.activity.map((a): ActivityDTO => ({
       id: a.id,
       kind: a.kind as ActivityKind,
@@ -120,6 +125,7 @@ export function toStateDTO(s: UserSnapshot, provider: Pick<ProviderBundle, 'name
       minInvestment: LIMITS.minInvestment,
       minDrawdown: LIMITS.minDrawdown,
       minEarnedDraw: LIMITS.minEarnedDraw,
+      minMarketplace: LIMITS.minMarketplace,
       welcomeGrant: LIMITS.welcomeGrant,
     },
   }

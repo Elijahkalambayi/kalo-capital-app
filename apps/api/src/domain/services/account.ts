@@ -54,7 +54,7 @@ export async function resetDemo(deps: Deps, userId: string, meta: RequestMeta, i
     batch.add("UPDATE drawdowns SET status = 'closed' WHERE user_id = ? AND status <> 'closed'", userId)
     if (snap.workLink?.drawn)
       restorePotPrincipal(batch, cur, snap.workLink.drawn, now, userId, snap.user.sim_month, 'Demo reset: earned-pay principal returned to pot')
-    for (const table of ['credit_lines', 'saving_months', 'score_history', 'activity', 'earned_draws', 'work_shifts', 'work_links'])
+    for (const table of ['credit_lines', 'saving_months', 'score_history', 'activity', 'earned_draws', 'work_shifts', 'work_links', 'marketplace_holdings'])
       batch.add(`DELETE FROM ${table} WHERE user_id = ?`, userId)
     batch.add('UPDATE users SET sim_month = 0, sim_epoch = ? WHERE id = ?', now, userId)
     let granted = 0
@@ -87,6 +87,7 @@ export async function deleteAccount(deps: Deps, userId: string, password: string
     if (snap.openPayments.length) throw new AppError('payment_in_progress', 'Wait for your pending payment to finish first.')
     if (snap.drawdowns.some((d) => d.status === 'active')) throw invalidState('Repay or settle your credit before deleting your account.')
     if (snap.workLink?.drawn) throw invalidState('Wait for payday to clear your earned-pay draw before deleting your account.')
+    batch.add('DELETE FROM marketplace_holdings WHERE user_id = ?', userId)
     zeroBalances(batch, snap, 'account_closure', 'Account closed', now)
     const lenderLeft = snap.investments.filter((i) => i.status === 'active').reduce((a, i) => a + (i.principal - i.principal_returned), 0)
     releasePotPrincipal(batch, snap.user.currency, lenderLeft, now, userId, snap.user.sim_month, 'Account closed: lender principal released from pot')
@@ -100,7 +101,7 @@ export async function deleteAccount(deps: Deps, userId: string, password: string
 /** Data export (subject-access style): everything we hold about the person. */
 export async function exportAccount(deps: Deps, userId: string) {
   const q = (sql: string) => deps.db.prepare(sql).bind(userId)
-  const [user, entries, postings, payments, activity, investments, drawdowns] = await deps.db.batch([
+  const [user, entries, postings, payments, activity, investments, drawdowns, marketplaceHoldings] = await deps.db.batch([
     q('SELECT id, email, name, goal, roles, risk, identity_status, onboarded, sim_month, autopay, hide_balances, currency, created_at FROM users WHERE id = ?'),
     q(
       'SELECT id, kind, description, currency, sim_month, payment_id, provider, external_ref, created_at FROM journal_entries WHERE user_id = ? ORDER BY created_at',
@@ -112,6 +113,7 @@ export async function exportAccount(deps: Deps, userId: string) {
     q('SELECT sim_month, kind, title, detail, amount, currency, created_at FROM activity WHERE user_id = ? ORDER BY created_at, seq'),
     q('SELECT * FROM investments WHERE user_id = ? ORDER BY created_at'),
     q('SELECT * FROM drawdowns WHERE user_id = ? ORDER BY created_at'),
+    q('SELECT * FROM marketplace_holdings WHERE user_id = ? ORDER BY created_at'),
   ])
   const byEntry = new Map<string, unknown[]>()
   for (const p of (postings?.results ?? []) as { entry_id: string }[]) {
@@ -127,6 +129,7 @@ export async function exportAccount(deps: Deps, userId: string) {
     payments: payments?.results ?? [],
     investments: investments?.results ?? [],
     drawdowns: drawdowns?.results ?? [],
+    marketplaceHoldings: marketplaceHoldings?.results ?? [],
     activity: activity?.results ?? [],
   }
 }

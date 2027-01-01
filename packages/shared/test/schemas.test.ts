@@ -5,6 +5,8 @@ import {
   earnedPrefsBody,
   demoRateBody,
   investBody,
+  marketplaceListingBody,
+  marketplacePayBody,
   onboardingCompleteBody,
   moneyMovementBody,
   potTopUpBody,
@@ -50,5 +52,37 @@ describe('Request schemas', () => {
     expect(demoRateBody.safeParse({ hourlyRate: 1200 }).success).toBe(false)
     expect(onboardingCompleteBody.safeParse({ name: 'Ada', roles: ['borrower', 'lender'], risk: 'balanced' }).success).toBe(true)
     expect(onboardingCompleteBody.safeParse({ name: 'Ada', goal: 'invest', risk: 'balanced' }).success).toBe(false)
+  })
+
+  it('accepts marketplace pay-in and listing bodies, and rejects banned listing copy', () => {
+    expect(marketplacePayBody.safeParse({ productId: 'prd_demo_starter', amount: 100 }).success).toBe(true)
+    expect(
+      marketplaceListingBody.safeParse({
+        name: 'Demo Extra Fund',
+        description: 'A made-up fund for the demo marketplace.',
+        category: 'investment',
+        minAmount: 100,
+        feeBps: 0,
+        feeFlat: 0,
+        costLabel: 'From £1.00 · no fee',
+        keyTerms: ['This is not a real fund.'],
+        badge: 'Partner',
+        status: 'published',
+      }).success,
+    ).toBe(true)
+    expect(
+      marketplaceListingBody.safeParse({
+        name: 'FCA authorised fund',
+        description: 'A made-up fund for the demo marketplace.',
+        category: 'investment',
+        minAmount: 100,
+        feeBps: 0,
+        feeFlat: 0,
+        costLabel: 'From £1.00 · no fee',
+        keyTerms: ['This is not a real fund.'],
+        badge: 'Partner',
+        status: 'published',
+      }).success,
+    ).toBe(false)
   })
 })

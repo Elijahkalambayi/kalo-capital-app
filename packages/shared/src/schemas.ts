@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { listingCopyProblem, MARKETPLACE_BADGES, MARKETPLACE_CATEGORIES, MARKETPLACE_LISTING_STATUSES } from './marketplace'
 import { CREDIT_TERMS, LIMITS } from './limits'
 
 /**
@@ -119,6 +120,50 @@ export const creditDrawBody = z.object({
   term: z.union([z.literal(CREDIT_TERMS[0]), z.literal(CREDIT_TERMS[1])], { message: 'Choose a 3 or 6 month term.' }),
 })
 
+export const marketplacePayBody = z.object({
+  productId: z.string().min(1).max(64),
+  amount: minorAmountSchema,
+  currency: currencySchema,
+})
+
+const listingText = (min: number, max: number, empty: string) =>
+  z
+    .string()
+    .trim()
+    .min(min, empty)
+    .max(max, `Keep it under ${max} characters.`)
+    .refine((v) => listingCopyProblem(v) === null, { message: 'Use plain demo wording. Do not claim authorisation, promise returns, or use real brand names.' })
+
+export const marketplaceListingBody = z.object({
+  name: listingText(3, 60, 'Enter a product name.'),
+  description: listingText(12, 280, 'Write a short plain-English description.'),
+  category: z.enum(MARKETPLACE_CATEGORIES),
+  minAmount: minorAmountSchema,
+  feeBps: z.number().int().min(0).max(1_000),
+  feeFlat: z.number().int().min(0).max(10_000),
+  costLabel: listingText(3, 80, 'Say what it costs or the minimum.'),
+  keyTerms: z
+    .array(listingText(3, 120, 'Add a short term.'))
+    .min(1, 'Add at least one key term.')
+    .max(6),
+  badge: z.enum(MARKETPLACE_BADGES),
+  illustrativeNote: z
+    .string()
+    .trim()
+    .max(180)
+    .refine((v) => v.length === 0 || listingCopyProblem(v) === null, {
+      message: 'Use plain demo wording. Do not claim authorisation, promise returns, or use real brand names.',
+    })
+    .optional(),
+  status: z.enum(MARKETPLACE_LISTING_STATUSES),
+})
+
+export const marketplaceListingPatchBody = marketplaceListingBody.partial().refine((v) => Object.keys(v).length > 0, 'Nothing to update.')
+
+export const partnerUnlockBody = z.object({
+  code: z.string().trim().min(4, 'Enter the demo partner code.').max(40),
+})
+
 export const emptyBody = z.object({}).strict()
 
 export const resetBody = z.object({ confirm: z.literal('RESET', { message: 'Type RESET to confirm.' }) })
@@ -142,3 +187,7 @@ export type EarnedDrawBody = z.infer<typeof earnedDrawBody>
 export type EarnedPrefsBody = z.infer<typeof earnedPrefsBody>
 export type ShiftCompleteBody = z.infer<typeof shiftCompleteBody>
 export type DemoRateBody = z.infer<typeof demoRateBody>
+export type MarketplacePayBody = z.infer<typeof marketplacePayBody>
+export type MarketplaceListingBody = z.infer<typeof marketplaceListingBody>
+export type MarketplaceListingPatchBody = z.infer<typeof marketplaceListingPatchBody>
+export type PartnerUnlockBody = z.infer<typeof partnerUnlockBody>
