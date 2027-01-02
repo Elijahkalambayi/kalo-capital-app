@@ -22,7 +22,7 @@ export default function Welcome() {
     <View testID="welcome" style={{ flex: 1, backgroundColor: '#000' }}>
       <WelcomeVideo />
       <LinearGradient
-        colors={['rgba(0,0,0,0.28)', 'rgba(0,0,0,0.18)', 'rgba(0,0,0,0.72)', 'rgba(0,0,0,0.92)']}
+        colors={['rgba(0,0,0,0.45)', 'rgba(0,0,0,0.35)', 'rgba(0,0,0,0.78)', 'rgba(0,0,0,0.94)']}
         locations={[0, 0.35, 0.72, 1]}
         style={StyleSheet.absoluteFill}
       />

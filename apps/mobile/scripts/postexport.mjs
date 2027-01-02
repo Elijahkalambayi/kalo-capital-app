@@ -25,9 +25,9 @@ function walk(dir, acc = []) {
 }
 const exported = walk(dist)
 const mp4s = exported.filter((f) => f.endsWith('.mp4'))
-if (mp4s.length < 3) throw new Error(`web export is missing welcome mp4 files (found ${mp4s.length})`)
-const posters = exported.filter((f) => /poster-(taxi|cafe|nurse).*\.jpg$/.test(f) || /poster-(taxi|cafe|nurse)\.jpg$/.test(f))
-if (posters.length < 3) throw new Error(`web export is missing welcome poster jpg files (found ${posters.length})`)
+if (mp4s.length < 6) throw new Error(`web export is missing welcome mp4 files (found ${mp4s.length})`)
+const posters = exported.filter((f) => /poster-(taxi|cafe|rider|nurse|warehouse|busstop).*\.jpg$/.test(f))
+if (posters.length < 6) throw new Error(`web export is missing welcome poster jpg files (found ${posters.length})`)
 
 // Home-screen / PWA tags. `web.output: "single"` ignores +html.tsx, so inject into the exported index.html.
 for (const f of ['apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'manifest.webmanifest'])
