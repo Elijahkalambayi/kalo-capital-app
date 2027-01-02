@@ -1,23 +1,28 @@
 import { lessonById } from '@kalo/shared'
+import { router } from 'expo-router'
 import { View } from 'react-native'
 import { Header } from '@/components/Header'
 import { T } from '@/components/Text'
-import { Glass, Screen } from '@/components/ui'
+import { Button, Glass, Screen } from '@/components/ui'
 
 export default function Employers() {
   return (
     <View style={{ flex: 1 }}>
-      <Header title="Employer perk" close />
+      <Header title="Workplace perk" close />
       <Screen testID="employers" padTop={false}>
+        <View style={{ gap: 4 }}>
+          <T v="title">Employer perk</T>
+          <T v="muted">How a workplace could offer Anytime Pay. This prototype does not move real wages.</T>
+        </View>
         <Glass>
           <T v="eyebrow">For workplaces</T>
-          <T v="h3">Offer Kalo as a staff perk</T>
+          <T v="h3">Offer Anytime Pay as a perk</T>
           <T v="muted" style={{ fontSize: 14 }}>
-            Employers can offer Anytime Pay so staff can draw verified wages before payday. Pay unlocks only after a punched shift. If a worker did not punch in
-            and out that day, that day pays £0. Repayment is deducted from the final paycheck. The employer may be charged a perk or platform fee so the cost
-            does not fall heavily on workers.
+            Let staff take some of the pay they already earned after a finished shift. If they did not finish the shift, that day pays £0. What they take comes
+            off payday. The employer may pay a perk fee so workers are not left carrying the cost.
           </T>
         </Glass>
+        <Button testID="employers-portal" label="Open Employer Pilot Portal" onPress={() => router.push('/employer-portal')} />
         <Glass testID="employers-learn">
           <T v="eyebrow">Learn</T>
           <T v="h3">{lessonById('employer').title}</T>

@@ -35,6 +35,57 @@ export const LIVING_WAGE_ANNUAL: MinorUnits = 25_000_00
 
 export const EARNED_FEE_BPS = 200
 export const EARNED_FEE_CAP: MinorUnits = 2_00
+export const EARNED_FEE_REGULAR_BPS = 150
+export const EARNED_FEE_REGULAR_CAP: MinorUnits = 1_50
+export const EARNED_FEE_POT_BPS = 100
+export const EARNED_FEE_POT_CAP: MinorUnits = 1_00
+/** Regular-user rate unlocks after this many Anytime Pay takes have been paid back on payday. */
+export const REGULAR_USER_SETTLED_DRAWS = 3
+
+export const EARNED_FEE_TIERS = ['standard', 'regular', 'pot_member'] as const
+export type EarnedFeeTier = (typeof EARNED_FEE_TIERS)[number]
+
+export const EARNED_FEE_TIER: Record<EarnedFeeTier, { bps: number; cap: MinorUnits; label: string }> = {
+  standard: { bps: EARNED_FEE_BPS, cap: EARNED_FEE_CAP, label: 'Standard rate: 2% (max £2)' },
+  regular: { bps: EARNED_FEE_REGULAR_BPS, cap: EARNED_FEE_REGULAR_CAP, label: 'Regular user rate: 1.5% (max £1.50)' },
+  pot_member: { bps: EARNED_FEE_POT_BPS, cap: EARNED_FEE_POT_CAP, label: 'Kalo Pot member rate: 1% (max £1)' },
+}
+
+export const EARNED_FEE_RULE =
+  'Standard fee is 2% (max £2). Regular user rate is 1.5% (max £1.50) after 3 Anytime Pay takes have been paid back on payday. If you currently have money in the Kalo Pot, the fee is 1% (max £1). If both discounts apply, you get the lower rate.'
+
+export const EARNED_FEE_STANDARD_NUDGE = 'Use Kalo regularly for 1.5% max £1.50, or put money in the Kalo Pot to unlock 1% max £1'
+
+/**
+ * Lowest matching Anytime Pay fee tier.
+ * Kalo Pot member: active lender balance is above £0.
+ * Regular user: 3 or more Anytime Pay draws have been paid back on payday.
+ */
+export function earnedFeeTier(input: { potContribution: MinorUnits; settledDrawCount: number }): EarnedFeeTier {
+  if (input.potContribution > 0) return 'pot_member'
+  if (input.settledDrawCount >= REGULAR_USER_SETTLED_DRAWS) return 'regular'
+  return 'standard'
+}
+
+export function earnedFeeNudge(tier: EarnedFeeTier): string | null {
+  if (tier === 'standard') return EARNED_FEE_STANDARD_NUDGE
+  if (tier === 'regular') return 'Put money in the Kalo Pot to unlock 1% max £1'
+  return null
+}
+
+export function settledEarnedDrawCount(draws: readonly { settled: boolean }[]): number {
+  return draws.filter((d) => d.settled).length
+}
+
+/** Anytime Pay fee tiers. Live draws still use the standard capped 2% unless a later change wires the lower tiers. */
+export const FEE_TIERS = ['standard', 'regular', 'lender'] as const
+export type FeeTier = (typeof FEE_TIERS)[number]
+
+export const FEE_TIER_RULES: Record<FeeTier, { bps: number; cap: MinorUnits; percentLabel: string; capLabel: string; title: string }> = {
+  standard: { bps: 200, cap: 2_00, percentLabel: '2%', capLabel: '£2', title: 'Standard' },
+  regular: { bps: 150, cap: 1_50, percentLabel: '1.5%', capLabel: '£1.50', title: 'Regular on-time' },
+  lender: { bps: 100, cap: 1_00, percentLabel: '1%', capLabel: '£1', title: 'Active Kalo Pot lender' },
+}
 
 export interface ShiftLike {
   id: string
@@ -234,12 +285,27 @@ export function earnedAvailable(earned: MinorUnits, drawn: MinorUnits): MinorUni
 }
 
 /**
- * Draw fee: 2% of the amount, never more than £2. A small pull costs a few pence.
- * This is a capped percentage fee, not compounding interest.
+ * Draw fee: a capped percentage of the amount. Standard is 2% (max £2).
+ * Regular users pay 1.5% (max £1.50). Kalo Pot members pay 1% (max £1).
+ * A small pull costs a few pence. This is not compounding interest.
  */
-export function earnedAccessFee(amount: MinorUnits): MinorUnits {
+export function earnedAccessFee(amount: MinorUnits, tier: EarnedFeeTier = 'standard'): MinorUnits {
   if (amount <= 0) return 0
-  return Math.min(EARNED_FEE_CAP, Math.max(1, Math.floor((amount * EARNED_FEE_BPS) / 10_000)))
+  const rate = EARNED_FEE_TIER[tier]
+  return Math.min(rate.cap, Math.max(1, Math.floor((amount * rate.bps) / 10_000)))
+}
+
+/** Draw fee for a named Learn tier. `lender` maps to the live Kalo Pot member rate. */
+export function earnedFeeForTier(amount: MinorUnits, tier: FeeTier | EarnedFeeTier = 'standard'): MinorUnits {
+  const mapped: EarnedFeeTier = tier === 'lender' ? 'pot_member' : tier
+  return earnedAccessFee(amount, mapped)
+}
+
+/** Education helper: pot lenders see 1%; regular on-time users see 1.5%. Lower rate wins. */
+export function feeTierFromActivity(opts: { hasPotBalance: boolean; regularOnTime?: boolean }): FeeTier {
+  if (opts.hasPotBalance) return 'lender'
+  if (opts.regularOnTime) return 'regular'
+  return 'standard'
 }
 
 export function paydayPayout(

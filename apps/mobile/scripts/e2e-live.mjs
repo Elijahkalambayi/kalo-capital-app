@@ -46,6 +46,7 @@ try {
     await id('signup-email').fill(email)
     await id('signup-password').fill(password)
     await id('signup-accept').click()
+    await id('signup-accept-terms').click()
     await id('signup-submit').click()
     await id('onb-name').waitFor({ timeout: 20000 })
   })

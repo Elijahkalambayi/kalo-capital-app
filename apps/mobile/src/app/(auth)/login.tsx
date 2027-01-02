@@ -4,6 +4,7 @@ import { useRef, useState } from 'react'
 import { KeyboardAvoidingView, Platform, View } from 'react-native'
 import { Header } from '@/components/Header'
 import { T } from '@/components/Text'
+import { TermsLink } from '@/components/TermsBits'
 import { Button, Field, Notice, Screen, type InputRef } from '@/components/ui'
 import { serverErrors, validate } from '@/lib/forms'
 import { useSession } from '@/lib/session'
@@ -41,7 +42,7 @@ export default function Login() {
       <Screen testID="login" padTop={false}>
         <View style={{ gap: S.sm }}>
           <T v="title">Welcome back</T>
-          <T v="muted">Log in to your Kalo demo account.</T>
+          <T v="muted">Log in to your Kalo demo. Test money only.</T>
         </View>
         <Field
           testID="login-email"
@@ -75,7 +76,8 @@ export default function Login() {
           </Notice>
         ) : null}
         <Button testID="login-submit" label="Log in" icon="arrowRight" loading={busy} onPress={submit} />
-        <Button label="Create a demo account" variant="ghost" onPress={() => router.replace('/signup')} />
+        <Button label="Try the demo" variant="ghost" onPress={() => router.replace('/signup')} />
+        <TermsLink testID="login-terms-link" />
       </Screen>
     </KeyboardAvoidingView>
   )

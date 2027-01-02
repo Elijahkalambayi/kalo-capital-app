@@ -1,5 +1,6 @@
 import type { ActivityDTO, ActivityKind, CreditDTO, DrawdownDTO, InstalmentDTO, InvestmentDTO, PaymentDTO, StateDTO } from '@kalo/shared'
 import { toEarnedPayDTO } from './earned'
+import { toHoldingsDTO } from './marketplace'
 import {
   CREDIT_MIN_SCORE,
   CREDIT_TIERS,
@@ -80,6 +81,8 @@ export function toStateDTO(s: UserSnapshot, provider: Pick<ProviderBundle, 'name
       identityStatus: u.identity_status,
       onboarded: u.onboarded === 1,
       createdAt: u.created_at,
+      termsVersion: u.terms_version ?? null,
+      termsAcceptedAt: u.terms_accepted_at ?? null,
     },
     settings: { autopay: u.autopay === 1, hideBalances: u.hide_balances === 1 },
     sim: { month: u.sim_month, epoch: u.sim_epoch, label: label(u.sim_month) },
@@ -93,7 +96,7 @@ export function toStateDTO(s: UserSnapshot, provider: Pick<ProviderBundle, 'name
     trust: { ...breakdown, history },
     credit,
     pot: toPotDTO(pot, s),
-    earnedPay: toEarnedPayDTO(s.workLink, s.shifts, s.earnedDraws, s.user.sim_month),
+    earnedPay: toEarnedPayDTO(s.workLink, s.shifts, s.earnedDraws, s.user.sim_month, s.balances.invested, s.employer),
     portfolio: {
       investments,
       principalOutstanding: investments.reduce((a, i) => a + (i.principal - i.principalReturned), 0),
@@ -101,6 +104,10 @@ export function toStateDTO(s: UserSnapshot, provider: Pick<ProviderBundle, 'name
       projectedInterest: investments.filter((i) => i.status === 'active').reduce((a, i) => a + i.projectedInterest - i.interestEarned, 0),
     },
     pendingPayments: s.openPayments.map(toPaymentDTO),
+    marketplace: {
+      holdings: toHoldingsDTO(s.marketplaceHoldings),
+      paidIn: s.marketplaceHoldings.reduce((a, h) => a + h.amount, 0),
+    },
     recentActivity: s.activity.map((a): ActivityDTO => ({
       id: a.id,
       kind: a.kind as ActivityKind,
@@ -120,6 +127,7 @@ export function toStateDTO(s: UserSnapshot, provider: Pick<ProviderBundle, 'name
       minInvestment: LIMITS.minInvestment,
       minDrawdown: LIMITS.minDrawdown,
       minEarnedDraw: LIMITS.minEarnedDraw,
+      minMarketplace: LIMITS.minMarketplace,
       welcomeGrant: LIMITS.welcomeGrant,
     },
   }

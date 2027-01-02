@@ -7,7 +7,7 @@ import { SandboxAccountsProvider, SandboxInvestmentsProvider, SandboxKycProvider
 export function createSandboxBundle(ctx: SandboxContext): ProviderBundle {
   return {
     name: 'sandbox',
-    label: 'Sandbox (test money)',
+    label: 'Demo (test money)',
     assertConfigured() {
       // The sandbox needs no credentials. Webhooks additionally need SANDBOX_WEBHOOK_SECRET.
     },

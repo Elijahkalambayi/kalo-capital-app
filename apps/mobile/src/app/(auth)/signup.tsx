@@ -4,6 +4,7 @@ import { useRef, useState } from 'react'
 import { KeyboardAvoidingView, Platform, View } from 'react-native'
 import { Header } from '@/components/Header'
 import { T } from '@/components/Text'
+import { TermsLink } from '@/components/TermsBits'
 import { Button, Checkbox, Field, Notice, Screen, type InputRef } from '@/components/ui'
 import { serverErrors, validate } from '@/lib/forms'
 import { useSession } from '@/lib/session'
@@ -14,6 +15,7 @@ export default function Signup() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [accept, setAccept] = useState(false)
+  const [acceptTerms, setAcceptTerms] = useState(false)
   const [fields, setFields] = useState<Record<string, string>>({})
   const [form, setForm] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -21,7 +23,7 @@ export default function Signup() {
 
   const submit = async () => {
     setForm(null)
-    const v = validate(signupBody, { email, password, acceptPrototypeTerms: accept })
+    const v = validate(signupBody, { email, password, acceptPrototypeTerms: accept, acceptTerms })
     if (!v.ok) return setFields(v.fields)
     setFields({})
     setBusy(true)
@@ -42,7 +44,7 @@ export default function Signup() {
       <Screen testID="signup" padTop={false}>
         <View style={{ gap: S.sm }}>
           <T v="title">Start with £100 of test money</T>
-          <T v="muted">A demo account takes under a minute. Use any email — nothing is sent to it.</T>
+          <T v="muted">Takes under a minute. Use any email — nothing is sent to it. This is a demo.</T>
         </View>
         <Field
           testID="signup-email"
@@ -74,17 +76,25 @@ export default function Signup() {
         />
         <Checkbox
           testID="signup-accept"
-          label="I understand this is a prototype using test money only. Kalo Capital is not authorised by the FCA and no real money or credit is offered."
+          label="I understand this is a demo using test money only. Kalo Capital is not authorised by the FCA and no real money or credit is offered."
           value={accept}
           onChange={(v) => (setAccept(v), setFields({ ...fields, acceptPrototypeTerms: '' }))}
           error={fields.acceptPrototypeTerms}
         />
+        <Checkbox
+          testID="signup-accept-terms"
+          label="I've read and agree to Kalo Capital's Terms & Conditions"
+          value={acceptTerms}
+          onChange={(v) => (setAcceptTerms(v), setFields({ ...fields, acceptTerms: '' }))}
+          error={fields.acceptTerms}
+        />
+        <TermsLink testID="signup-terms-link" />
         {form ? (
           <Notice testID="signup-error" tone="bad">
             {form}
           </Notice>
         ) : null}
-        <Button testID="signup-submit" label="Create account" icon="arrowRight" loading={busy} onPress={submit} />
+        <Button testID="signup-submit" label="Create demo account" icon="arrowRight" loading={busy} onPress={submit} />
         <Button label="I already have an account" variant="ghost" onPress={() => router.replace('/login')} />
       </Screen>
     </KeyboardAvoidingView>

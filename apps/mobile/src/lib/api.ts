@@ -72,6 +72,7 @@ interface RequestOptions {
   idempotencyKey?: string
   auth?: boolean
   timeoutMs?: number
+  headers?: Record<string, string>
 }
 
 async function rawFetch(
@@ -82,7 +83,7 @@ async function rawFetch(
 ): Promise<{ status: number; json: unknown; requestId?: string }> {
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), opts.timeoutMs ?? 15_000)
-  const headers: Record<string, string> = { Accept: 'application/json' }
+  const headers: Record<string, string> = { Accept: 'application/json', ...(opts.headers ?? {}) }
   if (opts.body !== undefined) headers['Content-Type'] = 'application/json'
   if (accessToken) headers.Authorization = `Bearer ${accessToken}`
   if (opts.idempotencyKey) headers['Idempotency-Key'] = opts.idempotencyKey

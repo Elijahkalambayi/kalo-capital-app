@@ -9,8 +9,8 @@ export const POT_MIXES = ['earned_core', 'balanced'] as const
 export type PotMix = (typeof POT_MIXES)[number]
 
 export const POT_MIX_LABEL: Record<PotMix, string> = {
-  earned_core: 'Earned-Wage Core',
-  balanced: 'Balanced',
+  earned_core: 'Shifts first',
+  balanced: 'Wider mix',
 }
 
 /** Internal book each mix is recorded against. Never listed as a browsable loan. */
@@ -20,8 +20,8 @@ export const POT_MIX_OPPORTUNITY: Record<PotMix, string> = {
 }
 
 export const POT_MIX_CATEGORY: Record<PotMix, string> = {
-  earned_core: 'Kalo Pot · Earned-Wage Core',
-  balanced: 'Kalo Pot · Balanced',
+  earned_core: 'Kalo Pot · Shifts first',
+  balanced: 'Kalo Pot · Wider mix',
 }
 
 /** Typical size of one anonymised worker wage draw used for the diversification line. */
@@ -65,14 +65,14 @@ export interface WorkerDrawSpread {
 
 /** Describe a put-in as many small anonymised worker draws. No worker is named. */
 export function spreadWorkerDraws(amount: MinorUnits, currency: 'GBP' | 'USD' = 'GBP'): WorkerDrawSpread {
-  if (amount <= 0) return { drawCount: 0, averageAmount: 0, label: 'Spread across 0 verified worker draws' }
+  if (amount <= 0) return { drawCount: 0, averageAmount: 0, label: 'Spread across 0 verified shift draws' }
   const drawCount = Math.max(1, Math.round(amount / WORKER_DRAW_SLICE))
   const averageAmount = Math.round(amount / drawCount)
   const noun = drawCount === 1 ? 'draw' : 'draws'
   return {
     drawCount,
     averageAmount,
-    label: `Spread across ${drawCount} verified worker ${noun} · avg ${formatMoney(averageAmount, currency)} each`,
+    label: `Spread across ${drawCount} verified shift ${noun} · about ${formatMoney(averageAmount, currency)} each`,
   }
 }
 

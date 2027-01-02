@@ -2,22 +2,30 @@ import { useEffect, useRef, useState } from 'react'
 import { Animated, Easing, StyleSheet, View } from 'react-native'
 import Svg, { Circle, Defs, Line, LinearGradient as SvgLinear, Path, Pattern, RadialGradient, Rect, Stop } from 'react-native-svg'
 import paths from '@/theme/logoPaths.json'
-import { C, F } from '@/theme/tokens'
+import { useColors, useTheme } from '@/theme/ThemeProvider'
+import { F } from '@/theme/tokens'
 import { T } from './Text'
 
 /** Kalō / CAPITAL wordmark — the exact outlined paths used on the landing page. */
-export function Logo({ height = 30, color = C.onDark }: { height?: number; color?: string }) {
+export function Logo({ height = 30, color }: { height?: number; color?: string }) {
+  const C = useColors()
+  const fill = color ?? C.onDark
   const [, , w, h] = paths.viewBox.split(' ').map(Number)
   return (
-    <Svg viewBox={paths.viewBox} height={height} width={(height * w) / h} fill={color} accessibilityLabel="Kalō Capital">
+    <Svg viewBox={paths.viewBox} height={height} width={(height * w) / h} fill={fill} accessibilityLabel="Kalō Capital">
       <Path d={paths.kalo} />
       <Path d={paths.capital} />
     </Svg>
   )
 }
 
-/** Landing hero backdrop: ink, 72px grid lines, emerald glow top-right and paper glow bottom-left. */
+/** Soft page backdrop. Dark keeps the grid and glow; light stays clean white. */
 export function Backdrop() {
+  const C = useColors()
+  const { mode } = useTheme()
+  if (mode === 'light') {
+    return <View style={[StyleSheet.absoluteFill, { backgroundColor: C.ink }]} pointerEvents="none" />
+  }
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none">
       <Svg width="100%" height="100%" preserveAspectRatio="none">
@@ -50,6 +58,7 @@ export function Backdrop() {
 
 /** Landing status pill with a pulsing accent dot. */
 export function StatusPill({ children }: { children: string }) {
+  const C = useColors()
   const a = useRef(new Animated.Value(0)).current
   useEffect(() => {
     const loop = Animated.loop(
@@ -62,18 +71,33 @@ export function StatusPill({ children }: { children: string }) {
     return () => loop.stop()
   }, [a])
   return (
-    <View style={st.pill}>
-      <View style={st.dotWrap}>
+    <View
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 10,
+        alignSelf: 'flex-start',
+        paddingVertical: 7,
+        paddingHorizontal: 14,
+        borderRadius: 999,
+        borderWidth: 1,
+        borderColor: C.line2,
+        backgroundColor: C.ghost,
+      }}
+    >
+      <View style={{ width: 8, height: 8, alignItems: 'center', justifyContent: 'center' }}>
         <Animated.View
-          style={[
-            st.halo,
-            {
-              opacity: a.interpolate({ inputRange: [0, 1], outputRange: [0.5, 0] }),
-              transform: [{ scale: a.interpolate({ inputRange: [0, 1], outputRange: [1, 2.4] }) }],
-            },
-          ]}
+          style={{
+            position: 'absolute',
+            width: 7,
+            height: 7,
+            borderRadius: 4,
+            backgroundColor: C.accentHi,
+            opacity: a.interpolate({ inputRange: [0, 1], outputRange: [0.5, 0] }),
+            transform: [{ scale: a.interpolate({ inputRange: [0, 1], outputRange: [1, 2.4] }) }],
+          }}
         />
-        <View style={st.dot} />
+        <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: C.accentHi }} />
       </View>
       <T v="small" style={{ color: C.onDark2 }}>
         {children}
@@ -84,7 +108,7 @@ export function StatusPill({ children }: { children: string }) {
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle)
 
-/** Circular 0–100 Trust Score gauge (same design as the landing ScoreRing: ticks, track, gradient arc). */
+/** Circular 0–100 Kalo score gauge (same design as the landing ScoreRing: ticks, track, gradient arc). */
 export function ScoreRing({
   value,
   size = 180,
@@ -98,6 +122,7 @@ export function ScoreRing({
   sub?: string
   testID?: string
 }) {
+  const C = useColors()
   const r = (size - stroke) / 2 - 8
   const c = 2 * Math.PI * r
   const cx = size / 2
@@ -110,7 +135,7 @@ export function ScoreRing({
   }, [value, prog])
   const offset = prog.interpolate({ inputRange: [0, 100], outputRange: [c, 0] })
   return (
-    <View style={{ width: size, height: size }} testID={testID} accessibilityLabel={`Trust Score: ${value} out of 100`}>
+    <View style={{ width: size, height: size }} testID={testID} accessibilityLabel={`Kalo score: ${value} out of 100`}>
       <Svg width={size} height={size}>
         <Defs>
           <SvgLinear id="ringG" x1="0" y1="0" x2="1" y2="1">
@@ -130,7 +155,7 @@ export function ScoreRing({
               y1={cx + Math.sin(ang) * r1}
               x2={cx + Math.cos(ang) * r2}
               y2={cx + Math.sin(ang) * r2}
-              stroke={on ? 'rgba(108,197,160,0.55)' : 'rgba(245,245,242,0.12)'}
+              stroke={on ? C.accentHi : C.line2}
               strokeWidth={1}
             />
           )
@@ -172,12 +197,13 @@ export function ScoreRing({
 }
 
 export function MiniRing({ value, size = 48 }: { value: number; size?: number }) {
+  const C = useColors()
   const r = 18
   const c = 2 * Math.PI * r
   return (
     <View style={{ width: size, height: size }}>
       <Svg viewBox="0 0 44 44" width={size} height={size}>
-        <Circle cx="22" cy="22" r={r} fill="none" stroke="rgba(245,245,242,0.12)" strokeWidth={3.5} />
+        <Circle cx="22" cy="22" r={r} fill="none" stroke={C.line2} strokeWidth={3.5} />
         <Circle
           cx="22"
           cy="22"
@@ -196,21 +222,3 @@ export function MiniRing({ value, size = 48 }: { value: number; size?: number })
     </View>
   )
 }
-
-const st = StyleSheet.create({
-  pill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    alignSelf: 'flex-start',
-    paddingVertical: 7,
-    paddingHorizontal: 14,
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: C.line2,
-    backgroundColor: C.ghost,
-  },
-  dotWrap: { width: 8, height: 8, alignItems: 'center', justifyContent: 'center' },
-  dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: C.accentHi },
-  halo: { position: 'absolute', width: 7, height: 7, borderRadius: 4, backgroundColor: C.accentHi },
-})

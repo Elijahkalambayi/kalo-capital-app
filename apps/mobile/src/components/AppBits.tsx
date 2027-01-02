@@ -1,4 +1,4 @@
-import type { ActivityDTO, ActivityKind, StateDTO } from '@kalo/shared'
+import type { ActivityDTO, ActivityKind, EarnedPayDTO, StateDTO } from '@kalo/shared'
 import { formatSignedMoney } from '@kalo/shared'
 import type { ReactNode } from 'react'
 import { View } from 'react-native'
@@ -6,10 +6,29 @@ import { useToast } from '@/components/chrome'
 import { errorMessage } from '@/lib/api'
 import { gbp } from '@/lib/format'
 import { useAppState, useKaloMutation } from '@/lib/queries'
-import { C, S } from '@/theme/tokens'
+import { useColors } from '@/theme/ThemeProvider'
+import { S } from '@/theme/tokens'
 import { Icon, type IconName } from './Icon'
 import { T } from './Text'
 import { Button, ErrorState, Glass, LoadingScreen, Row } from './ui'
+
+/** Current Anytime Pay fee, including the regular-user and Kalo Pot discounts. */
+export function FeeRate({ e }: { e: Pick<EarnedPayDTO, 'feeLabel' | 'feeRule' | 'feeNudge'> }) {
+  return (
+    <Glass testID="earned-fee-rate">
+      <T v="eyebrow">Your Anytime Pay fee</T>
+      <T v="h3" testID="earned-fee-label">
+        {e.feeLabel}
+      </T>
+      <T v="small">{e.feeRule}</T>
+      {e.feeNudge ? (
+        <T v="small" testID="earned-fee-nudge">
+          {e.feeNudge}
+        </T>
+      ) : null}
+    </Glass>
+  )
+}
 
 /** Renders loading / error / data for the account state, with cached data shown while refetching. */
 export function WithState({ children }: { children: (s: StateDTO, refetch: () => void, refreshing: boolean) => ReactNode }) {
@@ -38,10 +57,12 @@ const ICON: Record<ActivityKind, IconName> = {
   payday: 'calendar',
   month: 'calendar',
   identity: 'passport',
+  marketplace_payin: 'chart',
   reset: 'repeat',
 }
 
 export function ActivityRow({ a, hide }: { a: ActivityDTO; hide?: boolean }) {
+  const C = useColors()
   const tone = a.kind === 'late' || a.kind === 'credit_missed' ? C.warn : a.amount && a.amount > 0 ? C.accentHi : C.onDark
   return (
     <Row style={{ minHeight: 52, alignItems: 'center' }} gap={S.md}>
@@ -52,7 +73,7 @@ export function ActivityRow({ a, hide }: { a: ActivityDTO; hide?: boolean }) {
           borderRadius: 19,
           alignItems: 'center',
           justifyContent: 'center',
-          backgroundColor: 'rgba(245,245,242,0.05)',
+          backgroundColor: C.overlay,
           borderWidth: 1,
           borderColor: C.line,
         }}
@@ -60,10 +81,10 @@ export function ActivityRow({ a, hide }: { a: ActivityDTO; hide?: boolean }) {
         <Icon name={ICON[a.kind] ?? 'info'} size={17} color={C.onDark2} />
       </View>
       <View style={{ flex: 1, gap: 1 }}>
-        <T v="body" style={{ fontSize: 15 }} numberOfLines={1}>
+        <T v="body" style={{ fontSize: 15, color: C.onDark }} numberOfLines={1}>
           {a.title}
         </T>
-        <T v="small" numberOfLines={2}>
+        <T v="small" numberOfLines={3}>
           {[a.detail, a.monthLabel].filter(Boolean).join(' · ')}
         </T>
       </View>
@@ -111,7 +132,7 @@ export function AdvanceMonth({ s, compact }: { s: StateDTO; compact?: boolean })
           <T v="h3" testID="sim-month">
             {s.sim.label}
           </T>
-          <T v="small">Skip ahead to payday, when earned-pay draws are deducted and pot returns arrive.</T>
+          <T v="small">Skip ahead to payday, when early pay comes off and any pot share arrives. Returns are not guaranteed. This is test money only.</T>
         </View>
       </Row>
       <Button testID="advance-month" variant="ghost" icon="forward" label="Advance a month" loading={m.isPending} onPress={go} />

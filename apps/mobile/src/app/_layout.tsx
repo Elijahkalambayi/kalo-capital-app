@@ -7,11 +7,12 @@ import { useEffect } from 'react'
 import { View } from 'react-native'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { ActivityLine, OfflineBanner, PhoneFrame, PrototypeBanner, ToastProvider } from '@/components/chrome'
+import { TermsProvider } from '@/components/TermsBits'
 import { LoadingScreen } from '@/components/ui'
 import { queryClient } from '@/lib/queryClient'
 import { useAppState } from '@/lib/queries'
 import { SessionProvider, useSession } from '@/lib/session'
-import { C } from '@/theme/tokens'
+import { ThemeProvider, useColors, useTheme } from '@/theme/ThemeProvider'
 
 void SplashScreen.preventAutoHideAsync().catch(() => undefined)
 
@@ -21,25 +22,37 @@ export default function RootLayout() {
   useEffect(() => {
     if (ready) void SplashScreen.hideAsync().catch(() => undefined)
   }, [ready])
-  if (!ready) return <View style={{ flex: 1, backgroundColor: C.ink }} />
+  if (!ready) return <View style={{ flex: 1, backgroundColor: '#ffffff' }} />
   return (
     <SafeAreaProvider>
-      <QueryClientProvider client={queryClient}>
-        <SessionProvider>
-          <PhoneFrame>
-            <ToastProvider>
-              <StatusBar style="light" />
-              <PrototypeBanner />
-              <OfflineBanner />
-              <ActivityLine />
-              <View style={{ flex: 1 }}>
-                <Navigator />
-              </View>
-            </ToastProvider>
-          </PhoneFrame>
-        </SessionProvider>
-      </QueryClientProvider>
+      <ThemeProvider>
+        <QueryClientProvider client={queryClient}>
+          <SessionProvider>
+            <ThemedShell />
+          </SessionProvider>
+        </QueryClientProvider>
+      </ThemeProvider>
     </SafeAreaProvider>
+  )
+}
+
+function ThemedShell() {
+  const C = useColors()
+  const { mode } = useTheme()
+  return (
+    <PhoneFrame>
+      <ToastProvider>
+        <StatusBar style={mode === 'dark' ? 'light' : 'dark'} />
+        <PrototypeBanner />
+        <OfflineBanner />
+        <ActivityLine />
+        <TermsProvider>
+          <View style={{ flex: 1, backgroundColor: C.ink }}>
+            <Navigator />
+          </View>
+        </TermsProvider>
+      </ToastProvider>
+    </PhoneFrame>
   )
 }
 
@@ -50,6 +63,7 @@ export default function RootLayout() {
 function Navigator() {
   const { status } = useSession()
   const state = useAppState()
+  const C = useColors()
   if (status === 'loading' || (status === 'signedIn' && state.isPending && state.fetchStatus !== 'idle')) return <LoadingScreen />
   const signedIn = status === 'signedIn'
   // If the state can't load (e.g. offline at launch) we still go to the app shell, which shows its own error/retry UI.
@@ -69,10 +83,16 @@ function Navigator() {
         <Stack.Screen name="put-in" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
         <Stack.Screen name="take-out" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
         <Stack.Screen name="link-work" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
+        <Stack.Screen name="connect-job" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
+        <Stack.Screen name="employer-portal" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
         <Stack.Screen name="earned-draw" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
         <Stack.Screen name="portal" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
         <Stack.Screen name="credit" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
         <Stack.Screen name="employers" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
+        <Stack.Screen name="marketplace/index" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
+        <Stack.Screen name="marketplace/[id]" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
+        <Stack.Screen name="marketplace/mine" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
+        <Stack.Screen name="partner-listings" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
         <Stack.Screen name="activity" options={{ animation: 'slide_from_right' }} />
       </Stack.Protected>
     </Stack>

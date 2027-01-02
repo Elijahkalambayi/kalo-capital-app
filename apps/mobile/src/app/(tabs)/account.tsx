@@ -1,22 +1,25 @@
 import { deleteAccountBody, profilePatchBody, resetBody, ROLE_LABEL, USER_ROLES, type StateDTO, type UserRole } from '@kalo/shared'
+import { router } from 'expo-router'
 import { useState } from 'react'
 import { Platform, Share, View } from 'react-native'
 import { WithState } from '@/components/AppBits'
 import { useToast } from '@/components/chrome'
 import { Icon } from '@/components/Icon'
 import { T } from '@/components/Text'
+import { TermsRow } from '@/components/TermsBits'
 import { Button, Chip, Divider, Field, Glass, KV, Notice, Row, Screen, SectionTitle, Tag, Toggle } from '@/components/ui'
 import { api, errorMessage, session } from '@/lib/api'
 import { API_URL, APP_VERSION } from '@/lib/config'
 import { serverErrors, validate } from '@/lib/forms'
 import { useHealth, useKaloMutation } from '@/lib/queries'
 import { useSession } from '@/lib/session'
-import { C, S } from '@/theme/tokens'
+import { useColors, useTheme } from '@/theme/ThemeProvider'
+import { S } from '@/theme/tokens'
 
 const RISKS = [
-  ['cautious', 'Cautious'],
-  ['balanced', 'Balanced'],
-  ['adventurous', 'Adventurous'],
+  ['cautious', 'Shifts first'],
+  ['balanced', 'Balanced mix'],
+  ['adventurous', 'Wider mix'],
 ] as const
 
 export default function Account() {
@@ -28,9 +31,19 @@ export default function Account() {
             <T v="eyebrow">Profile</T>
             <T v="title">{s.user.name}</T>
             <T v="small">{s.user.email}</T>
+            <T v="muted">Your demo account, settings and data. Test money only.</T>
           </View>
           <Profile s={s} />
+          <JobAndEmployers s={s} />
+          <Glass testID="account-marketplace">
+            <SectionTitle title="Grow & Protect" />
+            <T v="small">Browse demo investment and insurance listings, or open a partner desk to edit a listing.</T>
+            <Button testID="account-marketplace-open" variant="ghost" label="Open marketplace" onPress={() => router.push('/marketplace')} />
+            <Button testID="account-mine" variant="ghost" label="My investments and cover" onPress={() => router.push('/marketplace/mine')} />
+            <Button testID="account-partner" variant="ghost" label="Partner listings" onPress={() => router.push('/partner-listings')} />
+          </Glass>
           <Settings s={s} />
+          <Legal s={s} />
           <Data />
           <Status s={s} />
           <Danger />
@@ -59,13 +72,13 @@ function Profile({ s }: { s: StateDTO }) {
     <Glass testID="profile">
       <SectionTitle title="Profile" />
       <Field testID="profile-name" label="First name" value={name} onChangeText={setName} error={err.name} />
-      <T v="label">Roles</T>
+      <T v="label">How you use Kalo</T>
       <Row gap={S.sm} style={{ flexWrap: 'wrap' }}>
         {USER_ROLES.map((role) => (
           <Chip key={role} testID={`profile-role-${role}`} label={ROLE_LABEL[role]} selected={roles.includes(role)} multi onPress={() => toggleRole(role)} />
         ))}
       </Row>
-      <T v="label">Risk comfort</T>
+      <T v="label">How to spread money</T>
       <Row gap={S.sm} style={{ flexWrap: 'wrap' }}>
         {RISKS.map(([k, l]) => (
           <Chip key={k} testID={`profile-risk-${k}`} label={l} selected={risk === k} onPress={() => setRisk(k)} />
@@ -76,8 +89,29 @@ function Profile({ s }: { s: StateDTO }) {
   )
 }
 
+function JobAndEmployers({ s }: { s: StateDTO }) {
+  return (
+    <Glass testID="account-job">
+      <SectionTitle title="Work" />
+      <T v="small">
+        {s.earnedPay.connectedJob
+          ? `Connected to ${s.earnedPay.connectedJob.employerName}. Payday is settled through payroll.`
+          : 'Connect your job with an employer invite code, or open the pilot portal to demo it for a workplace.'}
+      </T>
+      <Button
+        testID="account-connect-job"
+        variant="ghost"
+        label={s.earnedPay.connectedJob ? 'Connected Job' : 'Connect Your Job'}
+        onPress={() => router.push('/connect-job')}
+      />
+      <Button testID="account-employer-portal" variant="ghost" label="Employer Pilot Portal" onPress={() => router.push('/employer-portal')} />
+    </Glass>
+  )
+}
+
 function Settings({ s }: { s: StateDTO }) {
   const toast = useToast()
+  const { mode, setMode } = useTheme()
   const m = useKaloMutation<{ autopay?: boolean; hideBalances?: boolean }>('PATCH', '/v1/me/settings')
   const set = (body: { autopay?: boolean; hideBalances?: boolean }) => m.run(body, { onError: (e) => toast(errorMessage(e), 'bad') })
   const pending = m.isPending ? m.variables?.body : undefined
@@ -85,9 +119,17 @@ function Settings({ s }: { s: StateDTO }) {
     <Glass testID="settings">
       <SectionTitle title="Settings" />
       <Toggle
+        testID="toggle-dark"
+        label="Dark mode"
+        detail="Turn this on for the darker look. Your choice is saved on this device."
+        value={mode === 'dark'}
+        onChange={(v) => setMode(v ? 'dark' : 'light')}
+      />
+      <Divider />
+      <Toggle
         testID="toggle-autopay"
-        label="Autopay instalments"
-        detail="Pay credit instalments from your wallet automatically at month end."
+        label="Pay instalments automatically"
+        detail="Pay credit instalments from your wallet at month end, without tapping."
         value={pending?.autopay ?? s.settings.autopay}
         onChange={(v) => set({ autopay: v })}
       />
@@ -95,10 +137,20 @@ function Settings({ s }: { s: StateDTO }) {
       <Toggle
         testID="toggle-hide"
         label="Hide balances"
-        detail="Mask amounts on the home screen — handy in public."
+        detail="Hide amounts on the home screen — handy in public."
         value={pending?.hideBalances ?? s.settings.hideBalances}
         onChange={(v) => set({ hideBalances: v })}
       />
+    </Glass>
+  )
+}
+
+function Legal({ s }: { s: StateDTO }) {
+  return (
+    <Glass testID="legal">
+      <SectionTitle title="Legal" />
+      <T v="small">Read how the prototype works, including Anytime Pay, the Kalo Pot, and Capital at risk.</T>
+      <TermsRow acceptedAt={s.user.termsAcceptedAt} version={s.user.termsVersion} />
     </Glass>
   )
 }
@@ -140,12 +192,12 @@ function Data() {
   return (
     <Glass>
       <SectionTitle title="Your data" />
-      <T v="small">Download everything Kalo holds about this demo account, or verify your balances against the double-entry ledger.</T>
+      <T v="small">Download everything Kalo holds about this demo account, or check that your balances add up.</T>
       <Button testID="export" small variant="ghost" icon="download" label="Export my data (JSON)" loading={busy === 'export'} onPress={() => void doExport()} />
-      <Button testID="ledger-check" small variant="ghost" icon="shield" label="Verify my ledger" loading={busy === 'ledger'} onPress={() => void check()} />
+      <Button testID="ledger-check" small variant="ghost" icon="shield" label="Check my balances" loading={busy === 'ledger'} onPress={() => void check()} />
       {ledger ? (
-        <Notice testID="ledger-result" tone={ledger.ok ? 'good' : 'bad'} title={ledger.ok ? 'Ledger balanced' : 'Ledger mismatch'}>
-          {ledger.ok ? 'Every entry balances and your cached balances match the sum of postings.' : 'Something doesn’t add up. This has been logged.'}
+        <Notice testID="ledger-result" tone={ledger.ok ? 'good' : 'bad'} title={ledger.ok ? 'Balances add up' : 'Balances don’t match'}>
+          {ledger.ok ? 'Every entry balances, and your shown balances match the records.' : 'Something doesn’t add up. This has been logged.'}
         </Notice>
       ) : null}
     </Glass>
@@ -154,9 +206,10 @@ function Data() {
 
 function Status({ s }: { s: StateDTO }) {
   const h = useHealth()
+  const C = useColors()
   return (
     <Glass testID="status">
-      <SectionTitle title="Prototype status" />
+      <SectionTitle title="Demo status" />
       <Row style={{ justifyContent: 'space-between' }}>
         <T v="muted">Money provider</T>
         <Tag tone="neutral">{s.provider.label}</Tag>
@@ -171,8 +224,8 @@ function Status({ s }: { s: StateDTO }) {
       <Row style={{ alignItems: 'flex-start' }}>
         <Icon name="info" size={16} color={C.onDark2} />
         <T v="small" style={{ flex: 1 }}>
-          Sandbox tips: £13.13 deposits are declined; £66.66 hits a one-off provider outage: the payment shows as processing and the outbox retries it
-          automatically within about a minute. A legal name containing “reject” fails the ID check and “sanction test” sends it to review.
+          Demo tips: £13.13 deposits are declined. £66.66 hits a one-off outage: the payment shows as processing and retries automatically within about a
+          minute. A legal name containing “reject” fails the ID check, and “sanction test” sends it to review.
         </T>
       </Row>
     </Glass>
@@ -226,7 +279,7 @@ function Danger() {
         <View style={{ gap: S.md }}>
           <Notice tone={mode === 'reset' ? 'warn' : 'bad'} title={mode === 'reset' ? 'Reset your demo?' : 'Delete your account?'}>
             {mode === 'reset'
-              ? 'Your wallet goes back to £100 and all investments, credit and history are cleared. Your login stays the same.'
+              ? 'Your wallet goes back to £100 and all pot money, credit and history are cleared. Your login stays the same.'
               : 'This permanently removes your demo account and signs you out on every device. It can’t be undone.'}
           </Notice>
           {mode === 'delete' ? (

@@ -1,5 +1,6 @@
 import type { Currency, InstalmentStatus, TrustInput } from '@kalo/shared'
 import { userAccount } from '../ledger/ledger'
+import type { MarketplaceHoldingRow } from './marketplace'
 
 /** Raw rows as stored in D1 (integers for booleans and money). */
 export interface UserRow {
@@ -21,6 +22,8 @@ export interface UserRow {
   currency: Currency
   version: number
   created_at: number
+  terms_version: string | null
+  terms_accepted_at: number | null
 }
 
 export interface CreditLineRow {
@@ -120,6 +123,22 @@ export interface WorkLinkRow {
   earnings_window: 'day' | 'week' | 'month'
   sim_day: number
   preview_empty: number
+  employer_id: string | null
+  pay_cycle: 'weekly' | 'fortnightly' | 'monthly' | null
+  shift_sync_method: 'invite_code' | 'work_email' | 'sample_sync' | 'csv_upload' | 'demo_connector' | null
+  work_email: string | null
+}
+
+export interface EmployerRow {
+  id: string
+  name: string
+  invite_code: string
+  work_email_domain: string
+  pay_cycle: 'weekly' | 'fortnightly' | 'monthly'
+  hourly_rate: number
+  status: 'pilot'
+  created_at: number
+  updated_at: number
 }
 
 export interface WorkShiftRow {
@@ -162,10 +181,12 @@ export interface UserSnapshot {
   investments: InvestmentRow[]
   openPayments: PaymentRow[]
   workLink: WorkLinkRow | null
+  employer: EmployerRow | null
   shifts: WorkShiftRow[]
   earnedDraws: EarnedDrawRow[]
   scoreHistory: { month: number; score: number }[]
   activity: ActivityRow[]
+  marketplaceHoldings: MarketplaceHoldingRow[]
 }
 
 /**
@@ -193,6 +214,14 @@ export async function loadSnapshot(db: D1Database, userId: string, options: { fu
     q('SELECT * FROM work_links WHERE user_id = ?'),
     q('SELECT * FROM work_shifts WHERE user_id = ? ORDER BY sim_month, day_index, start_time'),
     q('SELECT * FROM earned_draws WHERE user_id = ? ORDER BY created_at'),
+    q(`SELECT e.* FROM employers e JOIN work_links w ON w.employer_id = e.id WHERE w.user_id = ?`),
+    q(
+      `SELECT h.id, h.product_id, p.name AS product_name, pt.name AS partner_name, p.category, h.amount, h.fee, h.created_at
+       FROM marketplace_holdings h
+       JOIN marketplace_products p ON p.id = h.product_id
+       JOIN marketplace_partners pt ON pt.id = p.partner_id
+       WHERE h.user_id = ? ORDER BY h.created_at DESC`,
+    ),
   ]
   if (options.full) {
     statements.push(
@@ -220,10 +249,12 @@ export async function loadSnapshot(db: D1Database, userId: string, options: { fu
     investments: rows<InvestmentRow>(6),
     openPayments: rows<PaymentRow>(7),
     workLink: rows<WorkLinkRow>(8)[0] ?? null,
+    employer: rows<EmployerRow>(11)[0] ?? null,
     shifts: rows<WorkShiftRow>(9),
     earnedDraws: rows<EarnedDrawRow>(10),
-    scoreHistory: options.full ? rows<{ month: number; score: number }>(11) : [],
-    activity: options.full ? rows<ActivityRow>(12) : [],
+    marketplaceHoldings: rows<MarketplaceHoldingRow>(12),
+    scoreHistory: options.full ? rows<{ month: number; score: number }>(13) : [],
+    activity: options.full ? rows<ActivityRow>(14) : [],
   }
 }
 

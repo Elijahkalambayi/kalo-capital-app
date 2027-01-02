@@ -1,11 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import type { MutationResponse, StateDTO } from '@kalo/shared'
+import type { MarketplaceProductDTO, MutationResponse, StateDTO } from '@kalo/shared'
 import { api, newIdempotencyKey } from './api'
 import { useSession } from './session'
 
 export const qk = {
   state: ['state'] as const,
   health: ['health'] as const,
+  marketplace: ['marketplace'] as const,
+  marketplaceProduct: (id: string) => ['marketplace', id] as const,
 }
 
 /** The whole account view, computed by the API. Polls while a payment is settling. */
@@ -16,6 +18,24 @@ export function useAppState() {
     queryFn: () => api<StateDTO>('GET', '/v1/me/state'),
     enabled: status === 'signedIn',
     refetchInterval: (q) => ((q.state.data?.pendingPayments.length ?? 0) > 0 ? 2500 : false),
+  })
+}
+
+export function useMarketplace() {
+  const { status } = useSession()
+  return useQuery({
+    queryKey: qk.marketplace,
+    queryFn: () => api<{ products: MarketplaceProductDTO[] }>('GET', '/v1/me/marketplace'),
+    enabled: status === 'signedIn',
+  })
+}
+
+export function useMarketplaceProduct(id: string) {
+  const { status } = useSession()
+  return useQuery({
+    queryKey: qk.marketplaceProduct(id),
+    queryFn: () => api<{ product: MarketplaceProductDTO }>('GET', `/v1/me/marketplace/products/${id}`),
+    enabled: status === 'signedIn' && id.length > 0,
   })
 }
 
@@ -45,6 +65,7 @@ export function useKaloMutation<B = Record<string, never>, R = Record<string, un
     mutationFn: ({ body, key }: MutationVars<B>) => api<MutationResponse<R>>(method, path, { body, idempotencyKey: key }),
     onSuccess: (res) => {
       if (res?.state) qc.setQueryData(qk.state, res.state)
+      void qc.invalidateQueries({ queryKey: qk.marketplace })
     },
   })
   return {

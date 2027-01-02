@@ -153,6 +153,13 @@ async function main() {
       .waitFor({ state: 'hidden', timeout: 5000 })
       .catch(() => {})
   }
+  const waitForToastThenClear = async () => {
+    await page
+      .getByTestId('toast')
+      .waitFor({ timeout: 5000 })
+      .catch(() => {})
+    await clearToast()
+  }
   const email = `e2e+${Date.now()}@example.com`
   const password = 'kalo-e2e-Passphrase'
 
@@ -166,8 +173,15 @@ async function main() {
       await shot('01-welcome')
     })
 
-    await step('sign-up validation rejects weak password', async () => {
+    await step('sign-up shows Terms & Conditions checkbox and link', async () => {
       await id('cta-signup').click()
+      await id('signup-accept-terms').waitFor()
+      await id('signup-terms-link').waitFor()
+      await page.getByText("I've read and agree to Kalo Capital's Terms & Conditions").waitFor()
+      await shot('01a-signup-terms')
+    })
+
+    await step('sign-up validation rejects weak password', async () => {
       await id('signup-email').fill('not-an-email')
       await id('signup-password').fill('short')
       await id('signup-submit').click()
@@ -177,10 +191,40 @@ async function main() {
         .waitFor()
     })
 
-    await step('sign-up', async () => {
+    await step('sign-up Terms link opens without losing inputs', async () => {
       await id('signup-email').fill(email)
       await id('signup-password').fill(password)
+      await id('signup-terms-link').click()
+      await id('terms').waitFor({ timeout: 10000 })
+      await id('terms-summary').waitFor()
+      await page.getByText('Plain-English Summary').waitFor()
+      await page
+        .getByText(/not authorised or regulated by the FCA, the SEC, or FINRA/i)
+        .first()
+        .waitFor()
+      await page
+        .getByText(/Elie Kaniki Kalambayi \(preferred name: Elijah Elie Kalambayi\)/)
+        .first()
+        .waitFor()
+      await shot('01b-terms')
+      await page.getByRole('button', { name: 'Close' }).click()
+      await id('signup').waitFor()
+      const keptEmail = await id('signup-email').inputValue()
+      if (keptEmail !== email) throw new Error('sign-up email was lost after opening Terms: ' + keptEmail)
+    })
+
+    await step('sign-up requires Terms acceptance', async () => {
       await id('signup-accept').click()
+      await id('signup-submit').click()
+      await page
+        .getByText(/Terms & Conditions/i)
+        .nth(1)
+        .waitFor()
+      await page.getByText(/Please read and agree/i).waitFor()
+    })
+
+    await step('sign-up', async () => {
+      await id('signup-accept-terms').click()
       await id('signup-submit').click()
       await id('onb-name').waitFor({ timeout: 15000 })
     })
@@ -188,6 +232,8 @@ async function main() {
     await step('onboarding: profile, roles, risk', async () => {
       await id('onb-name').fill('Ada')
       await id('onb-next').click()
+      await id('onb-role-borrower').waitFor()
+      await shot('02-roles')
       await id('onb-role-borrower').click()
       await id('onb-role-lender').click()
       await id('onb-role-credit_builder').click()
@@ -217,6 +263,20 @@ async function main() {
       if (/£25,000|Available liquidity|Utilisation/.test(homeCopy)) throw new Error('home still shows the Kalo Pot total: ' + homeCopy)
       await clearToast()
       await shot('03-dashboard')
+      await id('pot-live').scrollIntoViewIfNeeded()
+      const homePot = await id('pot-live').innerText()
+      if (/£25,000|Share of pot in use|Kalo Pot right now/.test(homePot)) throw new Error('home showed total Kalo Pot size: ' + homePot)
+      if (!/Your money in the private pot/.test(homePot)) throw new Error('home pot card missing own-balance copy: ' + homePot)
+      await shot('03c-home-pot')
+      await id('home-take-out').click()
+      await id('take-out').waitFor()
+      await id('earned-fee-rate').waitFor()
+      const startFee = await id('earned-fee-label').innerText()
+      if (!/Standard rate: 2% \(max £2\)/.test(startFee)) throw new Error('expected standard Anytime Pay fee: ' + startFee)
+      await id('earned-fee-nudge').waitFor()
+      await shot('03b-anytime-pay')
+      await id('header-back').click()
+      await id('home').waitFor()
     })
 
     await step('deposit: sandbox decline £13.13 shows failure', async () => {
@@ -259,8 +319,13 @@ async function main() {
         .waitFor()
       await id('withdraw-amount').fill('16.66')
       await id('withdraw-submit').click()
+      await id('withdraw-confirm-submit').waitFor({ timeout: 10000 })
+      await id('withdraw-confirm-submit').click()
       await page.waitForFunction(
-        () => !document.querySelector('[data-testid="withdraw-screen"]') || document.querySelector('[data-testid="withdraw-tracking"]'),
+        () =>
+          document.querySelector('[data-testid="withdraw-success"]') ||
+          document.querySelector('[data-testid="withdraw-tracking"]') ||
+          !document.querySelector('[data-testid="withdraw-confirm"]'),
         null,
         { timeout: 30000 },
       )
@@ -270,17 +335,30 @@ async function main() {
           .catch(() => false)
       )
         await id('tracking-done').click()
+      if (
+        await id('withdraw-success-done')
+          .isVisible()
+          .catch(() => false)
+      )
+        await id('withdraw-success-done').click()
       await page.waitForFunction(() => document.querySelector('[data-testid="wallet-tab-balance"]')?.textContent?.includes('150'), null, { timeout: 30000 })
     })
 
-    await step('put in spreads across anonymised worker draws', async () => {
+    await step('put in spreads across verified shifts in the private pot', async () => {
       await id('tab-index').click()
       await id('home-put-in').click()
       await id('pot-live').waitFor()
-      await id('how-blindfolded').waitFor()
+      await id('how-private-pot').waitFor()
       const putInCopy = await page.locator('body').innerText()
       if (/£25,000|Available liquidity|Utilisation/.test(putInCopy)) throw new Error('put-in still shows the Kalo Pot total: ' + putInCopy)
       await clearToast()
+      const potScreen = await page.locator('body').innerText()
+      if (/£25,000|Share of pot in use|Kalo Pot right now|Ready in the pot/.test(potScreen))
+        throw new Error('Kalo Pot screen showed total pot size: ' + potScreen)
+      if (!/your money in the pot/i.test(potScreen)) throw new Error('Kalo Pot screen missing own contribution: ' + potScreen)
+      if (!/1% \(max £1\)/.test(potScreen)) throw new Error('Kalo Pot screen missing lender fee perk: ' + potScreen)
+      if (!/Capital at risk/.test(potScreen)) throw new Error('Kalo Pot screen missing Capital at risk')
+      await shot('04-kalo-pot')
       await shot('04-put-in')
       await id('pot-amount').fill('0.50')
       await id('pot-submit').click()
@@ -295,10 +373,10 @@ async function main() {
       await clearToast()
       await shot('04b-spread')
       const spread = await id('pot-spread').innerText()
-      if (!/verified worker draws/.test(spread)) throw new Error('missing anonymised diversification: ' + spread)
+      if (!/verified shift draws/.test(spread)) throw new Error('missing anonymised diversification: ' + spread)
       const names = await page.locator('body').innerText()
       if (/Rise & Crumb|Fade Lab|Jollof Junction|Loan #/.test(names)) throw new Error('loan listing or borrower PII leaked onto lender screens')
-      await page.getByText('Done').click()
+      await page.getByRole('button', { name: 'Done' }).click()
     })
 
     await step('advance a simulated month pays a pot return', async () => {
@@ -313,11 +391,23 @@ async function main() {
       await id('tab-index').click()
       await id('home-take-out').click()
       await id('borrower-privacy').waitFor()
+      await id('earned-fee-label').waitFor()
+      const memberFee = await id('earned-fee-label').innerText()
+      if (!/Kalo Pot member rate: 1% \(max £1\)/.test(memberFee)) throw new Error('expected Kalo Pot member fee after put-in: ' + memberFee)
+      await clearToast()
       await shot('06-take-out')
       await id('link-work').click()
-      await id('work-connector-gusto').click()
-      await id('work-consent').click()
-      await id('work-submit').click()
+      await id('connect-job-screen').waitFor({ timeout: 15000 })
+      await id('connect-job-form').waitFor()
+      await id('payroll-connectors-preview').waitFor()
+      await clearToast()
+      await shot('connect-job')
+      await id('invite-code').fill('KALO-DEMO')
+      await id('connect-consent').click()
+      await id('connect-submit').click()
+      await id('connected-job-card').waitFor({ timeout: 15000 })
+      await clearToast()
+      await page.getByTestId('header-back').last().click()
       await id('earned-available').waitFor({ timeout: 15000 })
       await clearToast()
       const locked = await id('earned-available').innerText()
@@ -351,7 +441,7 @@ async function main() {
       await id('demo-rate-low').click()
       await page.waitForFunction(() => /50%/.test(document.querySelector('[data-testid="earned-mandatory-cap"]')?.textContent ?? ''), null, { timeout: 15000 })
       const lowTier = await id('earned-tier-copy').innerText()
-      if (!/cannot go above 50%/.test(lowTier)) throw new Error('living-wage tier missing 50% hard cap: ' + lowTier)
+      if (!/cannot go above 50%/.test(lowTier)) throw new Error('living-wage tier missing 50% safety limit: ' + lowTier)
       if (
         await id('cap-75')
           .isVisible()
@@ -399,19 +489,24 @@ async function main() {
       await shot('06c-earned-draw')
       await id('earned-amount').fill('15')
       await id('earned-fee').waitFor()
+      await page.waitForFunction(() => /£0\.15/.test(document.querySelector('[data-testid="earned-fee"]')?.textContent ?? ''), null, { timeout: 10000 })
       await id('earned-submit').click()
+      await id('earned-confirm-submit').waitFor({ timeout: 10000 })
+      await id('earned-confirm-submit').click()
       await id('earned-confirm-remaining').waitFor({ timeout: 15000 })
       await id('earned-confirm-fee').waitFor()
+      const confirmFee = await id('earned-confirm-fee').innerText()
+      if (!/0\.15/.test(confirmFee)) throw new Error('confirmation fee should be the 1% Kalo Pot member rate: ' + confirmFee)
       await clearToast()
       await shot('06d-earned-confirm')
-      await page.getByText('Done').click()
+      await page.getByRole('button', { name: 'Done' }).click()
       await id('take-out').waitFor({ timeout: 15000 })
       await id('earned-payday-remaining').waitFor()
       await shot('06e-take-out-after-draw')
       await id('header-back').click()
     })
 
-    await step('financial portal shows shifts, caps and the blindfolded pot', async () => {
+    await step('my money shows shifts, limits and the private pot', async () => {
       await id('home-portal').click()
       await id('portal').waitFor({ timeout: 15000 })
       await id('portal-overview').waitFor()
@@ -423,27 +518,87 @@ async function main() {
       await id('portal-pot').waitFor()
       const potCopy = await id('portal-pot').innerText()
       if (!/Capital at risk/.test(potCopy)) throw new Error('portal pot summary missing Capital at risk: ' + potCopy)
-      if (/Available liquidity|Utilisation|£25,00/.test(potCopy)) throw new Error('portal still shows the Kalo Pot total: ' + potCopy)
+      if (/Available liquidity|Utilisation|Ready in the pot|Share of pot in use|£25,000/.test(potCopy))
+        throw new Error('portal still shows the Kalo Pot total: ' + potCopy)
+      if (!/you put in/i.test(potCopy)) throw new Error('portal missing own pot contribution: ' + potCopy)
       await shot('06f-portal')
       await id('portal-pot').scrollIntoViewIfNeeded()
       await shot('06f-portal-pot')
       await id('header-back').click()
     })
 
-    await step('learn explains the pot, fees and capital at risk', async () => {
+    await step('learn is pay-tailored, interactive, and keeps the old cap lessons', async () => {
       await id('tab-learn').click()
       await id('learn').waitFor()
+      await id('learn-profile').waitFor()
+      await id('learn-simulator').waitFor()
+      await id('learn-rate-1100').click()
+      await id('learn-hours-40').click()
+      await page.waitForFunction(() => document.querySelector('[data-testid="learn-annualized"]')?.textContent?.includes('22,880'))
+      await id('learn-percent-50').click()
+      await id('learn-cash-now').waitFor()
+      await id('learn-disclaimer').waitFor()
+      await id('learn-profile').scrollIntoViewIfNeeded()
+      await shot('07-learn')
+      await id('learn-simulator').scrollIntoViewIfNeeded()
+      await shot('07b-learn-simulator')
+      await id('learn-choice-surprise-bill-half').click()
+      await id('learn-feedback-surprise-bill').waitFor()
+      await id('learn-score').waitFor()
+      await id('learn-feedback-surprise-bill').scrollIntoViewIfNeeded()
+      await shot('07c-learn-scenario')
+      await id('learn-coach-chip-safe').click()
+      await id('learn-coach-reply').waitFor({ timeout: 15000 })
+      const coach = await id('learn-coach-reply').innerText()
+      if (!/Educational information only/.test(coach)) throw new Error('coach reply missing educational disclaimer: ' + coach)
+      if (!/not regulated financial advice/.test(coach)) throw new Error('coach reply missing advice guardrail: ' + coach)
+      await id('learn-coach-reply').scrollIntoViewIfNeeded()
+      await shot('07d-learn-coach')
       await id('lesson-caps').waitFor()
       await page
-        .getByText(/hard-capped at 50%/)
+        .getByText(/safety limit is 50%/)
         .first()
         .waitFor()
       await page
-        .getByText(/hard cap is 75%/)
+        .getByText(/safety limit is 75%/)
         .first()
         .waitFor()
       await page.getByText('Capital at risk').first().waitFor()
-      await shot('07-learn')
+    })
+
+    await step('connect a job via invite code from Home', async () => {
+      await id('tab-index').click()
+      await id('home-connect-job').click()
+      await id('connect-job-screen').waitFor({ timeout: 15000 })
+      await id('payroll-connectors-preview').waitFor()
+      await id('connected-job-card').waitFor({ timeout: 15000 })
+      const card = await id('connected-job-card').innerText()
+      if (!/Northgate Logistics Ltd/.test(card)) throw new Error('connected job missing employer: ' + card)
+      if (!/payday through payroll/i.test(card)) throw new Error('connected job missing payday note: ' + card)
+      await clearToast()
+      await shot('connected-job')
+      await clearToast()
+      await page.getByTestId('header-back').last().click()
+    })
+
+    await step('employer pilot portal syncs shifts and shows a payday sheet', async () => {
+      await id('tab-account').click()
+      await id('account-employer-portal').click()
+      await id('employer-portal').waitFor({ timeout: 15000 })
+      await id('employer-overview').waitFor()
+      await id('portal-invite-code').waitFor()
+      await id('staff-roster').waitFor()
+      await id('shift-sync').waitFor()
+      await clearToast()
+      await shot('employer-portal')
+      await id('sync-sample-shifts').click()
+      await waitForToastThenClear()
+      await id('payday-sheet').scrollIntoViewIfNeeded()
+      await id('payday-sheet').waitFor()
+      await shot('payday-sheet')
+      await id('download-payday-csv').waitFor()
+      await clearToast()
+      await page.getByTestId('header-back').last().click()
     })
 
     await step('credit-builder and employer perk screens are available', async () => {
@@ -454,10 +609,58 @@ async function main() {
       await id('home-employers').click()
       await id('employers').waitFor()
       await id('employers')
-        .getByText(/punched shift/)
+        .getByText(/finished shift/)
         .first()
         .waitFor()
       await id('header-back').click()
+    })
+
+    await step('marketplace lists demo partners and takes a wallet pay-in', async () => {
+      await id('tab-index').click()
+      await id('home-marketplace').click()
+      await id('marketplace').waitFor({ timeout: 15000 })
+      await id('marketplace-item-prd_demo_starter').waitFor()
+      const listCopy = await id('marketplace').innerText()
+      if (!/Demo Invest Co/.test(listCopy)) throw new Error('missing demo partner: ' + listCopy)
+      if (!/Capital at risk/.test(listCopy)) throw new Error('investment listing missing Capital at risk')
+      if (/Aviva|Vanguard|FCA authorised|pot size/i.test(listCopy)) throw new Error('marketplace copy leaked a banned claim or pot size')
+      await shot('12-marketplace')
+      await id('marketplace-item-prd_demo_starter').click()
+      await id('marketplace-product').waitFor()
+      await id('marketplace-disclaimers').waitFor()
+      await shot('12b-marketplace-product')
+      await id('marketplace-pay-open').click()
+      await id('marketplace-amount').fill('10')
+      await id('marketplace-fee').waitFor()
+      await shot('12c-marketplace-pay')
+      await id('marketplace-pay-continue').click()
+      await id('marketplace-confirm').waitFor()
+      await id('marketplace-pay-confirm').click()
+      await id('marketplace-success').waitFor({ timeout: 15000 })
+      await shot('12d-marketplace-success')
+      await id('marketplace-success-mine').click()
+      await id('marketplace-mine-screen').waitFor()
+      await id('marketplace-holding-prd_demo_starter').waitFor()
+      await page.goto(WEB)
+      await id('home-marketplace').waitFor({ timeout: 10000 })
+    })
+
+    await step('partner desk can open a demo listing editor', async () => {
+      await id('tab-account').click()
+      await id('account-partner').click()
+      await id('partner-listings').waitFor()
+      await id('partner-unlock').click()
+      await id('partner-editor')
+        .waitFor({ timeout: 5000 })
+        .catch(() => {})
+      await id('partner-edit-prd_demo_starter').waitFor({ timeout: 15000 })
+      await id('partner-edit-prd_demo_starter').click()
+      await id('partner-editor').waitFor()
+      await id('partner-save').scrollIntoViewIfNeeded()
+      await shot('12e-partner-editor')
+      await page.goto(WEB)
+      await id('tab-account').click()
+      await id('account-partner').waitFor({ timeout: 10000 })
     })
 
     await step('settings: hide balances masks the wallet', async () => {
@@ -471,8 +674,20 @@ async function main() {
 
     await step('ledger self-check is balanced', async () => {
       await id('ledger-check').click()
-      await page.getByText('Ledger balanced').waitFor({ timeout: 10000 })
+      await page.getByText('Balances add up').waitFor({ timeout: 10000 })
       await shot('08-account')
+    })
+
+    await step('profile shows Terms & Conditions with acceptance status', async () => {
+      await id('legal').scrollIntoViewIfNeeded()
+      await id('open-terms').waitFor()
+      const status = await id('terms-status').innerText()
+      if (!/Agreed/.test(status) || !/2026-12/.test(status)) throw new Error('terms status missing acceptance: ' + status)
+      await shot('08b-account-terms')
+      await id('open-terms').click()
+      await id('terms-summary').waitFor({ timeout: 10000 })
+      await page.getByRole('button', { name: 'Close' }).click()
+      await id('account').waitFor()
     })
 
     await step('reset demo restores £100', async () => {

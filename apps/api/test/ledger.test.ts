@@ -135,4 +135,18 @@ describe('ledger invariants', () => {
     expect(check.unbalancedEntries).toEqual([])
     expect((await c.state()).balances.wallet).toBe(10000 + 2500 - 700)
   })
+
+  it('a marketplace pay-in is a balanced journal entry and leaves the book at zero', async () => {
+    const c = new Client()
+    await c.onboard()
+    const pay = await c.money('/v1/me/marketplace/pay', { productId: 'prd_demo_phone', amount: 499, currency: 'GBP' })
+    expect(pay.status).toBe(201)
+    expect(pay.json.result.fee).toBe(50)
+    expect((await c.ledgerOk()).ok).toBe(true)
+    expect(await globalPostingSum()).toBe(0)
+    const entry = await env.DB.prepare("SELECT kind FROM journal_entries WHERE user_id = ? AND kind = 'marketplace_payin'")
+      .bind(c.userId)
+      .first<{ kind: string }>()
+    expect(entry?.kind).toBe('marketplace_payin')
+  })
 })
