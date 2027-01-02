@@ -24,10 +24,15 @@ function walk(dir, acc = []) {
   return acc
 }
 const exported = walk(dist)
-const mp4s = exported.filter((f) => f.endsWith('.mp4'))
-if (mp4s.length < 6) throw new Error(`web export is missing welcome mp4 files (found ${mp4s.length})`)
-const posters = exported.filter((f) => /poster-(taxi|cafe|rider|nurse|warehouse|busstop).*\.jpg$/.test(f))
-if (posters.length < 6) throw new Error(`web export is missing welcome poster jpg files (found ${posters.length})`)
+// Every welcome clip and its poster must ship (see src/welcome/clips.ts).
+const WELCOME_CLIPS = ['manchester', 'denver', 'durban', 'kinshasa', 'saopaulo', 'london', 'mumbai', 'dubai', 'tokyo', 'newyork']
+const names = exported.map((f) => f.split(/[\\/]/).pop())
+for (const clip of WELCOME_CLIPS) {
+  if (!names.some((n) => n === `${clip}.mp4` || (n.startsWith(`${clip}.`) && n.endsWith('.mp4'))))
+    throw new Error(`web export is missing the welcome clip ${clip}.mp4`)
+  if (!names.some((n) => n === `poster-${clip}.jpg` || (n.startsWith(`poster-${clip}.`) && n.endsWith('.jpg'))))
+    throw new Error(`web export is missing the welcome poster poster-${clip}.jpg`)
+}
 
 // Home-screen / PWA tags. `web.output: "single"` ignores +html.tsx, so inject into the exported index.html.
 for (const f of ['apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'manifest.webmanifest'])

@@ -6,11 +6,28 @@ import { useReducedMotion } from '@/lib/reducedMotion'
 const BLACK = '#000000'
 const LOGO = '#f5f5f2'
 
+/** Full-motion intro timeline (ms). Reduced motion uses a much shorter version. */
+export const INTRO_TIMING = { blackMs: 1000, fadeInMs: 1800, holdMs: 1400, fadeOutMs: 500 } as const
+
 /** Survives in-app navigation; a full reload starts a new JS runtime and plays again. */
 let introPlayed = false
 
 export function hasIntroPlayed() {
   return introPlayed
+}
+
+const introListeners = new Set<() => void>()
+
+/** Calls cb once the intro has finished (immediately if it already has). Returns an unsubscribe. */
+export function whenIntroDone(cb: () => void): () => void {
+  if (introPlayed) {
+    cb()
+    return () => undefined
+  }
+  introListeners.add(cb)
+  return () => {
+    introListeners.delete(cb)
+  }
 }
 
 /**
@@ -32,14 +49,15 @@ export function IntroSplash({ onDone }: { onDone: () => void }) {
     if (started.current) return
     started.current = true
 
-    const blackMs = reduced ? 180 : 1000
-    const fadeInMs = reduced ? 280 : 800
-    const holdMs = reduced ? 160 : 450
-    const fadeOutMs = reduced ? 220 : 450
+    // About 1s of black, a slow ~1.8s logo fade-in, a ~1.4s hold, then out to the welcome screen.
+    const blackMs = reduced ? 180 : INTRO_TIMING.blackMs
+    const fadeInMs = reduced ? 280 : INTRO_TIMING.fadeInMs
+    const holdMs = reduced ? 160 : INTRO_TIMING.holdMs
+    const fadeOutMs = reduced ? 220 : INTRO_TIMING.fadeOutMs
 
     const timeline = Animated.sequence([
       Animated.delay(blackMs),
-      Animated.timing(logoOpacity, { toValue: 1, duration: fadeInMs, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
+      Animated.timing(logoOpacity, { toValue: 1, duration: fadeInMs, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
       Animated.delay(holdMs),
       Animated.timing(overlayOpacity, { toValue: 0, duration: fadeOutMs, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
     ])
@@ -49,6 +67,8 @@ export function IntroSplash({ onDone }: { onDone: () => void }) {
       introPlayed = true
       setVisible(false)
       onDone()
+      for (const cb of [...introListeners]) cb()
+      introListeners.clear()
     })
 
     return () => timeline.stop()
