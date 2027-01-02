@@ -285,6 +285,8 @@ async function main() {
       await id('home-put-in').waitFor()
       await id('home-take-out').waitFor()
       await id('pot-mine').waitFor()
+      const homeBanner = await id('prototype-banner').innerText()
+      if (!homeBanner.includes(BANNER)) throw new Error('home is missing the prototype banner: ' + homeBanner)
       const homeCopy = await page.locator('body').innerText()
       if (/£25,000|Available liquidity|Utilisation/.test(homeCopy)) throw new Error('home still shows the Kalo Pot total: ' + homeCopy)
       await clearToast()
@@ -373,7 +375,8 @@ async function main() {
     await step('put in spreads across verified shifts in the private pot', async () => {
       await id('tab-index').click()
       await id('home-put-in').click()
-      await id('pot-live').waitFor()
+      await id('put-in').waitFor()
+      await page.getByTestId('put-in').getByTestId('pot-live').waitFor()
       await id('how-private-pot').waitFor()
       const putInCopy = await page.locator('body').innerText()
       if (/£25,000|Available liquidity|Utilisation/.test(putInCopy)) throw new Error('put-in still shows the Kalo Pot total: ' + putInCopy)

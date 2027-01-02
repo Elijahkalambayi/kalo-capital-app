@@ -41,9 +41,11 @@ function ThemedShell() {
   const C = useColors()
   const { mode } = useTheme()
   const pathname = usePathname()
+  const { status } = useSession()
   const [introDone, setIntroDone] = useState(false)
   const onIntroDone = useCallback(() => setIntroDone(true), [])
-  const welcome = pathname === '/' || pathname === ''
+  // Signed-in Home is also `/`, so only treat that path as the cinematic welcome when signed out.
+  const welcome = status === 'signedOut' && (pathname === '/' || pathname === '')
   const cinematic = !introDone || welcome
 
   return (
