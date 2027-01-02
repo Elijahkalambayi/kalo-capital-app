@@ -18,11 +18,13 @@ import { errorMessage } from '@/lib/api'
 import { gbp } from '@/lib/format'
 import { useKaloMutation } from '@/lib/queries'
 import { S } from '@/theme/tokens'
+import { tr, tx, useLanguage } from '@/i18n'
 
 export default function ConnectJob() {
+  useLanguage()
   return (
     <View style={{ flex: 1 }}>
-      <Header title="Connect Your Job" close />
+      <Header title={tr('Connect Your Job')} close />
       <WithState>{(s) => <Body s={s} />}</WithState>
     </View>
   )
@@ -34,7 +36,7 @@ function Body({ s }: { s: StateDTO }) {
     <Screen testID="connect-job-screen" padTop={false}>
       {job ? <ConnectedCard job={job} /> : <ConnectForm />}
       <ConnectorsPreview />
-      <T v="fine">{PROTOTYPE_EMPLOYER_NOTICE}</T>
+      <T v="fine">{tx(PROTOTYPE_EMPLOYER_NOTICE)}</T>
     </Screen>
   )
 }
@@ -46,18 +48,18 @@ function ConnectedCard({ job }: { job: ConnectedJobDTO }) {
   if (switching) return <ConnectForm onCancel={() => setSwitching(false)} />
   return (
     <Glass testID="connected-job-card">
-      <T v="eyebrow">Connected Job</T>
+      <T v="eyebrow">{tr('Connected Job')}</T>
       <T v="h3">{job.employerName}</T>
-      <Tag tone="good">{job.verified ? 'Verified workplace' : 'Pending'}</Tag>
-      <KV k="Pay cycle" v={job.payCycleLabel} />
-      <KV k="Verified hourly rate" v={`${gbp(job.hourlyRate)}/h`} testID="connected-hourly-rate" />
-      <KV k="Shift sync" v={job.shiftSyncLabel} />
-      <T v="small">{job.paydayNote || PAYDAY_SETTLEMENT_NOTE}</T>
-      <Button testID="switch-employer" variant="ghost" label="Switch employer" onPress={() => setSwitching(true)} />
+      <Tag tone="good">{job.verified ? tr('Verified workplace') : tr('Pending')}</Tag>
+      <KV k={tr('Pay cycle')} v={tx(job.payCycleLabel)} />
+      <KV k={tr('Verified hourly rate')} v={`${gbp(job.hourlyRate)}/h`} testID="connected-hourly-rate" />
+      <KV k={tr('Shift sync')} v={tx(job.shiftSyncLabel)} />
+      <T v="small">{tx(job.paydayNote || PAYDAY_SETTLEMENT_NOTE)}</T>
+      <Button testID="switch-employer" variant="ghost" label={tr('Switch employer')} onPress={() => setSwitching(true)} />
       <Button
         testID="unlink-job"
         variant="ghost"
-        label="Unlink this job"
+        label={tr('Unlink this job')}
         loading={unlink.isPending}
         onPress={() =>
           unlink.run(
@@ -83,9 +85,9 @@ function ConnectForm({ onCancel }: { onCancel?: () => void }) {
   const connect = useKaloMutation<{ inviteCode?: string; workEmail?: string; consent: true }>('POST', '/v1/me/work/connect')
 
   const submit = () => {
-    if (mode === 'invite' && !inviteCode.trim()) return setError('Enter the invite code from your employer.')
-    if (mode === 'email' && !workEmail.trim()) return setError('Enter your work email.')
-    if (!consent) return setError('Please confirm this simulated job connection.')
+    if (mode === 'invite' && !inviteCode.trim()) return setError(tr('Enter the invite code from your employer.'))
+    if (mode === 'email' && !workEmail.trim()) return setError(tr('Enter your work email.'))
+    if (!consent) return setError(tr('Please confirm this simulated job connection.'))
     setError(null)
     connect.run(mode === 'invite' ? { inviteCode: inviteCode.trim(), consent: true } : { workEmail: workEmail.trim(), consent: true }, {
       onSuccess: (r) => {
@@ -98,39 +100,42 @@ function ConnectForm({ onCancel }: { onCancel?: () => void }) {
 
   return (
     <Glass testID="connect-job-form">
-      <T v="eyebrow">Link your workplace</T>
-      <T v="h3">Connect Your Job</T>
+      <T v="eyebrow">{tr('Link your workplace')}</T>
+      <T v="h3">{tr('Connect Your Job')}</T>
       <T v="muted">
-        Pop in the invite code from your employer, or use your work email if they already joined the pilot. This is a simulated connection for the prototype.
+        {' '}
+        {tr(
+          'Pop in the invite code from your employer, or use your work email if they already joined the pilot. This is a simulated connection for the prototype.',
+        )}{' '}
       </T>
       <View style={{ flexDirection: 'row', gap: S.sm, flexWrap: 'wrap' }}>
-        <Chip testID="connect-mode-invite" label="Invite code" selected={mode === 'invite'} onPress={() => (setMode('invite'), setError(null))} />
-        <Chip testID="connect-mode-email" label="Work email" selected={mode === 'email'} onPress={() => (setMode('email'), setError(null))} />
+        <Chip testID="connect-mode-invite" label={tr('Invite code')} selected={mode === 'invite'} onPress={() => (setMode('invite'), setError(null))} />
+        <Chip testID="connect-mode-email" label={tr('Work email')} selected={mode === 'email'} onPress={() => (setMode('email'), setError(null))} />
       </View>
       {mode === 'invite' ? (
         <Field
           testID="invite-code"
-          label="Employer invite code"
+          label={tr('Employer invite code')}
           value={inviteCode}
           onChangeText={setInviteCode}
           autoCapitalize="characters"
           autoCorrect={false}
-          hint="Try KALO-DEMO for Northgate Logistics Ltd, or APEX-LON for Apex Hospitality Group."
+          hint={tr('Try KALO-DEMO for Northgate Logistics Ltd, or APEX-LON for Apex Hospitality Group.')}
         />
       ) : (
         <Field
           testID="work-email"
-          label="Work email"
+          label={tr('Work email')}
           value={workEmail}
           onChangeText={setWorkEmail}
           autoCapitalize="none"
           keyboardType="email-address"
-          hint="Try you@northgate-logistics.example or you@apex-hospitality.example."
+          hint={tr('Try you@northgate-logistics.example or you@apex-hospitality.example.')}
         />
       )}
       <Checkbox
         testID="connect-consent"
-        label="I understand this is a simulated employer connection for the prototype."
+        label={tr('I understand this is a simulated employer connection for the prototype.')}
         value={consent}
         onChange={setConsent}
       />
@@ -139,8 +144,8 @@ function ConnectForm({ onCancel }: { onCancel?: () => void }) {
           {error}
         </Notice>
       ) : null}
-      <Button testID="connect-submit" label="Connect job" icon="arrowRight" loading={connect.isPending} onPress={submit} />
-      {onCancel ? <Button variant="ghost" label="Keep current job" onPress={onCancel} /> : null}
+      <Button testID="connect-submit" label={tr('Connect job')} icon="arrowRight" loading={connect.isPending} onPress={submit} />
+      {onCancel ? <Button variant="ghost" label={tr('Keep current job')} onPress={onCancel} /> : null}
     </Glass>
   )
 }
@@ -148,16 +153,16 @@ function ConnectForm({ onCancel }: { onCancel?: () => void }) {
 function ConnectorsPreview() {
   return (
     <Glass testID="payroll-connectors-preview">
-      <T v="eyebrow">Coming next</T>
-      <T v="h3">Payroll & Rota Connectors</T>
-      <T v="small">When a workplace is ready, their HR and rota tools can plug in so hours arrive without a spreadsheet.</T>
+      <T v="eyebrow">{tr('Coming next')}</T>
+      <T v="h3">{tr('Payroll & Rota Connectors')}</T>
+      <T v="small">{tr('When a workplace is ready, their HR and rota tools can plug in so hours arrive without a spreadsheet.')}</T>
       <View style={{ gap: S.sm }}>
         {PAYROLL_ROTA_CONNECTORS.map((c) => (
-          <Chip key={c} testID={`payroll-preview-${c}`} label={PAYROLL_ROTA_LABEL[c]} sub="API connector preview" onPress={() => undefined} />
+          <Chip key={c} testID={`payroll-preview-${c}`} label={tx(PAYROLL_ROTA_LABEL[c])} sub={tr('API connector preview')} onPress={() => undefined} />
         ))}
       </View>
-      <T v="small">Open Banking bank-income checks are planned later for workers whose employer has not joined yet.</T>
-      <Button variant="ghost" label="Employer Pilot Portal" onPress={() => router.push('/employer-portal')} />
+      <T v="small">{tr('Open Banking bank-income checks are planned later for workers whose employer has not joined yet.')}</T>
+      <Button variant="ghost" label={tr('Employer Pilot Portal')} onPress={() => router.push('/employer-portal')} />
     </Glass>
   )
 }

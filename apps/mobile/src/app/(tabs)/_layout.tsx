@@ -5,6 +5,7 @@ import { Icon, type IconName } from '@/components/Icon'
 import { tap } from '@/components/ui'
 import { useColors } from '@/theme/ThemeProvider'
 import { F } from '@/theme/tokens'
+import { tr, useLanguage } from '@/i18n'
 
 const TABS: { name: string; title: string; icon: IconName }[] = [
   { name: 'index', title: 'Home', icon: 'home' },
@@ -14,6 +15,7 @@ const TABS: { name: string; title: string; icon: IconName }[] = [
 ]
 
 export default function TabsLayout() {
+  useLanguage()
   const insets = useSafeAreaInsets()
   const C = useColors()
   return (
@@ -24,7 +26,7 @@ export default function TabsLayout() {
         sceneStyle: { backgroundColor: C.ink },
         tabBarActiveTintColor: C.onDark,
         tabBarInactiveTintColor: C.onDark3,
-        tabBarLabelStyle: { fontFamily: F.medium, fontSize: 11.5 },
+        tabBarLabelStyle: { fontFamily: F.medium, fontSize: 11.5, lineHeight: 16 },
         tabBarStyle: {
           backgroundColor: C.tabBar,
           borderTopColor: C.line,
@@ -40,9 +42,9 @@ export default function TabsLayout() {
           key={t.name}
           name={t.name}
           options={{
-            title: t.title,
+            title: tr(t.title),
             tabBarButtonTestID: `tab-${t.name}`,
-            tabBarAccessibilityLabel: t.title,
+            tabBarAccessibilityLabel: tr(t.title),
             tabBarIcon: ({ color }) => <Icon name={t.icon} size={22} color={String(color)} />,
           }}
         />

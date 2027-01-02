@@ -24,6 +24,7 @@ import { F, R, S, TAP, type ThemeColors } from '@/theme/tokens'
 import { Icon, type IconName } from './Icon'
 import { T } from './Text'
 import { Backdrop } from './Brand'
+import { tr, tx } from '@/i18n'
 
 export const tap = () => {
   if (Platform.OS !== 'web') void Haptics.selectionAsync().catch(() => undefined)
@@ -167,8 +168,8 @@ export function SectionTitle({ eyebrow, title, right }: { eyebrow?: string; titl
   return (
     <Row style={{ justifyContent: 'space-between', alignItems: 'flex-end' }}>
       <View style={{ gap: 4, flex: 1 }}>
-        {eyebrow ? <T v="eyebrow">{eyebrow}</T> : null}
-        <T v="h2">{title}</T>
+        {eyebrow ? <T v="eyebrow">{tx(eyebrow)}</T> : null}
+        <T v="h2">{tx(title)}</T>
       </View>
       {right}
     </Row>
@@ -178,9 +179,9 @@ export function SectionTitle({ eyebrow, title, right }: { eyebrow?: string; titl
 export function KV({ k, v, strong, testID }: { k: string; v: string; strong?: boolean; testID?: string }) {
   return (
     <Row style={{ justifyContent: 'space-between' }}>
-      <T v="muted">{k}</T>
+      <T v="muted">{tx(k)}</T>
       <T v="num" testID={testID} style={strong ? { fontFamily: F.semibold } : { fontSize: 15 }}>
-        {v}
+        {tx(v)}
       </T>
     </Row>
   )
@@ -216,7 +217,7 @@ export function Tag({ children, tone = 'neutral' }: { children: string; tone?: '
         alignSelf: 'flex-start',
       }}
     >
-      <T style={{ fontFamily: F.medium, fontSize: 12, lineHeight: 16, color: map.fg }}>{children}</T>
+      <T style={{ fontFamily: F.medium, fontSize: 12, lineHeight: 16, color: map.fg }}>{tx(children)}</T>
     </View>
   )
 }
@@ -277,7 +278,7 @@ export function Button({
       hitSlop={small ? 4 : 0}
     >
       {loading ? <ActivityIndicator color={v.fg} /> : null}
-      <T style={{ fontFamily: F.semibold, fontSize: small ? 14 : 15.5, color: v.fg, letterSpacing: -0.15 }}>{label}</T>
+      <T style={{ fontFamily: F.semibold, fontSize: small ? 14 : 15.5, color: v.fg, letterSpacing: -0.15 }}>{tx(label)}</T>
       {icon && !loading ? <Icon name={icon} size={18} color={v.fg} /> : null}
     </Pressable>
   )
@@ -315,7 +316,7 @@ export function ActionTile({
         <Icon name={icon} size={20} color={C.onDark} />
       </View>
       <T v="label" style={{ color: C.onDark, textAlign: 'center' }}>
-        {label}
+        {tx(label)}
       </T>
     </Pressable>
   )
@@ -350,8 +351,8 @@ export function Chip({
       }}
       style={({ pressed }) => [st.chip, selected && st.chipOn, pressed && { opacity: 0.85 }]}
     >
-      <T style={{ fontFamily: F.medium, fontSize: 14.5, color: selected ? C.ink : C.onDark }}>{label}</T>
-      {sub ? <T style={{ fontSize: 12.5, lineHeight: 17, color: selected ? C.ink : C.onDark3 }}>{sub}</T> : null}
+      <T style={{ fontFamily: F.medium, fontSize: 14.5, color: selected ? C.ink : C.onDark }}>{tx(label)}</T>
+      {sub ? <T style={{ fontSize: 12.5, lineHeight: 17, color: selected ? C.ink : C.onDark3 }}>{tx(sub)}</T> : null}
     </Pressable>
   )
 }
@@ -383,7 +384,7 @@ export function Segmented<K extends string>({
           }}
           style={[st.segItem, value === o.key && st.segOn]}
         >
-          <T style={{ fontFamily: F.medium, fontSize: 14.5, color: value === o.key ? C.ink : C.onDark2 }}>{o.label}</T>
+          <T style={{ fontFamily: F.medium, fontSize: 14.5, color: value === o.key ? C.ink : C.onDark2 }}>{tx(o.label)}</T>
         </Pressable>
       ))}
     </View>
@@ -422,9 +423,9 @@ export function Toggle({
     >
       <View style={{ flex: 1, gap: 2 }}>
         <T v="h3" style={{ fontSize: 15.5 }}>
-          {label}
+          {tx(label)}
         </T>
-        {detail ? <T v="small">{detail}</T> : null}
+        {detail ? <T v="small">{tx(detail)}</T> : null}
       </View>
       <View style={[st.switch, value && { backgroundColor: C.accent, borderColor: C.accent }]}>
         <View style={[st.knob, value && { transform: [{ translateX: 20 }], backgroundColor: C.white }]} />
@@ -465,10 +466,10 @@ export function Checkbox({
           {value ? <Icon name="check" size={16} color={C.ink} /> : null}
         </View>
         <T v="muted" style={{ flex: 1 }}>
-          {label}
+          {tx(label)}
         </T>
       </Pressable>
-      {error ? <T style={st.err}>{error}</T> : null}
+      {error ? <T style={st.err}>{tx(error)}</T> : null}
     </View>
   )
 }
@@ -484,7 +485,7 @@ export const Field = forwardRef<InputRef, TextInputProps & { label: string; erro
   const st = kit(C)
   return (
     <View style={{ gap: 7 }}>
-      <T v="label">{label}</T>
+      <T v="label">{tx(label)}</T>
       <View style={[st.input, !!error && { borderColor: C.danger }]}>
         {prefix ? <T style={{ fontFamily: F.medium, fontSize: 17, color: C.onDark2 }}>{prefix}</T> : null}
         <TextInput
@@ -498,10 +499,10 @@ export const Field = forwardRef<InputRef, TextInputProps & { label: string; erro
       </View>
       {error ? (
         <T style={st.err} accessibilityLiveRegion="polite">
-          {error}
+          {tx(error)}
         </T>
       ) : hint ? (
-        <T v="fine">{hint}</T>
+        <T v="fine">{tx(hint)}</T>
       ) : null}
     </View>
   )
@@ -536,10 +537,10 @@ export function Notice({
     >
       <Icon name={map.icon} size={18} color={map.fg} />
       <View style={{ flex: 1, gap: 4 }}>
-        {title ? <T style={{ fontFamily: F.semibold, fontSize: 14.5, color: map.fg }}>{title}</T> : null}
+        {title ? <T style={{ fontFamily: F.semibold, fontSize: 14.5, color: map.fg }}>{tx(title)}</T> : null}
         {typeof children === 'string' ? (
           <T v="muted" style={{ fontSize: 14 }}>
-            {children}
+            {tx(children)}
           </T>
         ) : (
           children
@@ -567,7 +568,7 @@ export function Skeleton({ height = 18, width = '100%', radius = 8 }: { height?:
   return <Animated.View style={{ height, width, borderRadius: radius, backgroundColor: C.track, opacity: a }} />
 }
 
-export function LoadingScreen({ label = 'Loading your account…' }: { label?: string }) {
+export function LoadingScreen({ label = tr('Loading your account…') }: { label?: string }) {
   return (
     <Screen testID="loading">
       <View accessibilityLabel={label} accessibilityRole="progressbar" style={{ gap: S.lg }}>
@@ -586,18 +587,18 @@ export function LoadingScreen({ label = 'Loading your account…' }: { label?: s
           <Skeleton height={120} />
         </Glass>
         <T v="small" style={{ textAlign: 'center' }}>
-          {label}
+          {tx(label)}
         </T>
       </View>
     </Screen>
   )
 }
 
-export function ErrorState({ error, onRetry, title = 'We couldn’t load this' }: { error: unknown; onRetry?: () => void; title?: string }) {
+export function ErrorState({ error, onRetry, title = tr('We couldn’t load this') }: { error: unknown; onRetry?: () => void; title?: string }) {
   const C = useColors()
   const st = kit(C)
   const offline = (error as { offline?: boolean })?.offline
-  const msg = (error as { message?: string })?.message ?? 'Something went wrong.'
+  const msg = (error as { message?: string })?.message ?? tr('Something went wrong.')
   return (
     <Screen testID="error-state">
       <Glass>
@@ -606,12 +607,14 @@ export function ErrorState({ error, onRetry, title = 'We couldn’t load this' }
             <Icon name={offline ? 'globe' : 'alert'} size={26} color={offline ? C.warn : C.danger} />
           </View>
           <T v="h2" style={{ textAlign: 'center' }}>
-            {offline ? 'Can’t reach Kalo' : title}
+            {offline ? tr('Can’t reach Kalo') : title}
           </T>
           <T v="muted" style={{ textAlign: 'center' }}>
-            {offline ? 'You might be offline, or the Kalo API isn’t running yet. Your money is safe: nothing changes until the server confirms it.' : msg}
+            {offline
+              ? tr('You might be offline, or the Kalo API isn’t running yet. Your money is safe: nothing changes until the server confirms it.')
+              : tx(msg)}
           </T>
-          {onRetry ? <Button testID="retry" label="Try again" icon="repeat" onPress={onRetry} style={{ alignSelf: 'stretch', marginTop: S.sm }} /> : null}
+          {onRetry ? <Button testID="retry" label={tr('Try again')} icon="repeat" onPress={onRetry} style={{ alignSelf: 'stretch', marginTop: S.sm }} /> : null}
         </View>
       </Glass>
     </Screen>
@@ -626,9 +629,9 @@ export function Empty({ icon, title, body, action }: { icon: IconName; title: st
       <View style={st.tileIcon}>
         <Icon name={icon} size={20} color={C.onDark2} />
       </View>
-      <T v="h3">{title}</T>
+      <T v="h3">{tx(title)}</T>
       <T v="muted" style={{ textAlign: 'center' }}>
-        {body}
+        {tx(body)}
       </T>
       {action}
     </View>

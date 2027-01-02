@@ -3,6 +3,7 @@ import { TAP } from '@/theme/tokens'
 import { useTheme } from '@/theme/ThemeProvider'
 import { Icon } from './Icon'
 import { tap } from './ui'
+import { tr } from '@/i18n'
 
 /** Compact sun/moon control for headers. Light is the default. */
 export function ThemeToggle({ testID = 'theme-toggle' }: { testID?: string }) {
@@ -12,7 +13,7 @@ export function ThemeToggle({ testID = 'theme-toggle' }: { testID?: string }) {
     <Pressable
       testID={testID}
       accessibilityRole="button"
-      accessibilityLabel={dark ? 'Switch to light mode' : 'Switch to dark mode'}
+      accessibilityLabel={dark ? tr('Switch to light mode') : tr('Switch to dark mode')}
       onPress={() => {
         tap()
         toggle()

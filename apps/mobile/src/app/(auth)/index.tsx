@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react'
 import { Animated, Easing, Pressable, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Logo } from '@/components/Brand'
+import { LanguageButton } from '@/components/LanguagePicker'
 import { whenIntroDone } from '@/components/IntroSplash'
 import { useReducedMotion } from '@/lib/reducedMotion'
 import { WelcomeVideo } from '@/components/WelcomeVideo'
@@ -12,6 +13,7 @@ import { useHealth } from '@/lib/queries'
 import { darkColors, F, R, S, TAP } from '@/theme/tokens'
 import { T } from '@/components/Text'
 import { tap } from '@/components/ui'
+import { tr, useLanguage } from '@/i18n'
 
 const C = darkColors
 
@@ -46,6 +48,7 @@ function useSloganFade(count: number) {
 }
 
 export default function Welcome() {
+  useLanguage()
   const health = useHealth()
   const insets = useSafeAreaInsets()
   const [payIn, timeIn, subIn] = useSloganFade(3)
@@ -59,6 +62,9 @@ export default function Welcome() {
         locations={[0, 0.35, 0.72, 1]}
         style={StyleSheet.absoluteFill}
       />
+      <View style={{ position: 'absolute', top: insets.top + S.md, right: S.lg, zIndex: 2 }}>
+        <LanguageButton tone="onVideo" testID="language-button-welcome" />
+      </View>
       <View
         style={{
           flex: 1,
@@ -74,19 +80,20 @@ export default function Welcome() {
             testID="welcome-tagline"
             accessible
             accessibilityRole="header"
-            accessibilityLabel="Your pay. Your time."
+            accessibilityLabel={tr('Your pay. Your time.')}
             style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: 7 }}
           >
             <Animated.View style={{ opacity: payIn }}>
-              <T style={sloganStyle}>Your pay.</T>
+              <T style={sloganStyle}>{tr('Your pay.')}</T>
             </Animated.View>
             <Animated.View style={{ opacity: timeIn }}>
-              <T style={sloganStyle}>Your time.</T>
+              <T style={sloganStyle}>{tr('Your time.')}</T>
             </Animated.View>
           </View>
           <Animated.View style={{ opacity: subIn, marginTop: -S.xs }}>
             <T testID="welcome-subline" style={{ fontFamily: F.regular, fontSize: 15, lineHeight: 20, color: C.onDark2, textAlign: 'center' }}>
-              Built for everyone.
+              {' '}
+              {tr('Built for everyone.')}{' '}
             </T>
           </Animated.View>
         </View>
@@ -98,7 +105,7 @@ export default function Welcome() {
               style={{ padding: S.md, borderRadius: R.md, backgroundColor: 'rgba(0,0,0,0.55)', borderWidth: 1, borderColor: C.line2 }}
             >
               <T style={{ fontFamily: F.medium, fontSize: 13, lineHeight: 18, color: C.warn, textAlign: 'center' }}>
-                {`Can’t reach Kalo right now. Check the API at ${API_URL}.`}
+                {tr('Can’t reach Kalo right now. Check the API at {{1}}.', { '1': API_URL })}
               </T>
             </View>
           ) : null}
@@ -106,40 +113,40 @@ export default function Welcome() {
           <Pressable
             testID="cta-signup"
             accessibilityRole="button"
-            accessibilityLabel="Sign up"
+            accessibilityLabel={tr('Sign up')}
             onPress={() => {
               tap()
               router.push('/signup')
             }}
             style={({ pressed }) => [styles.primary, pressed && { opacity: 0.9, transform: [{ scale: 0.98 }] }]}
           >
-            <T style={{ fontFamily: F.semibold, fontSize: 16, color: '#111111' }}>Sign up</T>
+            <T style={{ fontFamily: F.semibold, fontSize: 16, color: '#111111' }}>{tr('Sign up')}</T>
           </Pressable>
 
           <Pressable
             testID="cta-demo"
             accessibilityRole="button"
-            accessibilityLabel="Try demo"
+            accessibilityLabel={tr('Try demo')}
             onPress={() => {
               tap()
               router.push('/signup')
             }}
             style={({ pressed }) => [styles.secondary, pressed && { opacity: 0.9 }]}
           >
-            <T style={{ fontFamily: F.semibold, fontSize: 16, color: C.onDark }}>Try demo</T>
+            <T style={{ fontFamily: F.semibold, fontSize: 16, color: C.onDark }}>{tr('Try demo')}</T>
           </Pressable>
 
           <Pressable
             testID="cta-login"
             accessibilityRole="link"
-            accessibilityLabel="Log in"
+            accessibilityLabel={tr('Log in')}
             onPress={() => {
               tap()
               router.push('/login')
             }}
             style={{ minHeight: TAP, alignItems: 'center', justifyContent: 'center' }}
           >
-            <T style={{ fontFamily: F.medium, fontSize: 15, color: C.onDark }}>Log in</T>
+            <T style={{ fontFamily: F.medium, fontSize: 15, color: C.onDark }}>{tr('Log in')}</T>
           </Pressable>
         </View>
       </View>

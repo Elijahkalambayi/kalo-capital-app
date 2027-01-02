@@ -1,5 +1,5 @@
 import type { ActivityDTO, ActivityKind, EarnedPayDTO, StateDTO } from '@kalo/shared'
-import { formatSignedMoney } from '@kalo/shared'
+import { signedGbp } from '@/lib/format'
 import type { ReactNode } from 'react'
 import { View } from 'react-native'
 import { useToast } from '@/components/chrome'
@@ -11,19 +11,20 @@ import { S } from '@/theme/tokens'
 import { Icon, type IconName } from './Icon'
 import { T } from './Text'
 import { Button, ErrorState, Glass, LoadingScreen, Row } from './ui'
+import { tr, tx, txMonth } from '@/i18n'
 
 /** Current Anytime Pay fee, including the regular-user and Kalo Pot discounts. */
 export function FeeRate({ e }: { e: Pick<EarnedPayDTO, 'feeLabel' | 'feeRule' | 'feeNudge'> }) {
   return (
     <Glass testID="earned-fee-rate">
-      <T v="eyebrow">Your Anytime Pay fee</T>
+      <T v="eyebrow">{tr('Your Anytime Pay fee')}</T>
       <T v="h3" testID="earned-fee-label">
-        {e.feeLabel}
+        {tx(e.feeLabel)}
       </T>
-      <T v="small">{e.feeRule}</T>
+      <T v="small">{tx(e.feeRule)}</T>
       {e.feeNudge ? (
         <T v="small" testID="earned-fee-nudge">
-          {e.feeNudge}
+          {tx(e.feeNudge)}
         </T>
       ) : null}
     </Glass>
@@ -82,15 +83,15 @@ export function ActivityRow({ a, hide }: { a: ActivityDTO; hide?: boolean }) {
       </View>
       <View style={{ flex: 1, gap: 1 }}>
         <T v="body" style={{ fontSize: 15, color: C.onDark }} numberOfLines={1}>
-          {a.title}
+          {tx(a.title)}
         </T>
         <T v="small" numberOfLines={3}>
-          {[a.detail, a.monthLabel].filter(Boolean).join(' · ')}
+          {[a.detail ? tx(a.detail) : null, a.monthLabel ? txMonth(a.monthLabel) : null].filter(Boolean).join(' · ')}
         </T>
       </View>
       {a.amount !== null && a.amount !== 0 ? (
         <T v="num" style={{ fontSize: 15, color: tone }}>
-          {hide ? '•••' : formatSignedMoney(a.amount, a.currency)}
+          {hide ? '•••' : signedGbp(a.amount, a.currency)}
         </T>
       ) : null}
     </Row>
@@ -113,29 +114,31 @@ export function AdvanceMonth({ s, compact }: { s: StateDTO; compact?: boolean })
       {
         onSuccess: (r) => {
           const x = r.result
-          const parts = [`Now ${x.label}.`]
-          if (x.repaymentsReceived > 0) parts.push(`${gbp(x.repaymentsReceived)} repaid to you.`)
-          if (x.instalmentsAutopaid > 0) parts.push('Instalment paid by autopay.')
-          if (x.instalmentsMissed > 0) parts.push('An instalment was missed.')
-          if (x.repaymentsReceived > 0) parts.push('Estimated return, not guaranteed.')
+          const parts = [tr('Now {{1}}.', { '1': x.label })]
+          if (x.repaymentsReceived > 0) parts.push(tr('{{1}} repaid to you.', { '1': gbp(x.repaymentsReceived) }))
+          if (x.instalmentsAutopaid > 0) parts.push(tr('Instalment paid by autopay.'))
+          if (x.instalmentsMissed > 0) parts.push(tr('An instalment was missed.'))
+          if (x.repaymentsReceived > 0) parts.push(tr('Estimated return, not guaranteed.'))
           toast(parts.join(' '), x.instalmentsMissed > 0 ? 'bad' : 'good')
         },
         onError: (e) => toast(errorMessage(e), 'bad'),
       },
     )
-  if (compact) return <Button testID="advance-month" small variant="ghost" icon="forward" label="Advance a month" loading={m.isPending} onPress={go} />
+  if (compact) return <Button testID="advance-month" small variant="ghost" icon="forward" label={tr('Advance a month')} loading={m.isPending} onPress={go} />
   return (
     <Glass testID="sim-card">
       <Row style={{ justifyContent: 'space-between' }}>
         <View style={{ gap: 2, flex: 1 }}>
-          <T v="eyebrow">Simulated time</T>
+          <T v="eyebrow">{tr('Simulated time')}</T>
           <T v="h3" testID="sim-month">
-            {s.sim.label}
+            {txMonth(s.sim.label)}
           </T>
-          <T v="small">Skip ahead to payday, when early pay comes off and any pot share arrives. Returns are not guaranteed. This is test money only.</T>
+          <T v="small">
+            {tr('Skip ahead to payday, when early pay comes off and any pot share arrives. Returns are not guaranteed. This is test money only.')}
+          </T>
         </View>
       </Row>
-      <Button testID="advance-month" variant="ghost" icon="forward" label="Advance a month" loading={m.isPending} onPress={go} />
+      <Button testID="advance-month" variant="ghost" icon="forward" label={tr('Advance a month')} loading={m.isPending} onPress={go} />
     </Glass>
   )
 }

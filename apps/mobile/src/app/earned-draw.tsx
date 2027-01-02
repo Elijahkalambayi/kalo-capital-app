@@ -15,11 +15,13 @@ import { gbp, earnedPayHours } from '@/lib/format'
 import { useKaloMutation } from '@/lib/queries'
 import { useColors } from '@/theme/ThemeProvider'
 import { S } from '@/theme/tokens'
+import { tr, tx, useLanguage } from '@/i18n'
 
 export default function EarnedDraw() {
+  useLanguage()
   return (
     <View style={{ flex: 1 }}>
-      <Header title="Take earned pay" close />
+      <Header title={tr('Take earned pay')} close />
       <WithState>
         {(s) =>
           s.earnedPay.linked ? (
@@ -28,9 +30,9 @@ export default function EarnedDraw() {
             <Screen>
               <Empty
                 icon="briefcase"
-                title="Link work first"
-                body="Connect your job with an employer invite code so Kalo can see finished shifts."
-                action={<Button small label="Connect Your Job" onPress={() => router.replace('/connect-job')} />}
+                title={tr('Link work first')}
+                body={tr('Connect your job with an employer invite code so Kalo can see finished shifts.')}
+                action={<Button small label={tr('Connect Your Job')} onPress={() => router.replace('/connect-job')} />}
               />
             </Screen>
           )
@@ -57,11 +59,11 @@ function Draw({ s }: { s: StateDTO }) {
   const previewDraw = parsed.ok ? parsed.amount : 0
   const previewFee = previewDraw ? earnedAccessFee(previewDraw, e.feeTier) : 0
   const remainingAfter = Math.max(0, e.expectedPay - e.drawn - e.feesOwed - previewDraw - previewFee)
-  const checked = checkAmount(raw, s.limits.minEarnedDraw, e.availableNow, 'That’s more than your earned pay available now')
+  const checked = checkAmount(raw, s.limits.minEarnedDraw, e.availableNow, tr('That’s more than your earned pay available now'))
 
   const submit = () => {
     setForm(null)
-    const v = checkAmount(raw, s.limits.minEarnedDraw, e.availableNow, 'That’s more than you can take right now')
+    const v = checkAmount(raw, s.limits.minEarnedDraw, e.availableNow, tr('That’s more than you can take right now'))
     if (!v.ok) return setError(v.error)
     if (!confirming) {
       setConfirming(true)
@@ -81,7 +83,9 @@ function Draw({ s }: { s: StateDTO }) {
           toast(r.message)
         },
         onError: (err) =>
-          err instanceof ApiError && err.fields.amount ? setError(err.fields.amount) : setForm(err instanceof ApiError ? err.message : 'Something went wrong.'),
+          err instanceof ApiError && err.fields.amount
+            ? setError(err.fields.amount)
+            : setForm(err instanceof ApiError ? err.message : tr('Something went wrong.')),
       },
     )
   }
@@ -92,20 +96,21 @@ function Draw({ s }: { s: StateDTO }) {
         <Glass>
           <View style={{ alignItems: 'center', gap: S.md, paddingVertical: S.md }}>
             <Icon name="check" size={32} color={C.accentHi} />
-            <T v="h2">Pay added to your wallet</T>
+            <T v="h2">{tr('Pay added to your wallet')}</T>
             <T v="muted" style={{ textAlign: 'center' }}>
-              Test money is in your wallet. The draw and fee come off payday.
+              {' '}
+              {tr('Test money is in your wallet. The draw and fee come off payday.')}{' '}
             </T>
           </View>
-          <KV k="Added to wallet" v={gbp(done.amount)} strong />
-          <KV k={done.feeLabel} v={gbp(done.fee)} testID="earned-confirm-fee" />
-          <KV k="Comes off payday" v={gbp(done.deduction)} />
-          <KV k="Left on payday" v={gbp(done.remaining)} testID="earned-confirm-remaining" />
+          <KV k={tr('Added to wallet')} v={gbp(done.amount)} strong />
+          <KV k={tx(done.feeLabel)} v={gbp(done.fee)} testID="earned-confirm-fee" />
+          <KV k={tr('Comes off payday')} v={gbp(done.deduction)} />
+          <KV k={tr('Left on payday')} v={gbp(done.remaining)} testID="earned-confirm-remaining" />
         </Glass>
         <TermsReminder testID="earned-terms">
-          {`${e.feeLabel}. The fee does not grow like a payday loan. It comes off your next regular paycheck. Test money only.`}
+          {tr('{{1}}. The fee does not grow like a payday loan. It comes off your next regular paycheck. Test money only.', { '1': tx(e.feeLabel) })}
         </TermsReminder>
-        <Button label="Done" onPress={() => router.back()} />
+        <Button label={tr('Done')} onPress={() => router.back()} />
       </Screen>
     )
   }
@@ -115,18 +120,20 @@ function Draw({ s }: { s: StateDTO }) {
     return (
       <Screen testID="earned-draw-confirm" padTop={false}>
         <Glass>
-          <T v="eyebrow">Check this draw</T>
-          <T v="h2">Draw {gbp(checked.amount)}?</T>
-          <T v="muted">The fee is shown up front. This prototype does not move real wages.</T>
-          <KV k="Amount" v={gbp(checked.amount)} strong />
-          <KV k={e.feeLabel} v={gbp(fee)} testID="earned-fee" />
-          <KV k="Added to wallet" v={gbp(checked.amount)} />
-          <KV k="Coming off payday" v={gbp(checked.amount + fee)} />
-          <KV k="Left on payday after this" v={gbp(Math.max(0, e.expectedPay - e.drawn - e.feesOwed - checked.amount - fee))} />
+          <T v="eyebrow">{tr('Check this draw')}</T>
+          <T v="h2">
+            {tr('Draw')} {gbp(checked.amount)}?
+          </T>
+          <T v="muted">{tr('The fee is shown up front. This prototype does not move real wages.')}</T>
+          <KV k={tr('Amount')} v={gbp(checked.amount)} strong />
+          <KV k={tx(e.feeLabel)} v={gbp(fee)} testID="earned-fee" />
+          <KV k={tr('Added to wallet')} v={gbp(checked.amount)} />
+          <KV k={tr('Coming off payday')} v={gbp(checked.amount + fee)} />
+          <KV k={tr('Left on payday after this')} v={gbp(Math.max(0, e.expectedPay - e.drawn - e.feesOwed - checked.amount - fee))} />
         </Glass>
         {form ? <Notice tone="bad">{form}</Notice> : null}
-        <Button testID="earned-confirm-submit" label="Confirm draw" icon="arrowRight" loading={m.isPending} onPress={submit} />
-        <Button variant="ghost" label="Change amount" onPress={() => setConfirming(false)} />
+        <Button testID="earned-confirm-submit" label={tr('Confirm draw')} icon="arrowRight" loading={m.isPending} onPress={submit} />
+        <Button variant="ghost" label={tr('Change amount')} onPress={() => setConfirming(false)} />
       </Screen>
     )
   }
@@ -134,42 +141,45 @@ function Draw({ s }: { s: StateDTO }) {
   return (
     <Screen testID="earned-draw-screen" padTop={false}>
       <View style={{ gap: 4 }}>
-        <T v="title">Get paid now</T>
-        <T v="muted">Enter how much of your available earned pay to draw. You will see the fee before you confirm.</T>
+        <T v="title">{tr('Get paid now')}</T>
+        <T v="muted">{tr('Enter how much of your available earned pay to draw. You will see the fee before you confirm.')}</T>
       </View>
       <Glass>
-        <T v="eyebrow">Ready to take now</T>
+        <T v="eyebrow">{tr('Ready to take now')}</T>
         <T v="display" style={{ fontSize: 32 }} testID="earned-draw-available">
           {gbp(e.availableNow)}
         </T>
-        {e.unlockHint ? <T v="small">{e.unlockHint}</T> : null}
-        <KV k="Finished shifts" v={String(e.completedShifts)} />
-        <KV k="Pay from finished shifts" v={gbp(e.verifiedEarnings)} />
-        <KV k="Tips and bonuses wait for payday" v={gbp(e.excludedTips + e.excludedBonuses)} />
-        <KV k="Your safety limit" v={`${e.mandatoryCapPercent}%`} />
-        <KV k="Your own lower limit" v={`${e.optionalCapPercent}%`} />
-        <KV k="You can take up to" v={`${e.capPercent}% of ${e.window}`} />
-        <KV k="Already taken" v={gbp(e.drawnInWindow)} />
-        <KV k="Hours worked" v={earnedPayHours(e.windows.find((w) => w.window === e.window)?.hoursHundredths ?? 0)} />
+        {e.unlockHint ? <T v="small">{tx(e.unlockHint)}</T> : null}
+        <KV k={tr('Finished shifts')} v={String(e.completedShifts)} />
+        <KV k={tr('Pay from finished shifts')} v={gbp(e.verifiedEarnings)} />
+        <KV k={tr('Tips and bonuses wait for payday')} v={gbp(e.excludedTips + e.excludedBonuses)} />
+        <KV k={tr('Your safety limit')} v={`${e.mandatoryCapPercent}%`} />
+        <KV k={tr('Your own lower limit')} v={`${e.optionalCapPercent}%`} />
+        <KV k={tr('You can take up to')} v={tr('{{1}}% of {{2}}', { '1': e.capPercent, '2': e.window })} />
+        <KV k={tr('Already taken')} v={gbp(e.drawnInWindow)} />
+        <KV k={tr('Hours worked')} v={earnedPayHours(e.windows.find((w) => w.window === e.window)?.hoursHundredths ?? 0)} />
         {e.recommendFifty ? (
           <T v="small" testID="earned-draw-recommend">
-            We recommend not taking more than 50% of daily or weekly earnings, even if your safety limit is 75%.
+            {' '}
+            {tr('We recommend not taking more than 50% of daily or weekly earnings, even if your safety limit is 75%.')}{' '}
           </T>
         ) : (
-          <T v="small">Your yearly pay is at or below the living-wage line, so Anytime Pay cannot go above 50%.</T>
+          <T v="small">{tr('Your yearly pay is at or below the living-wage line, so Anytime Pay cannot go above 50%.')}</T>
         )}
       </Glass>
       <FeeRate e={e} />
       <Glass testID="payday-breakdown">
-        <T v="h3">What comes off payday</T>
-        <KV k="Expected payday" v={gbp(e.expectedPay)} />
-        <KV k="Taken so far" v={gbp(e.drawn)} />
-        <KV k="Fees so far" v={gbp(e.feesOwed)} />
-        <KV k="This time" v={previewDraw ? gbp(previewDraw) : '—'} />
-        <KV k={e.feeLabel} v={previewFee ? gbp(previewFee) : e.feeLabel} testID="earned-fee" />
-        <KV k="Left on payday" v={gbp(remainingAfter)} strong />
-        <T v="fine">{lessonById('fee').body} Tips and bonuses arrive in this paycheck. This demo does not move real wages.</T>
-        <TermsReminder testID="earned-draw-terms">{`${e.feeRule} See the Terms for the full Anytime Pay rules.`}</TermsReminder>
+        <T v="h3">{tr('What comes off payday')}</T>
+        <KV k={tr('Expected payday')} v={gbp(e.expectedPay)} />
+        <KV k={tr('Taken so far')} v={gbp(e.drawn)} />
+        <KV k={tr('Fees so far')} v={gbp(e.feesOwed)} />
+        <KV k={tr('This time')} v={previewDraw ? gbp(previewDraw) : '—'} />
+        <KV k={tx(e.feeLabel)} v={previewFee ? gbp(previewFee) : tx(e.feeLabel)} testID="earned-fee" />
+        <KV k={tr('Left on payday')} v={gbp(remainingAfter)} strong />
+        <T v="fine">
+          {tx(lessonById('fee').body)} {tr('Tips and bonuses arrive in this paycheck. This demo does not move real wages.')}
+        </T>
+        <TermsReminder testID="earned-draw-terms">{tr('{{1}} See the Terms for the full Anytime Pay rules.', { '1': tx(e.feeRule) })}</TermsReminder>
       </Glass>
       <AmountInput
         testID="earned-amount"
@@ -177,12 +187,12 @@ function Draw({ s }: { s: StateDTO }) {
         onChange={(t) => (setRaw(t), setError(undefined), setConfirming(false))}
         error={error}
         quick={[500, 1000, 2500, e.availableNow].filter((v, i, a) => v <= e.availableNow && a.indexOf(v) === i)}
-        hint={`From ${gbp(s.limits.minEarnedDraw)}. Paid from the Kalo Pot. Comes off payday.`}
+        hint={tr('From {{1}}. Paid from the Kalo Pot. Comes off payday.', { '1': gbp(s.limits.minEarnedDraw) })}
       />
       {form ? <Notice tone="bad">{form}</Notice> : null}
       <Button
         testID="earned-submit"
-        label="Review draw"
+        label={tr('Review draw')}
         icon="arrowRight"
         loading={m.isPending}
         onPress={submit}

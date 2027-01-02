@@ -14,13 +14,14 @@ import { gbp } from '@/lib/format'
 import { useAppState, useKaloMutation } from '@/lib/queries'
 import { useColors } from '@/theme/ThemeProvider'
 import { S } from '@/theme/tokens'
+import { tr } from '@/i18n'
 
 type Kind = 'deposit' | 'withdraw'
 
 export function MoneyMovementScreen({ kind }: { kind: Kind }) {
   return (
     <View style={{ flex: 1 }}>
-      <Header title={kind === 'deposit' ? 'Add test money' : 'Withdraw'} close />
+      <Header title={kind === 'deposit' ? tr('Add test money') : tr('Withdraw')} close />
       <WithState>{(s) => <Form kind={kind} s={s} />}</WithState>
     </View>
   )
@@ -42,9 +43,9 @@ function Form({ kind, s }: { kind: Kind; s: StateDTO }) {
   const maxReason =
     kind === 'deposit'
       ? L.maxWallet - s.balances.wallet <= 0
-        ? 'Your wallet is at the £10,000 demo limit.'
-        : 'That’s over the limit'
-      : 'That’s more than your wallet balance'
+        ? tr('Your wallet is at the £10,000 demo limit.')
+        : tr('That’s over the limit')
+      : tr('That’s more than your wallet balance')
   const min = kind === 'deposit' ? L.minDeposit : 1
   const parsed = checkAmount(raw, min, max, maxReason)
 
@@ -65,17 +66,17 @@ function Form({ kind, s }: { kind: Kind; s: StateDTO }) {
           if (p.status === 'settled') {
             if (kind === 'withdraw') setSuccess({ amount: p.amount })
             else {
-              toast(`${gbp(p.amount)} added to your wallet.`)
+              toast(tr('{{1}} added to your wallet.', { '1': gbp(p.amount) }))
               router.back()
             }
           } else if (p.status === 'failed') {
             setConfirming(false)
-            setForm({ msg: p.failureReason ?? 'The payment was declined.', retryable: false })
+            setForm({ msg: p.failureReason ?? tr('The payment was declined.'), retryable: false })
           } else setPaymentId(p.id)
         },
         onError: (e) => {
           if (e instanceof ApiError && e.code === 'validation_failed' && e.fields.amount) setError(e.fields.amount)
-          else setForm({ msg: e instanceof ApiError ? e.message : 'Something went wrong.', retryable: e instanceof ApiError && e.retryable })
+          else setForm({ msg: e instanceof ApiError ? e.message : tr('Something went wrong.'), retryable: e instanceof ApiError && e.retryable })
         },
       },
     )
@@ -90,18 +91,19 @@ function Form({ kind, s }: { kind: Kind; s: StateDTO }) {
           <View style={{ alignItems: 'center', gap: S.md, paddingVertical: S.lg }}>
             <Icon name="check" size={32} color={C.accentHi} />
             <T v="h2" style={{ textAlign: 'center' }}>
-              Withdrawal sent
+              {' '}
+              {tr('Withdrawal sent')}{' '}
             </T>
             <T v="muted" style={{ textAlign: 'center' }}>
-              {gbp(success.amount)} of test money left your wallet. This prototype does not move real money.
+              {tr('{{1}} of test money left your wallet. This prototype does not move real money.', { '1': gbp(success.amount) })}{' '}
             </T>
           </View>
-          <KV k="Amount" v={gbp(success.amount)} strong />
-          <KV k="Fee" v={gbp(0)} />
-          <KV k="Wallet now" v={gbp(s.balances.wallet)} />
-          <T v="small">You can check this movement in Wallet activity. Test money only.</T>
+          <KV k={tr('Amount')} v={gbp(success.amount)} strong />
+          <KV k={tr('Fee')} v={gbp(0)} />
+          <KV k={tr('Wallet now')} v={gbp(s.balances.wallet)} />
+          <T v="small">{tr('You can check this movement in Wallet activity. Test money only.')}</T>
         </Glass>
-        <Button testID="withdraw-success-done" label="Done" onPress={() => router.back()} />
+        <Button testID="withdraw-success-done" label={tr('Done')} onPress={() => router.back()} />
       </Screen>
     )
   }
@@ -110,21 +112,23 @@ function Form({ kind, s }: { kind: Kind; s: StateDTO }) {
     return (
       <Screen testID="withdraw-confirm" padTop={false}>
         <Glass>
-          <T v="eyebrow">Check this withdrawal</T>
-          <T v="h2">Send {gbp(parsed.amount)}?</T>
-          <T v="muted">This moves simulated test money only. No bank details are needed.</T>
-          <KV k="Amount" v={gbp(parsed.amount)} strong />
-          <KV k="Fee" v={`${gbp(0)} · no fee`} testID="withdraw-fee" />
-          <KV k="You receive" v={gbp(parsed.amount)} />
-          <KV k="Wallet after" v={gbp(s.balances.wallet - parsed.amount)} />
+          <T v="eyebrow">{tr('Check this withdrawal')}</T>
+          <T v="h2">
+            {tr('Send')} {gbp(parsed.amount)}?
+          </T>
+          <T v="muted">{tr('This moves simulated test money only. No bank details are needed.')}</T>
+          <KV k={tr('Amount')} v={gbp(parsed.amount)} strong />
+          <KV k={tr('Fee')} v={tr('{{1}} · no fee', { '1': gbp(0) })} testID="withdraw-fee" />
+          <KV k={tr('You receive')} v={gbp(parsed.amount)} />
+          <KV k={tr('Wallet after')} v={gbp(s.balances.wallet - parsed.amount)} />
         </Glass>
         {form ? (
-          <Notice testID="withdraw-error" tone="bad" title={form.retryable ? 'Temporarily unavailable' : 'Couldn’t complete that'}>
+          <Notice testID="withdraw-error" tone="bad" title={form.retryable ? tr('Temporarily unavailable') : tr('Couldn’t complete that')}>
             {form.msg}
           </Notice>
         ) : null}
-        <Button testID="withdraw-confirm-submit" label="Confirm withdrawal" icon="arrowRight" loading={m.isPending} onPress={submit} />
-        <Button variant="ghost" label="Change amount" onPress={() => setConfirming(false)} />
+        <Button testID="withdraw-confirm-submit" label={tr('Confirm withdrawal')} icon="arrowRight" loading={m.isPending} onPress={submit} />
+        <Button variant="ghost" label={tr('Change amount')} onPress={() => setConfirming(false)} />
       </Screen>
     )
   }
@@ -133,17 +137,17 @@ function Form({ kind, s }: { kind: Kind; s: StateDTO }) {
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <Screen testID={`${kind}-screen`} padTop={false}>
         <View style={{ gap: 4 }}>
-          <T v="title">{kind === 'deposit' ? 'Add test money' : 'Withdraw test money'}</T>
+          <T v="title">{kind === 'deposit' ? tr('Add test money') : tr('Withdraw test money')}</T>
           <T v="muted">
             {kind === 'deposit'
-              ? 'Top up your demo wallet. This is simulated money, not a real bank payment.'
-              : 'Move test money out of your wallet. Enter an amount, check the fee, then confirm.'}
+              ? tr('Top up your demo wallet. This is simulated money, not a real bank payment.')
+              : tr('Move test money out of your wallet. Enter an amount, check the fee, then confirm.')}
           </T>
         </View>
         <Glass>
-          <KV k="Wallet balance" v={gbp(s.balances.wallet)} testID={`${kind}-wallet`} />
-          {kind === 'withdraw' && s.balances.pendingWithdrawals > 0 ? <KV k="Withdrawals in progress" v={gbp(s.balances.pendingWithdrawals)} /> : null}
-          {kind === 'withdraw' ? <KV k="Fee" v="No fee" testID="withdraw-fee" /> : null}
+          <KV k={tr('Wallet balance')} v={gbp(s.balances.wallet)} testID={`${kind}-wallet`} />
+          {kind === 'withdraw' && s.balances.pendingWithdrawals > 0 ? <KV k={tr('Withdrawals in progress')} v={gbp(s.balances.pendingWithdrawals)} /> : null}
+          {kind === 'withdraw' ? <KV k={tr('Fee')} v={tr('No fee')} testID="withdraw-fee" /> : null}
         </Glass>
         <AmountInput
           testID={`${kind}-amount`}
@@ -156,17 +160,19 @@ function Form({ kind, s }: { kind: Kind; s: StateDTO }) {
               : [100, 500, 1000, Math.max(100, s.balances.wallet)].filter((v, i, a) => v <= Math.max(s.balances.wallet, 100) && a.indexOf(v) === i)
           }
           hint={
-            kind === 'deposit' ? `${gbp(L.minDeposit)} to ${gbp(L.maxDeposit)} each time.` : 'This sends test money back to your pretend bank. There is no fee.'
+            kind === 'deposit'
+              ? tr('{{1}} to {{2}} each time.', { '1': gbp(L.minDeposit), '2': gbp(L.maxDeposit) })
+              : tr('This sends test money back to your pretend bank. There is no fee.')
           }
         />
         {form ? (
-          <Notice testID={`${kind}-error`} tone="bad" title={form.retryable ? 'Temporarily unavailable' : 'Couldn’t complete that'}>
+          <Notice testID={`${kind}-error`} tone="bad" title={form.retryable ? tr('Temporarily unavailable') : tr('Couldn’t complete that')}>
             {form.msg}
           </Notice>
         ) : null}
         <Button
           testID={`${kind}-submit`}
-          label={kind === 'deposit' ? 'Add money' : 'Review withdrawal'}
+          label={kind === 'deposit' ? tr('Add money') : tr('Review withdrawal')}
           icon="arrowRight"
           loading={m.isPending}
           onPress={submit}
@@ -176,12 +182,15 @@ function Form({ kind, s }: { kind: Kind; s: StateDTO }) {
             <Icon name="info" size={18} color={C.onDark2} />
             <View style={{ flex: 1, gap: 4 }}>
               <T v="h3" style={{ fontSize: 15 }}>
-                Demo tips
+                {' '}
+                {tr('Demo tips')}{' '}
               </T>
-              <T v="small">This moves test money only — no bank or card details are needed or accepted.</T>
+              <T v="small">{tr('This moves test money only — no bank or card details are needed or accepted.')}</T>
               <T v="small">
-                £13.13 is always declined. £66.66 hits a one-off outage: it stays processing and retries automatically (about a minute) — the money is never
-                lost or moved twice.
+                {' '}
+                {tr(
+                  '£13.13 is always declined. £66.66 hits a one-off outage: it stays processing and retries automatically (about a minute) — the money is never lost or moved twice.',
+                )}{' '}
               </T>
             </View>
           </Row>
@@ -204,16 +213,19 @@ function Tracking({ id, kind }: { id: string; kind: Kind }) {
         <View style={{ alignItems: 'center', gap: S.md, paddingVertical: S.lg }}>
           <Icon name={done ? 'check' : 'clock'} size={32} color={done ? C.accentHi : C.warn} />
           <T v="h2" style={{ textAlign: 'center' }}>
-            {done ? 'Payment complete' : 'Payment processing'}
+            {done ? tr('Payment complete') : tr('Payment processing')}
           </T>
           <T v="muted" style={{ textAlign: 'center' }}>
             {done
-              ? (recent?.title ?? 'Your wallet has been updated.')
-              : `The pretend money service is ${pending?.status ?? 'processing'} this ${kind}. We’ll update your balance as soon as it confirms — you can safely close this screen.`}
+              ? (recent?.title ?? tr('Your wallet has been updated.'))
+              : tr('The pretend money service is {{1}} this {{2}}. We’ll update your balance as soon as it confirms — you can safely close this screen.', {
+                  '1': pending?.status ?? 'processing',
+                  '2': kind,
+                })}
           </T>
         </View>
       </Glass>
-      <Button testID="tracking-done" label={done ? 'Done' : 'Close'} onPress={() => router.back()} />
+      <Button testID="tracking-done" label={done ? tr('Done') : tr('Close')} onPress={() => router.back()} />
     </Screen>
   )
 }

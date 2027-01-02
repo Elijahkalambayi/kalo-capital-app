@@ -5,6 +5,7 @@ import { useColors } from '@/theme/ThemeProvider'
 import { S } from '@/theme/tokens'
 import { T } from './Text'
 import { Divider, Row, Tag } from './ui'
+import { tr, txMonth } from '@/i18n'
 
 const TONE: Record<InstalmentStatus, { label: string; tone: 'neutral' | 'good' | 'warn' | 'bad' }> = {
   upcoming: { label: 'Upcoming', tone: 'neutral' },
@@ -33,9 +34,9 @@ export function Schedule({
               </T>
             </View>
             <T v="body" style={{ flex: 1, fontSize: 15 }}>
-              {r.dueLabel}
+              {txMonth(r.dueLabel)}
             </T>
-            {r.status ? <Tag tone={TONE[r.status].tone}>{TONE[r.status].label}</Tag> : null}
+            {r.status ? <Tag tone={TONE[r.status].tone}>{tr(TONE[r.status].label)}</Tag> : null}
             <T v="num" style={{ fontSize: 15, minWidth: 74, textAlign: 'right' }}>
               {gbp(r.amount)}
             </T>

@@ -26,6 +26,7 @@ import { api, errorMessage } from '@/lib/api'
 import { gbp } from '@/lib/format'
 import { useColors } from '@/theme/ThemeProvider'
 import { S } from '@/theme/tokens'
+import { tr, tx, useLanguage } from '@/i18n'
 
 const RATE_CHIPS = [1100, 1350, 1800, 2500]
 const HOUR_CHIPS = [16, 24, 32, 40]
@@ -43,6 +44,7 @@ function weeklyHoursFromState(s: StateDTO): number {
 }
 
 export default function Learn() {
+  useLanguage()
   return <WithState>{(s, refetch, refreshing) => <LearnBody s={s} refetch={refetch} refreshing={refreshing} />}</WithState>
 }
 
@@ -126,32 +128,39 @@ function LearnBody({ s, refetch, refreshing }: { s: StateDTO; refetch: () => voi
   return (
     <Screen testID="learn" onRefresh={refetch} refreshing={refreshing}>
       <View style={{ gap: 4 }}>
-        <T v="eyebrow">Learn</T>
-        <T v="title">Money, on your pay</T>
+        <T v="eyebrow">{tr('Learn')}</T>
+        <T v="title">{tr('Money, on your pay')}</T>
         <T v="muted">
-          Short, hands-on lessons that use your hourly rate. Tweak the numbers if you want to try a what-if. Educational only. This prototype uses test money
-          only.
+          {' '}
+          {tr(
+            'Short, hands-on lessons that use your hourly rate. Tweak the numbers if you want to try a what-if. Educational only. This prototype uses test money only.',
+          )}{' '}
         </T>
       </View>
 
-      <Notice tone="info" testID="learn-disclaimer" title={LEARN_COACH_TAG}>
-        {LEARN_DISCLAIMER}
+      <Notice tone="info" testID="learn-disclaimer" title={tx(LEARN_COACH_TAG)}>
+        {tx(LEARN_DISCLAIMER)}
       </Notice>
 
       <Glass testID="learn-profile">
         <Row style={{ justifyContent: 'space-between' }}>
-          <T v="eyebrow">Your pay picture</T>
-          <Tag tone="good">{profile.bracketLabel}</Tag>
+          <T v="eyebrow">{tr('Your pay picture')}</T>
+          <Tag tone="good">{tx(profile.bracketLabel)}</Tag>
         </Row>
         <T v="h3" testID="learn-annualized">
-          About {gbp(profile.annualizedPay)} a year
+          {' '}
+          {tr('About {{1}} a year', { '1': gbp(profile.annualizedPay) })}{' '}
         </T>
         <T v="muted" style={{ fontSize: 14 }}>
-          {gbp(profile.hourlyRate)} an hour · {profile.weeklyHours} hours a week · hard cap {profile.mandatoryCapPercent}%
+          {tr('{{1}} an hour · {{2}} hours a week · hard cap {{3}}%', {
+            '1': gbp(profile.hourlyRate),
+            '2': profile.weeklyHours,
+            '3': profile.mandatoryCapPercent,
+          })}
         </T>
-        <KV k="Typical shift" v={`${profile.typicalShiftHours}h · ${gbp(profile.typicalShiftPay)}`} testID="learn-typical-shift" />
-        <KV k="First buffer target" v={gbp(profile.bufferTarget)} testID="learn-buffer-target" />
-        <T v="label">Hourly rate</T>
+        <KV k={tr('Typical shift')} v={`${profile.typicalShiftHours}h · ${gbp(profile.typicalShiftPay)}`} testID="learn-typical-shift" />
+        <KV k={tr('First buffer target')} v={gbp(profile.bufferTarget)} testID="learn-buffer-target" />
+        <T v="label">{tr('Hourly rate')}</T>
         <View style={{ flexDirection: 'row', gap: S.sm, flexWrap: 'wrap' }}>
           {RATE_CHIPS.map((rate) => (
             <Chip
@@ -165,7 +174,7 @@ function LearnBody({ s, refetch, refreshing }: { s: StateDTO; refetch: () => voi
         </View>
         <Field
           testID="learn-rate-input"
-          label="Or type an hourly rate"
+          label={tr('Or type an hourly rate')}
           prefix="£"
           value={rateText}
           onChangeText={setRateText}
@@ -177,7 +186,7 @@ function LearnBody({ s, refetch, refreshing }: { s: StateDTO; refetch: () => voi
             else setRateText((hourlyRate / 100).toFixed(2).replace(/\.00$/, ''))
           }}
         />
-        <T v="label">Weekly hours</T>
+        <T v="label">{tr('Weekly hours')}</T>
         <View style={{ flexDirection: 'row', gap: S.sm, flexWrap: 'wrap' }}>
           {HOUR_CHIPS.map((hours) => (
             <Chip key={hours} testID={`learn-hours-${hours}`} label={`${hours}h`} selected={weeklyHours === hours} onPress={() => applyHours(hours)} />
@@ -185,7 +194,7 @@ function LearnBody({ s, refetch, refreshing }: { s: StateDTO; refetch: () => voi
         </View>
         <Field
           testID="learn-hours-input"
-          label="Or type weekly hours"
+          label={tr('Or type weekly hours')}
           value={hoursText}
           onChangeText={setHoursText}
           keyboardType="decimal-pad"
@@ -198,21 +207,22 @@ function LearnBody({ s, refetch, refreshing }: { s: StateDTO; refetch: () => voi
         />
         {profile.tips.map((tip) => (
           <T key={tip} v="small">
-            {tip}
+            {tx(tip)}
           </T>
         ))}
       </Glass>
 
       <Glass testID="learn-simulator">
-        <T v="eyebrow">Payday split</T>
-        <T v="h3">See cash now vs payday</T>
+        <T v="eyebrow">{tr('Payday split')}</T>
+        <T v="h3">{tr('See cash now vs payday')}</T>
         <T v="muted" style={{ fontSize: 14 }}>
-          Slide the shift and the take. Your {profile.mandatoryCapPercent}% cap is already baked in.
+          {' '}
+          {tr('Slide the shift and the take. Your {{1}}% cap is already baked in.', { '1': profile.mandatoryCapPercent })}{' '}
         </T>
-        <KV k="This shift" v={gbp(shiftEarnings)} testID="learn-shift-earnings" />
+        <KV k={tr('This shift')} v={gbp(shiftEarnings)} testID="learn-shift-earnings" />
         <LearnSlider
           testID="learn-shift-slider"
-          label="Shift earnings"
+          label={tr('Shift earnings')}
           min={Math.max(20_00, Math.floor(profile.hourlyRate * 4))}
           max={Math.max(profile.typicalShiftPay * 2, profile.hourlyRate * 12)}
           step={50}
@@ -233,10 +243,10 @@ function LearnBody({ s, refetch, refreshing }: { s: StateDTO; refetch: () => voi
             )
           })}
         </View>
-        <KV k="Take now" v={`${split.withdrawPercent}%`} testID="learn-withdraw-percent" />
+        <KV k={tr('Take now')} v={`${split.withdrawPercent}%`} testID="learn-withdraw-percent" />
         <LearnSlider
           testID="learn-percent-slider"
-          label={`Withdrawal percent, max ${profile.mandatoryCapPercent}%`}
+          label={tr('Withdrawal percent, max {{1}}%', { '1': profile.mandatoryCapPercent })}
           min={0}
           max={profile.mandatoryCapPercent}
           step={5}
@@ -250,26 +260,34 @@ function LearnBody({ s, refetch, refreshing }: { s: StateDTO; refetch: () => voi
         </View>
         {split.clamped ? (
           <T v="small" testID="learn-cap-clamp">
-            That take is above your {profile.mandatoryCapPercent}% cap, so the simulator holds it there.
+            {' '}
+            {tr('That take is above your {{1}}% cap, so the simulator holds it there.', { '1': profile.mandatoryCapPercent })}{' '}
           </T>
         ) : null}
         {profile.recommendFifty && split.withdrawPercent > 50 ? (
           <T v="small" testID="learn-keep-fifty">
-            You can take this, but keeping at least 50% for payday is the safer default.
+            {' '}
+            {tr('You can take this, but keeping at least 50% for payday is the safer default.')}{' '}
           </T>
         ) : null}
-        <KV k="Cash now" v={gbp(split.cashNow)} strong testID="learn-cash-now" />
-        <KV k={`Fee (${FEE_TIER_RULES[feeTier].percentLabel}, max ${FEE_TIER_RULES[feeTier].capLabel})`} v={gbp(split.fee)} testID="learn-fee" />
-        <KV k="Still lands on payday" v={gbp(split.paydayRemaining)} testID="learn-payday-remaining" />
-        <KV k="Saved vs typical payday loan" v={gbp(split.savedVsPaydayLoan)} testID="learn-saved-vs-loan" />
-        <T v="fine">Payday-loan comparison is illustrative (about 24% of the amount). Anytime Pay fees are capped percentages, not compounding interest.</T>
+        <KV k={tr('Cash now')} v={gbp(split.cashNow)} strong testID="learn-cash-now" />
+        <KV
+          k={tr('Fee ({{1}}, max {{2}})', { '1': FEE_TIER_RULES[feeTier].percentLabel, '2': FEE_TIER_RULES[feeTier].capLabel })}
+          v={gbp(split.fee)}
+          testID="learn-fee"
+        />
+        <KV k={tr('Still lands on payday')} v={gbp(split.paydayRemaining)} testID="learn-payday-remaining" />
+        <KV k={tr('Saved vs typical payday loan')} v={gbp(split.savedVsPaydayLoan)} testID="learn-saved-vs-loan" />
+        <T v="fine">
+          {tr('Payday-loan comparison is illustrative (about 24% of the amount). Anytime Pay fees are capped percentages, not compounding interest.')}
+        </T>
       </Glass>
 
       <Glass testID="learn-scenarios">
         <Row style={{ justifyContent: 'space-between' }}>
-          <T v="eyebrow">Quick scenarios</T>
+          <T v="eyebrow">{tr('Quick scenarios')}</T>
           <T v="small" testID="learn-score">
-            {score}/{scenarios.length} right · {doneCount}/{scenarios.length} done
+            {tr('{{1}}/{{2}} right · {{3}}/{{2}} done', { '1': score, '2': scenarios.length, '3': doneCount })}{' '}
           </T>
         </Row>
         <Progress value={doneCount / scenarios.length} />
@@ -278,16 +296,16 @@ function LearnBody({ s, refetch, refreshing }: { s: StateDTO; refetch: () => voi
           const choice = scenario.choices.find((c) => c.id === picked)
           return (
             <View key={scenario.id} testID={`learn-scenario-${scenario.id}`} style={{ gap: S.sm }}>
-              <T v="h3">{scenario.title}</T>
+              <T v="h3">{tx(scenario.title)}</T>
               <T v="muted" style={{ fontSize: 14 }}>
-                {scenario.prompt}
+                {tx(scenario.prompt)}
               </T>
               {scenario.choices.map((c) => (
                 <Pressable
                   key={c.id}
                   testID={`learn-choice-${scenario.id}-${c.id}`}
                   accessibilityRole="button"
-                  accessibilityLabel={c.label}
+                  accessibilityLabel={tx(c.label)}
                   onPress={() => setAnswers((prev) => ({ ...prev, [scenario.id]: c.id }))}
                   style={{
                     minHeight: 48,
@@ -299,7 +317,7 @@ function LearnBody({ s, refetch, refreshing }: { s: StateDTO; refetch: () => voi
                   }}
                 >
                   <T v="muted" style={{ fontSize: 14, color: C.onDark }}>
-                    {c.label}
+                    {tx(c.label)}
                   </T>
                 </Pressable>
               ))}
@@ -307,9 +325,9 @@ function LearnBody({ s, refetch, refreshing }: { s: StateDTO; refetch: () => voi
                 <Notice
                   tone={choice.correct ? 'good' : 'warn'}
                   testID={`learn-feedback-${scenario.id}`}
-                  title={choice.correct ? 'Yes — that fits this pay' : 'Not quite'}
+                  title={choice.correct ? tr('Yes — that fits this pay') : tr('Not quite')}
                 >
-                  {choice.explanation}
+                  {tx(choice.explanation)}
                 </Notice>
               ) : null}
             </View>
@@ -317,18 +335,19 @@ function LearnBody({ s, refetch, refreshing }: { s: StateDTO; refetch: () => voi
         })}
         {doneCount === scenarios.length ? (
           <T v="small" testID="learn-complete">
-            Scenarios complete. Educational only — not financial advice.
+            {' '}
+            {tr('Scenarios complete. Educational only — not financial advice.')}{' '}
           </T>
         ) : null}
       </Glass>
 
       <Glass testID="learn-coach">
-        <T v="eyebrow">Ask Kalo AI Coach</T>
-        <T v="h3">Plain answers on your pay</T>
-        <Tag>{LEARN_COACH_TAG}</Tag>
+        <T v="eyebrow">{tr('Ask Kalo AI Coach')}</T>
+        <T v="h3">{tr('Plain answers on your pay')}</T>
+        <Tag>{tx(LEARN_COACH_TAG)}</Tag>
         <View style={{ flexDirection: 'row', gap: S.sm, flexWrap: 'wrap' }}>
           {STARTERS.map((chip) => (
-            <Chip key={chip.id} testID={`learn-coach-chip-${chip.id}`} label={chip.label} onPress={() => void ask(chip.label)} />
+            <Chip key={chip.id} testID={`learn-coach-chip-${chip.id}`} label={tr(chip.label)} onPress={() => void ask(chip.label)} />
           ))}
         </View>
         {thread.map((m, i) => (
@@ -346,27 +365,27 @@ function LearnBody({ s, refetch, refreshing }: { s: StateDTO; refetch: () => voi
             }}
           >
             <T v="small" style={{ color: C.onDark2 }}>
-              {m.text}
+              {m.role === 'coach' ? tx(m.text) : m.text}
             </T>
           </View>
         ))}
         {coachError ? (
           <T v="small" testID="learn-coach-error" style={{ color: C.danger }}>
-            {coachError}
+            {tx(coachError)}
           </T>
         ) : null}
         <Field
           testID="learn-coach-input"
-          label="Ask a money question"
+          label={tr('Ask a money question')}
           value={question}
           onChangeText={setQuestion}
-          placeholder="How much of my shift is safe to take?"
+          placeholder={tr('How much of my shift is safe to take?')}
           onSubmitEditing={() => void ask(question)}
           returnKeyType="send"
         />
         <Button
           testID="learn-coach-send"
-          label={asking ? 'Asking…' : 'Ask the coach'}
+          label={asking ? tr('Asking…') : tr('Ask the coach')}
           loading={asking}
           onPress={() => void ask(question)}
           disabled={question.trim().length < 2}
@@ -375,9 +394,9 @@ function LearnBody({ s, refetch, refreshing }: { s: StateDTO; refetch: () => voi
 
       {LESSONS.map((lesson) => (
         <Glass key={lesson.id} testID={`lesson-${lesson.id}`}>
-          <T v="h3">{lesson.title}</T>
+          <T v="h3">{tx(lesson.title)}</T>
           <T v="muted" style={{ fontSize: 14 }}>
-            {lesson.body}
+            {tx(lesson.body)}
           </T>
         </Glass>
       ))}
@@ -385,7 +404,8 @@ function LearnBody({ s, refetch, refreshing }: { s: StateDTO; refetch: () => voi
         <Row style={{ alignItems: 'flex-start' }}>
           <Icon name="alert" size={18} color={C.warn} />
           <T v="small" style={{ flex: 1 }}>
-            Capital at risk. Kalo Capital is not authorised by the FCA. No real money, credit or wages move in this prototype.
+            {' '}
+            {tr('Capital at risk. Kalo Capital is not authorised by the FCA. No real money, credit or wages move in this prototype.')}{' '}
           </T>
         </Row>
       </Glass>

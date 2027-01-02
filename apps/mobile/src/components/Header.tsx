@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { Pressable, View } from 'react-native'
 import { useColors } from '@/theme/ThemeProvider'
 import { S, TAP } from '@/theme/tokens'
+import { tr } from '@/i18n'
 import { Icon } from './Icon'
 import { T } from './Text'
 import { tap } from './ui'
@@ -21,14 +22,14 @@ export function Header({ title, close, right, onBack }: { title?: string; close?
       <Pressable
         testID="header-back"
         accessibilityRole="button"
-        accessibilityLabel={close ? 'Close' : 'Back'}
+        accessibilityLabel={close ? tr(tr('Close')) : tr(tr('Back'))}
         onPress={back}
         style={{ width: TAP, height: TAP, alignItems: 'center', justifyContent: 'center', borderRadius: TAP / 2 }}
       >
         <Icon name={close ? 'close' : 'arrowLeft'} size={22} color={C.onDark} />
       </Pressable>
       <T v="h3" style={{ flex: 1 }} numberOfLines={1}>
-        {title ?? ''}
+        {title ? tr(title) : ''}
       </T>
       <View style={{ minWidth: TAP, alignItems: 'flex-end' }}>{right}</View>
     </View>

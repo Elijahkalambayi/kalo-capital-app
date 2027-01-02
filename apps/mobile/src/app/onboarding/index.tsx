@@ -12,6 +12,7 @@ import { useAppState, useKaloMutation } from '@/lib/queries'
 import { useSession } from '@/lib/session'
 import { useColors } from '@/theme/ThemeProvider'
 import { S } from '@/theme/tokens'
+import { tr, tx, useLanguage } from '@/i18n'
 
 type Risk = z.infer<typeof riskSchema>
 
@@ -23,6 +24,7 @@ const RISKS: { key: Risk; label: string; sub: string }[] = [
 const STEPS = ['Your name', 'How you’ll use Kalo', 'How to spread money', 'Quick ID check'] as const
 
 export default function Onboarding() {
+  useLanguage()
   const C = useColors()
   const { data } = useAppState()
   const { logout } = useSession()
@@ -61,17 +63,17 @@ export default function Onboarding() {
       if (!v.ok) return setFields(v.fields)
       if (!legalName) setLegalName(v.data.name)
     }
-    if (step === 1 && roles.length === 0) return setFields({ roles: 'Pick at least one. You can choose more than one.' })
-    if (step === 2 && !risk) return setFields({ risk: 'Pick how you’d like your money spread.' })
+    if (step === 1 && roles.length === 0) return setFields({ roles: tr('Pick at least one. You can choose more than one.') })
+    if (step === 2 && !risk) return setFields({ risk: tr('Pick how you’d like your money spread.') })
     setFields({})
     setStep((s) => s + 1)
   }
 
   const finish = () => {
     const v = validate(onboardingCompleteBody, { name, roles, risk })
-    if (!v.ok) return setForm(Object.values(v.fields)[0] ?? 'Please complete every step.')
+    if (!v.ok) return setForm(Object.values(v.fields)[0] ?? tr('Please complete every step.'))
     complete.run(v.data, {
-      onSuccess: () => toast('Welcome to Kalo — £100 of test money is in your wallet.'),
+      onSuccess: () => toast(tr('Welcome to Kalo — £100 of test money is in your wallet.')),
       onError: (e) => setForm(serverErrors(e).form),
     })
   }
@@ -98,21 +100,22 @@ export default function Onboarding() {
       <Screen testID={`onboarding-step-${step}`}>
         <Row style={{ justifyContent: 'space-between' }}>
           <Logo height={24} />
-          <Button small variant="ghost" label="Log out" onPress={() => void logout()} />
+          <Button small variant="ghost" label={tr('Log out')} onPress={() => void logout()} />
         </Row>
         <View style={{ gap: S.sm }}>
           <T v="eyebrow">
-            Step {step + 1} of {STEPS.length} · {STEPS[step]}
+            {' '}
+            {tr('Step {{1}} of {{2}}', { '1': step + 1, '2': STEPS.length })} · {tr(STEPS[step])}
           </T>
           <Progress value={(step + 1) / STEPS.length} />
         </View>
 
         {step === 0 ? (
           <>
-            <T v="title">What should we call you?</T>
+            <T v="title">{tr('What should we call you?')}</T>
             <Field
               testID="onb-name"
-              label="First name"
+              label={tr('First name')}
               value={name}
               onChangeText={setName}
               error={fields.name}
@@ -127,18 +130,20 @@ export default function Onboarding() {
 
         {step === 1 ? (
           <>
-            <T v="title">How will you use Kalo, {name.trim()}?</T>
+            <T v="title">{tr('How will you use Kalo, {{1}}?', { '1': name.trim() })}</T>
             <T v="muted">
-              Workers take some earned pay after a shift. Lenders put money in from £1 and aim to earn a small share of draw fees over 1–2 months. You can pick
-              more than one, and change this later.
+              {' '}
+              {tr(
+                'Workers take some earned pay after a shift. Lenders put money in from £1 and aim to earn a small share of draw fees over 1–2 months. You can pick more than one, and change this later.',
+              )}{' '}
             </T>
             <View style={{ gap: S.sm }}>
               {USER_ROLES.map((role) => (
                 <Chip
                   key={role}
                   testID={`onb-role-${role}`}
-                  label={ROLE_LABEL[role]}
-                  sub={ROLE_SUB[role]}
+                  label={tx(ROLE_LABEL[role])}
+                  sub={tx(ROLE_SUB[role])}
                   selected={roles.includes(role)}
                   multi
                   onPress={() => toggleRole(role)}
@@ -151,15 +156,15 @@ export default function Onboarding() {
 
         {step === 2 ? (
           <>
-            <T v="title">How should we spread your money?</T>
-            <T v="muted">This only matters if you put money in the Kalo Pot. You can change it later. Capital at risk.</T>
+            <T v="title">{tr('How should we spread your money?')}</T>
+            <T v="muted">{tr('This only matters if you put money in the Kalo Pot. You can change it later. Capital at risk.')}</T>
             <View style={{ gap: S.sm }} accessibilityRole="radiogroup">
               {RISKS.map((r) => (
                 <Chip
                   key={r.key}
                   testID={`onb-risk-${r.key}`}
-                  label={r.label}
-                  sub={r.sub}
+                  label={tr(r.label)}
+                  sub={tr(r.sub)}
                   selected={risk === r.key}
                   onPress={() => (setRisk(r.key), setFields({}))}
                 />
@@ -171,35 +176,40 @@ export default function Onboarding() {
 
         {step === 3 ? (
           <>
-            <T v="title">Quick ID check</T>
+            <T v="title">{tr('Quick ID check')}</T>
             <Glass>
               <Row style={{ alignItems: 'flex-start' }}>
                 <Icon name="passport" size={22} color={C.accentHi} />
                 <T v="muted" style={{ flex: 1, fontSize: 14 }}>
-                  This check is pretend. No documents, bank details or card numbers are needed — just type the name you’d use on an ID. Passing it adds 15
-                  points to your Kalo score.
+                  {' '}
+                  {tr(
+                    'This check is pretend. No documents, bank details or card numbers are needed — just type the name you’d use on an ID. Passing it adds 15 points to your Kalo score.',
+                  )}{' '}
                 </T>
               </Row>
             </Glass>
             {idStatus === 'rejected' ? (
-              <Notice testID="id-rejected" tone="bad" title="We couldn’t check that name">
-                In this demo, names containing “reject” always fail. Check the spelling and try again.
+              <Notice testID="id-rejected" tone="bad" title={tr('We couldn’t check that name')}>
+                {' '}
+                {tr('In this demo, names containing “reject” always fail. Check the spelling and try again.')}{' '}
               </Notice>
             ) : null}
             {idStatus === 'review' ? (
-              <Notice testID="id-review" tone="warn" title="This name needs a closer look">
-                The pretend check flagged this name (names containing “sanction test” do this on purpose). Try a different legal name to continue.
+              <Notice testID="id-review" tone="warn" title={tr('This name needs a closer look')}>
+                {' '}
+                {tr('The pretend check flagged this name (names containing “sanction test” do this on purpose). Try a different legal name to continue.')}{' '}
               </Notice>
             ) : null}
             {idStatus === 'passed' ? (
-              <Notice testID="id-passed" tone="good" title="You’re in">
-                You’re all set. Finish to open Kalo.
+              <Notice testID="id-passed" tone="good" title={tr('You’re in')}>
+                {' '}
+                {tr('You’re all set. Finish to open Kalo.')}{' '}
               </Notice>
             ) : (
               <>
                 <Field
                   testID="onb-legal-name"
-                  label="Legal name"
+                  label={tr('Legal name')}
                   value={legalName}
                   onChangeText={setLegalName}
                   error={fields.legalName}
@@ -208,7 +218,7 @@ export default function Onboarding() {
                 />
                 <Checkbox
                   testID="onb-consent"
-                  label="I agree to a pretend ID check for this demo."
+                  label={tr('I agree to a pretend ID check for this demo.')}
                   value={consent}
                   onChange={setConsent}
                   error={fields.consent}
@@ -226,13 +236,13 @@ export default function Onboarding() {
 
         <View style={{ gap: S.md }}>
           {step < 3 ? (
-            <Button testID="onb-next" label="Continue" icon="arrowRight" onPress={next} />
+            <Button testID="onb-next" label={tr('Continue')} icon="arrowRight" onPress={next} />
           ) : idStatus === 'passed' ? (
-            <Button testID="onb-finish" label="Open Kalo" icon="arrowRight" loading={complete.isPending} onPress={finish} />
+            <Button testID="onb-finish" label={tr('Open Kalo')} icon="arrowRight" loading={complete.isPending} onPress={finish} />
           ) : (
-            <Button testID="onb-verify" label="Verify and finish" icon="shield" loading={idCheck.isPending || complete.isPending} onPress={runCheck} />
+            <Button testID="onb-verify" label={tr('Verify and finish')} icon="shield" loading={idCheck.isPending || complete.isPending} onPress={runCheck} />
           )}
-          {step > 0 ? <Button variant="ghost" label="Back" onPress={() => (setStep((s) => s - 1), setFields({}), setForm(null))} /> : null}
+          {step > 0 ? <Button variant="ghost" label={tr('Back')} onPress={() => (setStep((s) => s - 1), setFields({}), setForm(null))} /> : null}
         </View>
       </Screen>
     </KeyboardAvoidingView>

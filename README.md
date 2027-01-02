@@ -200,3 +200,32 @@ eas submit --profile production --platform ios|android
 - **Not FCA-authorised.** No real money, credit or partner. Payment, KYC and lending decisions come from a simulated provider behind ports. The [partner template](apps/api/src/adapters/partner-template) is where a licensed provider would plug in.
 - USD is modelled end to end in the ledger. Only GBP is enabled.
 - Web sessions are kept in `sessionStorage` (see [SECURITY.md](SECURITY.md)). Native sessions use the Keychain or Keystore through expo-secure-store.
+
+## Languages
+
+The app ships in 35 languages: English, French, Simplified Chinese, Traditional Chinese, Spanish, Portuguese (Brazil), German, Italian, Dutch, Polish, Romanian, Turkish, Russian, Ukrainian, Hindi, Bengali, Punjabi, Tamil, Gujarati, Swahili, Lingala, Yoruba, Igbo, Hausa, Amharic, Somali, Zulu, Afrikaans, Twi, Tagalog, Vietnamese, Indonesian, Japanese, Korean and Thai.
+
+People can switch with the globe button (globe + current language code). It sits on the welcome screen and in the prototype banner on every other screen, including log in and sign up. Profile → Settings also lists Language first.
+
+The language sheet has a search box at the top. Typing a language name in English or in its own script (for example “Lingala”, “Lingála” or “français”), or a country (for example “Congo”, “DRC”, “Nigeria”, “Brazil” or “China”), filters the list. Country names are mapped in `COUNTRY_LANGUAGES` in `apps/mobile/src/i18n/languages.ts` (DR Congo, Congo and DRC include Lingala, French and Swahili; Nigeria includes English, Yoruba, Igbo and Hausa). Each row shows the language in its own script, with the English name underneath. Recently used languages and the device language are shown at the top when the search box is empty.
+
+The choice is saved on the device (`kalo.language.v1`), and recently used languages are saved in `kalo.language.recent.v1`. If nothing is saved, the app uses the device or browser language when that language is shipped, otherwise English. Traditional Chinese (`zh-TW`, `zh-HK`, `zh-MO`, `zh-Hant`) uses Traditional Chinese. Switching is instant and does not need a restart.
+
+English is bundled with the app. Every other locale file is loaded only when that language is used.
+
+Arabic and Urdu were prepared but are not shipped: at a 390×844 phone size, setting the page to right-to-left shifted the welcome layout and clipped the controls. The app stays left-to-right until that layout is fixed.
+
+Inter does not include Indic, Ethiopic, Thai, Japanese, Korean or Chinese glyphs. The web export adds small Noto Sans subsets under `/fonts`, limited to the characters the translations use. `unicode-range` means a browser downloads a subset only when that script is shown.
+
+Translation keys are the English text. Files live in `apps/mobile/src/i18n/locales/`.
+
+To add a language:
+
+1. Copy `apps/mobile/src/i18n/locales/en.json` to a new file, for example `es.json`.
+2. Translate the values. Keep every `{{1}}`, `{{2}}` placeholder.
+3. Add the language to `LANGUAGES` in `apps/mobile/src/i18n/languages.ts`, with its native name, English name, the short code shown next to the globe, an Intl locale, and whether it is right-to-left.
+4. Add a loader in `apps/mobile/src/i18n/loaders.ts`.
+5. Map the device language in `matchLanguage`, and add country names to `COUNTRY_LANGUAGES` if useful.
+6. Run `npm test` so the locale key check stays green.
+
+These translations were produced by machine translation and still need review by a native speaker before they are treated as final copy: French, Simplified Chinese, Traditional Chinese, Spanish, Portuguese (Brazil), German, Italian, Dutch, Polish, Romanian, Turkish, Russian, Ukrainian, Hindi, Bengali, Punjabi, Tamil, Gujarati, Swahili, Lingala, Yoruba, Igbo, Hausa, Amharic, Somali, Zulu, Afrikaans, Twi, Tagalog, Vietnamese, Indonesian, Japanese, Korean and Thai.
