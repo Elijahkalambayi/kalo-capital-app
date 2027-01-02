@@ -156,9 +156,7 @@ function Form({ kind, s }: { kind: Kind; s: StateDTO }) {
               : [100, 500, 1000, Math.max(100, s.balances.wallet)].filter((v, i, a) => v <= Math.max(s.balances.wallet, 100) && a.indexOf(v) === i)
           }
           hint={
-            kind === 'deposit'
-              ? `${gbp(L.minDeposit)} to ${gbp(L.maxDeposit)} each time.`
-              : 'This sends test money back to your pretend bank. There is no fee.'
+            kind === 'deposit' ? `${gbp(L.minDeposit)} to ${gbp(L.maxDeposit)} each time.` : 'This sends test money back to your pretend bank. There is no fee.'
           }
         />
         {form ? (

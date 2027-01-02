@@ -451,7 +451,7 @@ export async function drawEarned(deps: Deps, userId: string, body: EarnedDrawBod
         throw new AppError('limit_exceeded', `The smallest amount you can take is ${formatMoney(LIMITS.minEarnedDraw, cur)}.`)
       const pot = await loadPotStats(deps.db, cur)
       const view = toEarnedPayDTO(link, snap.shifts, snap.earnedDraws, u.sim_month, snap.balances.invested, snap.employer)
-      if (view.completedShifts === 0) throw new AppError('limit_exceeded', 'Pay unlocks only after you punch in and out of a shift.')
+      if (view.completedShifts === 0) throw new AppError('limit_exceeded', 'Pay unlocks only after you finish a shift.')
       if (body.amount > pot.availableCash) throw new AppError('limit_exceeded', "We can't fund that amount right now. Try a smaller amount.")
       if (body.amount > view.availableNow)
         throw new AppError('limit_exceeded', `You can take up to ${formatMoney(view.availableNow, cur)} of earned pay for this ${view.window}.`)

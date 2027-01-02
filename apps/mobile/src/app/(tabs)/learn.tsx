@@ -128,7 +128,10 @@ function LearnBody({ s, refetch, refreshing }: { s: StateDTO; refetch: () => voi
       <View style={{ gap: 4 }}>
         <T v="eyebrow">Learn</T>
         <T v="title">Money, on your pay</T>
-        <T v="muted">Short, hands-on lessons that use your hourly rate. Tweak the numbers if you want to try a what-if. Educational only. This prototype uses test money only.</T>
+        <T v="muted">
+          Short, hands-on lessons that use your hourly rate. Tweak the numbers if you want to try a what-if. Educational only. This prototype uses test money
+          only.
+        </T>
       </View>
 
       <Notice tone="info" testID="learn-disclaimer" title={LEARN_COACH_TAG}>

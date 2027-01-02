@@ -56,7 +56,7 @@ export default function Home() {
                 {borrower ? (
                   <View style={{ flex: 1, gap: 2 }}>
                     <T v="fine">Ready to draw</T>
-                    <T v="num">{s.earnedPay.linked ? gbp(s.earnedPay.availableNow) : 'Link work'}</T>
+                    <T v="num">{s.earnedPay.linked ? gbp(s.earnedPay.availableNow) : 'Connect job'}</T>
                   </View>
                 ) : null}
               </Row>
@@ -84,9 +84,7 @@ export default function Home() {
                     <T v="display" style={{ fontSize: 32, lineHeight: 36 }}>
                       {gbp(s.earnedPay.availableNow)}
                     </T>
-                    <T v="small">
-                      This is your own earned pay, after your {s.earnedPay.capPercent}% cap. It is not the Kalo Pot total.
-                    </T>
+                    <T v="small">This is your own earned pay, after your {s.earnedPay.capPercent}% cap. It is not the Kalo Pot total.</T>
                     {s.earnedPay.unlockHint ? <T v="small">{s.earnedPay.unlockHint}</T> : null}
                     <T v="small">{s.earnedPay.feeLabel}</T>
                     {s.earnedPay.connectedJob ? <T v="small">Connected to {s.earnedPay.connectedJob.employerName}.</T> : null}
@@ -133,7 +131,7 @@ export default function Home() {
                   <T v="small">Draws come off this simulated paycheck. Tips and bonuses stay until payday.</T>
                 </>
               ) : borrower ? (
-                <T v="small">Link work to see payday amounts from your verified shifts.</T>
+                <T v="small">Connect your job to see payday amounts from your verified shifts.</T>
               ) : null}
               {nextInstalment ? (
                 <KV k={`Credit due ${nextInstalment.dueLabel}`} v={gbp(nextInstalment.amount)} />
