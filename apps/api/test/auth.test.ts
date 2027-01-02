@@ -5,14 +5,30 @@ import { Client, uniq } from './helpers'
 describe('auth', () => {
   it('validates sign-up input and requires accepting prototype terms', async () => {
     const c = new Client()
-    let r = await c.call('POST', '/v1/auth/signup', { email: 'not-an-email', password: 'short', acceptPrototypeTerms: true })
+    let r = await c.call('POST', '/v1/auth/signup', { email: 'not-an-email', password: 'short', acceptPrototypeTerms: true, acceptTerms: true })
     expect(r.status).toBe(400)
     expect(r.json.error.code).toBe('validation_failed')
     expect(Object.keys(r.json.error.fields)).toEqual(expect.arrayContaining(['email', 'password']))
-    r = await c.call('POST', '/v1/auth/signup', { email: `${uniq()}@example.test`, password: 'password123', acceptPrototypeTerms: true })
+    r = await c.call('POST', '/v1/auth/signup', { email: `${uniq()}@example.test`, password: 'password123', acceptPrototypeTerms: true, acceptTerms: true })
     expect(r.status).toBe(400) // common password
     r = await c.call('POST', '/v1/auth/signup', { email: `${uniq()}@example.test`, password: 'correct horse battery' })
     expect(r.status).toBe(400)
+    r = await c.call('POST', '/v1/auth/signup', { email: `${uniq()}@example.test`, password: 'correct horse battery', acceptPrototypeTerms: true })
+    expect(r.status).toBe(400)
+    expect(r.json.error.fields.acceptTerms).toBeTruthy()
+  })
+
+  it('stores the Terms version and acceptance time on signup', async () => {
+    const c = new Client()
+    await c.signup()
+    const row = await env.DB.prepare('SELECT terms_version, terms_accepted_at FROM users WHERE id = ?')
+      .bind(c.userId)
+      .first<{ terms_version: string; terms_accepted_at: number }>()
+    expect(row!.terms_version).toBe('2026-12')
+    expect(row!.terms_accepted_at).toBeGreaterThan(0)
+    const state = await c.call('GET', '/v1/me/state')
+    expect(state.json.user.termsVersion).toBe('2026-12')
+    expect(state.json.user.termsAcceptedAt).toBe(row!.terms_accepted_at)
   })
 
   it('stores PBKDF2 hashes, never the password', async () => {
@@ -26,7 +42,12 @@ describe('auth', () => {
   it('rejects duplicate emails case-insensitively', async () => {
     const email = `${uniq('dup')}@example.test`
     await new Client().signup(email)
-    const r = await new Client().call('POST', '/v1/auth/signup', { email: email.toUpperCase(), password: 'another good phrase', acceptPrototypeTerms: true })
+    const r = await new Client().call('POST', '/v1/auth/signup', {
+      email: email.toUpperCase(),
+      password: 'another good phrase',
+      acceptPrototypeTerms: true,
+      acceptTerms: true,
+    })
     expect(r.status).toBe(409)
     expect(r.json.error.code).toBe('email_taken')
   })

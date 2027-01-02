@@ -1,5 +1,5 @@
 import type { AuthResponse, LoginBody, SessionTokens, SignupBody } from '@kalo/shared'
-import { DEFAULT_CURRENCY } from '@kalo/shared'
+import { DEFAULT_CURRENCY, TERMS_VERSION } from '@kalo/shared'
 import { sign, verify } from 'hono/jwt'
 import { intVar } from '../../env'
 import { AppError } from '../../http/errors'
@@ -77,13 +77,15 @@ export async function signup(deps: Deps, body: SignupBody, meta: RequestMeta, us
   const passwordHash = await hashPassword(body.password, iterations)
   const batch = new Batch(deps.db)
   batch.add(
-    'INSERT INTO users (id, email, password_hash, sim_epoch, currency, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+    'INSERT INTO users (id, email, password_hash, sim_epoch, currency, created_at, updated_at, terms_version, terms_accepted_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
     userId,
     email,
     passwordHash,
     now,
     DEFAULT_CURRENCY,
     now,
+    now,
+    TERMS_VERSION,
     now,
   )
   openUserAccounts(batch, userId, DEFAULT_CURRENCY, now)

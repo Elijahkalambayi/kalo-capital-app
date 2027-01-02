@@ -3,6 +3,7 @@ import { View } from 'react-native'
 import { Logo, StatusPill } from '@/components/Brand'
 import { Icon, type IconName } from '@/components/Icon'
 import { T } from '@/components/Text'
+import { TermsLink } from '@/components/TermsBits'
 import { Button, Glass, Notice, Row, Screen } from '@/components/ui'
 import { API_URL } from '@/lib/config'
 import { useHealth } from '@/lib/queries'
@@ -48,6 +49,7 @@ export default function Welcome() {
       <View style={{ gap: S.sm }}>
         <Button testID="cta-signup" label="Try the demo" icon="arrowRight" onPress={() => router.push('/signup')} />
         <Button testID="cta-login" label="Log in" variant="ghost" onPress={() => router.push('/login')} />
+        <TermsLink testID="welcome-terms-link" />
       </View>
       <View style={{ gap: S.sm }}>
         {POINTS.map((p) => (

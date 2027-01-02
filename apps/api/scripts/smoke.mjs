@@ -22,7 +22,7 @@ function expect(cond, msg, extra) {
   console.log('ok  ', msg)
 }
 const email = `smoke+${Date.now()}@example.test`
-let r = await call('POST', '/v1/auth/signup', { email, password: 'correct horse battery', acceptPrototypeTerms: true })
+let r = await call('POST', '/v1/auth/signup', { email, password: 'correct horse battery', acceptPrototypeTerms: true, acceptTerms: true })
 expect(r.status === 201, 'signup', r.json)
 token = r.json.tokens.accessToken
 const refreshToken = r.json.tokens.refreshToken

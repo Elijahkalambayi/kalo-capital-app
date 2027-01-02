@@ -64,6 +64,8 @@ export interface UserDTO {
   identityStatus: IdentityStatus
   onboarded: boolean
   createdAt: number
+  termsVersion: string | null
+  termsAcceptedAt: number | null
 }
 
 export interface InstalmentDTO {

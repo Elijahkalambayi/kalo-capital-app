@@ -7,6 +7,7 @@ import { useEffect } from 'react'
 import { View } from 'react-native'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { ActivityLine, OfflineBanner, PhoneFrame, PrototypeBanner, ToastProvider } from '@/components/chrome'
+import { TermsProvider } from '@/components/TermsBits'
 import { LoadingScreen } from '@/components/ui'
 import { queryClient } from '@/lib/queryClient'
 import { useAppState } from '@/lib/queries'
@@ -45,9 +46,11 @@ function ThemedShell() {
         <PrototypeBanner />
         <OfflineBanner />
         <ActivityLine />
-        <View style={{ flex: 1, backgroundColor: C.ink }}>
-          <Navigator />
-        </View>
+        <TermsProvider>
+          <View style={{ flex: 1, backgroundColor: C.ink }}>
+            <Navigator />
+          </View>
+        </TermsProvider>
       </ToastProvider>
     </PhoneFrame>
   )

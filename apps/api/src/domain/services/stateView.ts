@@ -80,6 +80,8 @@ export function toStateDTO(s: UserSnapshot, provider: Pick<ProviderBundle, 'name
       identityStatus: u.identity_status,
       onboarded: u.onboarded === 1,
       createdAt: u.created_at,
+      termsVersion: u.terms_version ?? null,
+      termsAcceptedAt: u.terms_accepted_at ?? null,
     },
     settings: { autopay: u.autopay === 1, hideBalances: u.hide_balances === 1 },
     sim: { month: u.sim_month, epoch: u.sim_epoch, label: label(u.sim_month) },
