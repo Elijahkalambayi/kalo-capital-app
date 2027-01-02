@@ -1,12 +1,13 @@
 import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold, useFonts } from '@expo-google-fonts/inter'
 import { QueryClientProvider } from '@tanstack/react-query'
-import { Stack } from 'expo-router'
+import { Stack, usePathname } from 'expo-router'
 import * as SplashScreen from 'expo-splash-screen'
 import { StatusBar } from 'expo-status-bar'
-import { useEffect } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { View } from 'react-native'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { ActivityLine, OfflineBanner, PhoneFrame, PrototypeBanner, ToastProvider } from '@/components/chrome'
+import { IntroSplash } from '@/components/IntroSplash'
 import { TermsProvider } from '@/components/TermsBits'
 import { LoadingScreen } from '@/components/ui'
 import { queryClient } from '@/lib/queryClient'
@@ -22,7 +23,7 @@ export default function RootLayout() {
   useEffect(() => {
     if (ready) void SplashScreen.hideAsync().catch(() => undefined)
   }, [ready])
-  if (!ready) return <View style={{ flex: 1, backgroundColor: '#ffffff' }} />
+  if (!ready) return <View style={{ flex: 1, backgroundColor: '#000000' }} />
   return (
     <SafeAreaProvider>
       <ThemeProvider>
@@ -39,18 +40,27 @@ export default function RootLayout() {
 function ThemedShell() {
   const C = useColors()
   const { mode } = useTheme()
+  const pathname = usePathname()
+  const { status } = useSession()
+  const [introDone, setIntroDone] = useState(false)
+  const onIntroDone = useCallback(() => setIntroDone(true), [])
+  // Signed-in Home is also `/`, so only treat that path as the cinematic welcome when signed out.
+  const welcome = status === 'signedOut' && (pathname === '/' || pathname === '')
+  const cinematic = !introDone || welcome
+
   return (
     <PhoneFrame>
       <ToastProvider>
-        <StatusBar style={mode === 'dark' ? 'light' : 'dark'} />
-        <PrototypeBanner />
+        <StatusBar style={cinematic || mode === 'dark' ? 'light' : 'dark'} />
+        {cinematic ? null : <PrototypeBanner />}
         <OfflineBanner />
-        <ActivityLine />
+        {cinematic ? null : <ActivityLine />}
         <TermsProvider>
-          <View style={{ flex: 1, backgroundColor: C.ink }}>
+          <View style={{ flex: 1, backgroundColor: cinematic ? '#000000' : C.ink }}>
             <Navigator />
           </View>
         </TermsProvider>
+        {!introDone ? <IntroSplash onDone={onIntroDone} /> : null}
       </ToastProvider>
     </PhoneFrame>
   )

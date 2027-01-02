@@ -104,6 +104,9 @@ const TYPES = {
   '.ttf': 'font/ttf',
   '.json': 'application/json',
   '.svg': 'image/svg+xml',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.mp4': 'video/mp4',
 }
 function serve(root) {
   const s = createServer((req, res) => {
@@ -165,16 +168,33 @@ async function main() {
 
   console.log('• flows @ 390×844')
   try {
-    await step('welcome renders with verbatim prototype banner', async () => {
+    await step('black intro splash then a short video welcome screen', async () => {
       await page.goto(WEB)
-      await id('cta-signup').waitFor()
-      const b = await id('prototype-banner').innerText()
-      if (!b.includes(BANNER)) throw new Error('banner text mismatch: ' + b)
+      await id('intro-splash').waitFor({ timeout: 10000 })
+      await id('cta-signup').waitFor({ timeout: 15000 })
+      await id('intro-splash')
+        .waitFor({ state: 'hidden', timeout: 8000 })
+        .catch(() => {})
+      await id('welcome-video').waitFor()
+      await id('welcome-tagline').waitFor()
+      const tagline = await id('welcome-tagline').innerText()
+      if (tagline.trim() !== 'Your pay, when you need it.') throw new Error('unexpected welcome tagline: ' + tagline)
+      await id('cta-demo').waitFor()
+      await id('cta-login').waitFor()
+      if ((await page.locator('[data-testid="welcome-legal"]').count()) > 0) throw new Error('welcome still shows the legal line')
+      const welcomeCopy = await page.locator('body').innerText()
+      if (/Workers · Anytime Pay|Lenders · Kalo Pot|Get paid after your shift|£25,000/.test(welcomeCopy))
+        throw new Error('welcome still shows the old long copy or pot size: ' + welcomeCopy)
+      if (/FCA authorised|guaranteed return/i.test(welcomeCopy)) throw new Error('welcome claimed authorisation or returns: ' + welcomeCopy)
+      const videos = await page.locator('video').count()
+      if (videos < 1) throw new Error('welcome is missing a background video element')
       await shot('01-welcome')
     })
 
     await step('sign-up shows Terms & Conditions checkbox and link', async () => {
       await id('cta-signup').click()
+      const banner = await id('prototype-banner').innerText()
+      if (!banner.includes(BANNER)) throw new Error('banner text mismatch: ' + banner)
       await id('signup-accept-terms').waitFor()
       await id('signup-terms-link').waitFor()
       await page.getByText("I've read and agree to Kalo Capital's Terms & Conditions").waitFor()
@@ -259,6 +279,8 @@ async function main() {
       await id('home-put-in').waitFor()
       await id('home-take-out').waitFor()
       await id('pot-mine').waitFor()
+      const homeBanner = await id('prototype-banner').innerText()
+      if (!homeBanner.includes(BANNER)) throw new Error('home is missing the prototype banner: ' + homeBanner)
       const homeCopy = await page.locator('body').innerText()
       if (/£25,000|Available liquidity|Utilisation/.test(homeCopy)) throw new Error('home still shows the Kalo Pot total: ' + homeCopy)
       await clearToast()
@@ -347,7 +369,8 @@ async function main() {
     await step('put in spreads across verified shifts in the private pot', async () => {
       await id('tab-index').click()
       await id('home-put-in').click()
-      await id('pot-live').waitFor()
+      await id('put-in').waitFor()
+      await page.getByTestId('put-in').getByTestId('pot-live').waitFor()
       await id('how-private-pot').waitFor()
       const putInCopy = await page.locator('body').innerText()
       if (/£25,000|Available liquidity|Utilisation/.test(putInCopy)) throw new Error('put-in still shows the Kalo Pot total: ' + putInCopy)
@@ -717,7 +740,11 @@ async function main() {
 
     await step('session survives a reload', async () => {
       await page.reload()
+      await id('intro-splash').waitFor({ timeout: 10000 })
       await id('wallet-balance').waitFor({ timeout: 15000 })
+      await id('intro-splash')
+        .waitFor({ state: 'hidden', timeout: 8000 })
+        .catch(() => {})
     })
 
     await step('offline: cached data stays and a banner appears', async () => {
@@ -746,6 +773,12 @@ async function main() {
       const d = await browser.newPage({ viewport: { width: 1440, height: 900 } })
       await d.goto(WEB)
       await d.getByTestId('phone-frame').waitFor()
+      await d.getByTestId('intro-splash').waitFor({ timeout: 10000 })
+      await d.getByTestId('cta-signup').waitFor({ timeout: 15000 })
+      await d
+        .getByTestId('intro-splash')
+        .waitFor({ state: 'hidden', timeout: 8000 })
+        .catch(() => {})
       await d.screenshot({ path: join(SHOTS, '10-desktop-frame.png') })
       await d.close()
     })
@@ -754,7 +787,12 @@ async function main() {
       const p = await ctx.newPage()
       await p.route(API + '/**', (r) => r.abort())
       await p.goto(WEB)
+      await p.getByTestId('intro-splash').waitFor({ timeout: 10000 })
       await p.getByTestId('api-unreachable').waitFor({ timeout: 20000 })
+      await p
+        .getByTestId('intro-splash')
+        .waitFor({ state: 'hidden', timeout: 8000 })
+        .catch(() => {})
       await p.close()
     })
 

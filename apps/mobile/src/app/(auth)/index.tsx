@@ -1,87 +1,116 @@
 import { router } from 'expo-router'
-import { View } from 'react-native'
-import { Logo, StatusPill } from '@/components/Brand'
-import { Icon, type IconName } from '@/components/Icon'
-import { T } from '@/components/Text'
-import { TermsLink } from '@/components/TermsBits'
-import { Button, Glass, Notice, Row, Screen } from '@/components/ui'
+import { LinearGradient } from 'expo-linear-gradient'
+import { Pressable, StyleSheet, View } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { Logo } from '@/components/Brand'
+import { WelcomeVideo } from '@/components/WelcomeVideo'
 import { API_URL } from '@/lib/config'
 import { useHealth } from '@/lib/queries'
-import { ThemeToggle } from '@/components/ThemeToggle'
-import { useColors } from '@/theme/ThemeProvider'
-import { S } from '@/theme/tokens'
+import { darkColors, F, R, S, TAP } from '@/theme/tokens'
+import { T } from '@/components/Text'
+import { tap } from '@/components/ui'
 
-const POINTS: { icon: IconName; title: string; body: string }[] = [
-  {
-    icon: 'briefcase',
-    title: 'Workers · Anytime Pay',
-    body: 'Finish your shift, then take some of the pay you already earned. Standard fee is 2%, max £2. Regular use drops it to 1.5%. Money in the Kalo Pot drops it to 1%. It comes off payday. Not a payday loan.',
-  },
-  {
-    icon: 'plus',
-    title: 'Lenders · Kalo Pot',
-    body: 'Put money in from £1 and aim to earn a small share of draw fees over 1–2 months, as paychecks settle. Private pot — nobody sees names or employers. Illustrative, not guaranteed. Capital at risk.',
-  },
-  {
-    icon: 'book',
-    title: 'Employers',
-    body: 'Offer Anytime Pay as a workplace perk.',
-  },
-]
+const C = darkColors
 
 export default function Welcome() {
   const health = useHealth()
-  const C = useColors()
+  const insets = useSafeAreaInsets()
+
   return (
-    <Screen testID="welcome">
-      <Row style={{ justifyContent: 'space-between', marginTop: S.sm }}>
-        <Logo height={30} />
-        <ThemeToggle testID="theme-toggle-welcome" />
-      </Row>
-      <View style={{ gap: S.sm, marginTop: S.lg }}>
-        <StatusPill>Demo · test money only</StatusPill>
-        <T v="display">Get paid after your shift.</T>
-        <T style={{ fontSize: 18, lineHeight: 25, color: C.onDark }}>
-          Finish work and take some of the pay you already earned. Or put £1 in and aim to earn a small share of draw fees over 1–2 months.
-        </T>
-        <T v="muted">Try it with £100 of test money. This is a demo. Capital at risk.</T>
+    <View testID="welcome" style={{ flex: 1, backgroundColor: '#000' }}>
+      <WelcomeVideo />
+      <LinearGradient
+        colors={['rgba(0,0,0,0.45)', 'rgba(0,0,0,0.35)', 'rgba(0,0,0,0.78)', 'rgba(0,0,0,0.94)']}
+        locations={[0, 0.35, 0.72, 1]}
+        style={StyleSheet.absoluteFill}
+      />
+      <View
+        style={{
+          flex: 1,
+          paddingHorizontal: S.xl,
+          paddingTop: insets.top + S.xl,
+          paddingBottom: Math.max(insets.bottom, S.lg) + S.sm,
+          justifyContent: 'space-between',
+        }}
+      >
+        <View style={{ alignItems: 'center', gap: S.md, marginTop: S.xxxl }}>
+          <Logo height={42} color={C.onDark} />
+          <T testID="welcome-tagline" style={{ fontFamily: F.medium, fontSize: 22, lineHeight: 28, letterSpacing: -0.4, color: C.onDark, textAlign: 'center' }}>
+            Your pay, when you need it.
+          </T>
+        </View>
+
+        <View style={{ gap: S.sm }}>
+          {health.isError ? (
+            <View
+              testID="api-unreachable"
+              style={{ padding: S.md, borderRadius: R.md, backgroundColor: 'rgba(0,0,0,0.55)', borderWidth: 1, borderColor: C.line2 }}
+            >
+              <T style={{ fontFamily: F.medium, fontSize: 13, lineHeight: 18, color: C.warn, textAlign: 'center' }}>
+                {`Can’t reach Kalo right now. Check the API at ${API_URL}.`}
+              </T>
+            </View>
+          ) : null}
+
+          <Pressable
+            testID="cta-signup"
+            accessibilityRole="button"
+            accessibilityLabel="Sign up"
+            onPress={() => {
+              tap()
+              router.push('/signup')
+            }}
+            style={({ pressed }) => [styles.primary, pressed && { opacity: 0.9, transform: [{ scale: 0.98 }] }]}
+          >
+            <T style={{ fontFamily: F.semibold, fontSize: 16, color: '#111111' }}>Sign up</T>
+          </Pressable>
+
+          <Pressable
+            testID="cta-demo"
+            accessibilityRole="button"
+            accessibilityLabel="Try demo"
+            onPress={() => {
+              tap()
+              router.push('/signup')
+            }}
+            style={({ pressed }) => [styles.secondary, pressed && { opacity: 0.9 }]}
+          >
+            <T style={{ fontFamily: F.semibold, fontSize: 16, color: C.onDark }}>Try demo</T>
+          </Pressable>
+
+          <Pressable
+            testID="cta-login"
+            accessibilityRole="link"
+            accessibilityLabel="Log in"
+            onPress={() => {
+              tap()
+              router.push('/login')
+            }}
+            style={{ minHeight: TAP, alignItems: 'center', justifyContent: 'center' }}
+          >
+            <T style={{ fontFamily: F.medium, fontSize: 15, color: C.onDark }}>Log in</T>
+          </Pressable>
+        </View>
       </View>
-      <View style={{ gap: S.sm }}>
-        <Button testID="cta-signup" label="Try the demo" icon="arrowRight" onPress={() => router.push('/signup')} />
-        <Button testID="cta-login" label="Log in" variant="ghost" onPress={() => router.push('/login')} />
-        <TermsLink testID="welcome-terms-link" />
-      </View>
-      <View style={{ gap: S.sm }}>
-        {POINTS.map((p) => (
-          <Glass key={p.title} pad={S.lg}>
-            <Row gap={S.md} style={{ alignItems: 'flex-start' }}>
-              <Icon name={p.icon} size={20} color={C.accentHi} />
-              <View style={{ flex: 1, gap: 4 }}>
-                <T v="h3">{p.title}</T>
-                <T v="muted" style={{ fontSize: 14 }}>
-                  {p.body}
-                </T>
-              </View>
-            </Row>
-          </Glass>
-        ))}
-      </View>
-      {health.isError ? (
-        <Notice testID="api-unreachable" tone="warn" title="Can’t reach Kalo right now">
-          {`This preview can’t reach the Kalo API at ${API_URL}. Start it locally with npm run dev, or check the README. You can’t create an account until it’s back.`}
-        </Notice>
-      ) : null}
-      <Glass>
-        <Row gap={S.md} style={{ alignItems: 'flex-start' }}>
-          <Icon name="shield" size={20} color={C.accentHi} />
-          <View style={{ flex: 1, gap: 4 }}>
-            <T v="h3">This is a demo</T>
-            <T v="muted" style={{ fontSize: 14 }}>
-              Everything uses simulated test money. Never enter real bank or card details — Kalo will never ask for them here.
-            </T>
-          </View>
-        </Row>
-      </Glass>
-    </Screen>
+    </View>
   )
 }
+
+const styles = StyleSheet.create({
+  primary: {
+    minHeight: TAP + 4,
+    borderRadius: R.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#f5f5f2',
+  },
+  secondary: {
+    minHeight: TAP + 4,
+    borderRadius: R.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(245,245,242,0.08)',
+    borderWidth: 1,
+    borderColor: 'rgba(245,245,242,0.28)',
+  },
+})
