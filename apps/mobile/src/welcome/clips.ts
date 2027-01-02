@@ -1,25 +1,36 @@
 /**
  * Welcome background playlist.
  *
- * To swap the lifestyle clips: drop the new `.mp4` and matching `poster-*.jpg`
- * files into `assets/welcome/`, then edit this list only. Keep a poster for
- * every clip. Order here is the playback order.
+ * Aerial drone shots over ten cities, opening on Manchester.
+ *
+ * To swap the clips: drop the new `.mp4` and matching `poster-*.jpg`
+ * files into `assets/welcome/`, then edit this list only (and the required
+ * file list in `scripts/postexport.mjs`). Keep a poster for every clip.
+ * Order here is the playback order.
  *
  * Each clip holds for `holdMs` (about 4–6 seconds), then crossfades to the next
- * over `crossfadeMs`. Short cinemagraphs loop during their hold.
+ * over `crossfadeMs`. Short clips loop during their hold.
  */
-import taxiVideo from '../../assets/welcome/taxi.mp4'
-import cafeVideo from '../../assets/welcome/cafe.mp4'
-import riderVideo from '../../assets/welcome/rider.mp4'
-import nurseVideo from '../../assets/welcome/nurse.mp4'
-import warehouseVideo from '../../assets/welcome/warehouse.mp4'
-import busstopVideo from '../../assets/welcome/busstop.mp4'
-import taxiPoster from '../../assets/welcome/poster-taxi.jpg'
-import cafePoster from '../../assets/welcome/poster-cafe.jpg'
-import riderPoster from '../../assets/welcome/poster-rider.jpg'
-import nursePoster from '../../assets/welcome/poster-nurse.jpg'
-import warehousePoster from '../../assets/welcome/poster-warehouse.jpg'
-import busstopPoster from '../../assets/welcome/poster-busstop.jpg'
+import manchesterVideo from '../../assets/welcome/manchester.mp4'
+import denverVideo from '../../assets/welcome/denver.mp4'
+import durbanVideo from '../../assets/welcome/durban.mp4'
+import kinshasaVideo from '../../assets/welcome/kinshasa.mp4'
+import saopauloVideo from '../../assets/welcome/saopaulo.mp4'
+import londonVideo from '../../assets/welcome/london.mp4'
+import mumbaiVideo from '../../assets/welcome/mumbai.mp4'
+import dubaiVideo from '../../assets/welcome/dubai.mp4'
+import tokyoVideo from '../../assets/welcome/tokyo.mp4'
+import newyorkVideo from '../../assets/welcome/newyork.mp4'
+import manchesterPoster from '../../assets/welcome/poster-manchester.jpg'
+import denverPoster from '../../assets/welcome/poster-denver.jpg'
+import durbanPoster from '../../assets/welcome/poster-durban.jpg'
+import kinshasaPoster from '../../assets/welcome/poster-kinshasa.jpg'
+import saopauloPoster from '../../assets/welcome/poster-saopaulo.jpg'
+import londonPoster from '../../assets/welcome/poster-london.jpg'
+import mumbaiPoster from '../../assets/welcome/poster-mumbai.jpg'
+import dubaiPoster from '../../assets/welcome/poster-dubai.jpg'
+import tokyoPoster from '../../assets/welcome/poster-tokyo.jpg'
+import newyorkPoster from '../../assets/welcome/poster-newyork.jpg'
 
 export type WelcomeClip = {
   id: string
@@ -34,10 +45,14 @@ export const WELCOME_CROSSFADE_MS = 1000
 export const WELCOME_HOLD_MS = 5000
 
 export const WELCOME_CLIPS: WelcomeClip[] = [
-  { id: 'taxi', video: taxiVideo, poster: taxiPoster },
-  { id: 'cafe', video: cafeVideo, poster: cafePoster },
-  { id: 'rider', video: riderVideo, poster: riderPoster },
-  { id: 'nurse', video: nurseVideo, poster: nursePoster },
-  { id: 'warehouse', video: warehouseVideo, poster: warehousePoster },
-  { id: 'busstop', video: busstopVideo, poster: busstopPoster },
+  { id: 'manchester', video: manchesterVideo, poster: manchesterPoster },
+  { id: 'denver', video: denverVideo, poster: denverPoster },
+  { id: 'durban', video: durbanVideo, poster: durbanPoster },
+  { id: 'kinshasa', video: kinshasaVideo, poster: kinshasaPoster },
+  { id: 'saopaulo', video: saopauloVideo, poster: saopauloPoster },
+  { id: 'london', video: londonVideo, poster: londonPoster },
+  { id: 'mumbai', video: mumbaiVideo, poster: mumbaiPoster },
+  { id: 'dubai', video: dubaiVideo, poster: dubaiPoster },
+  { id: 'tokyo', video: tokyoVideo, poster: tokyoPoster },
+  { id: 'newyork', video: newyorkVideo, poster: newyorkPoster },
 ]
