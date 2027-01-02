@@ -24,6 +24,15 @@ export const LANGUAGES = [
   { code: 'gu', nativeName: 'ગુજરાતી', englishName: 'Gujarati', short: 'GU', intl: 'gu-IN', rtl: false },
   { code: 'sw', nativeName: 'Kiswahili', englishName: 'Swahili', short: 'SW', intl: 'sw-KE', rtl: false },
   { code: 'ln', nativeName: 'Lingála', englishName: 'Lingala', short: 'LN', intl: 'ln-CD', rtl: false },
+  {
+    code: 'lua',
+    nativeName: 'Tshiluba',
+    englishName: 'Tshiluba (Luba-Kasai)',
+    short: 'LUA',
+    intl: 'lua-CD',
+    rtl: false,
+    aliases: ['Ciluba', 'Luba-Kasai', 'Luba'],
+  },
   { code: 'yo', nativeName: 'Yorùbá', englishName: 'Yoruba', short: 'YO', intl: 'yo-NG', rtl: false },
   { code: 'ig', nativeName: 'Igbo', englishName: 'Igbo', short: 'IG', intl: 'ig-NG', rtl: false },
   { code: 'ha', nativeName: 'Hausa', englishName: 'Hausa', short: 'HA', intl: 'ha-NG', rtl: false },
@@ -70,8 +79,9 @@ export type CountryLanguages = { names: string[]; languages: LanguageCode[] }
 
 /** Countries and places people may type, mapped to languages spoken there. */
 export const COUNTRY_LANGUAGES: CountryLanguages[] = [
-  { names: ['DR Congo', 'DRC', 'Congo', 'Congo-Kinshasa', 'Democratic Republic of the Congo', 'RDC', 'Kinshasa'], languages: ['ln', 'fr', 'sw'] },
+  { names: ['DR Congo', 'DRC', 'Congo', 'Congo-Kinshasa', 'Democratic Republic of the Congo', 'RDC', 'Kinshasa'], languages: ['ln', 'lua', 'fr', 'sw'] },
   { names: ['Congo-Brazzaville', 'Republic of the Congo'], languages: ['ln', 'fr'] },
+  { names: ['Kasai', 'Kasayi', 'Kananga', 'Mbuji-Mayi'], languages: ['lua', 'fr'] },
   { names: ['Nigeria'], languages: ['en', 'yo', 'ig', 'ha'] },
   { names: ['Brazil', 'Brasil'], languages: ['pt-BR'] },
   { names: ['Portugal'], languages: ['pt-BR'] },
@@ -128,7 +138,7 @@ export function searchLanguages(query: string): LanguageCode[] {
     }
   }
   for (const lang of LANGUAGES) {
-    const hay = [lang.nativeName, lang.englishName, lang.code, lang.short].map(foldSearch)
+    const hay = [lang.nativeName, lang.englishName, lang.code, lang.short, ...('aliases' in lang ? lang.aliases : [])].map(foldSearch)
     if (hay.some((h) => h.includes(q))) hits.add(lang.code)
   }
   return LANGUAGES.map((l) => l.code).filter((code) => hits.has(code))

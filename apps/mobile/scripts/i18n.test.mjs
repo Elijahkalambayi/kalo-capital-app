@@ -14,7 +14,7 @@ const placeholders = (s) => (s.match(/\{\{[^}]+\}\}/g) ?? []).sort().join(',')
 describe('locale files', () => {
   it('includes Lingala and the requested languages', () => {
     const codes = LANGUAGES.map((l) => l.code)
-    for (const code of ['en', 'fr', 'zh-Hans', 'zh-Hant', 'es', 'pt-BR', 'ln', 'sw', 'yo']) {
+    for (const code of ['en', 'fr', 'zh-Hans', 'zh-Hant', 'es', 'pt-BR', 'ln', 'lua', 'sw', 'yo', 'ig']) {
       assert.ok(codes.includes(code), code)
     }
     assert.equal(new Set(codes).size, codes.length)
@@ -58,6 +58,7 @@ describe('language matching and switching', () => {
     assert.equal(matchLanguage('zh-TW'), 'zh-Hant')
     assert.equal(matchLanguage('de-DE'), 'de')
     assert.equal(matchLanguage('ln-CD'), 'ln')
+    assert.equal(matchLanguage('lua-CD'), 'lua')
   })
 
   it('finds Lingala when searching Congo', () => {
@@ -66,6 +67,12 @@ describe('language matching and switching', () => {
     assert.ok(hits.includes('fr'))
     assert.ok(searchLanguages('DRC').includes('ln'))
     assert.ok(searchLanguages('Nigeria').includes('yo'))
+    assert.ok(searchLanguages('Nigeria').includes('ig'))
+    assert.ok(searchLanguages('Yoruba').includes('yo'))
+    assert.ok(searchLanguages('Igbo').includes('ig'))
+    for (const q of ['Congo', 'DRC', 'Kasai', 'Tshiluba', 'Ciluba', 'Luba']) {
+      assert.ok(searchLanguages(q).includes('lua'), q)
+    }
     assert.ok(searchLanguages('Lingála').includes('ln'))
     assert.ok(searchLanguages('français').includes('fr'))
   })
