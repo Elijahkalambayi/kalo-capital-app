@@ -746,7 +746,11 @@ async function main() {
 
     await step('session survives a reload', async () => {
       await page.reload()
+      await id('intro-splash').waitFor({ timeout: 10000 })
       await id('wallet-balance').waitFor({ timeout: 15000 })
+      await id('intro-splash')
+        .waitFor({ state: 'hidden', timeout: 8000 })
+        .catch(() => {})
     })
 
     await step('offline: cached data stays and a banner appears', async () => {
@@ -775,6 +779,12 @@ async function main() {
       const d = await browser.newPage({ viewport: { width: 1440, height: 900 } })
       await d.goto(WEB)
       await d.getByTestId('phone-frame').waitFor()
+      await d.getByTestId('intro-splash').waitFor({ timeout: 10000 })
+      await d.getByTestId('cta-signup').waitFor({ timeout: 15000 })
+      await d
+        .getByTestId('intro-splash')
+        .waitFor({ state: 'hidden', timeout: 8000 })
+        .catch(() => {})
       await d.screenshot({ path: join(SHOTS, '10-desktop-frame.png') })
       await d.close()
     })
@@ -783,7 +793,12 @@ async function main() {
       const p = await ctx.newPage()
       await p.route(API + '/**', (r) => r.abort())
       await p.goto(WEB)
+      await p.getByTestId('intro-splash').waitFor({ timeout: 10000 })
       await p.getByTestId('api-unreachable').waitFor({ timeout: 20000 })
+      await p
+        .getByTestId('intro-splash')
+        .waitFor({ state: 'hidden', timeout: 8000 })
+        .catch(() => {})
       await p.close()
     })
 
