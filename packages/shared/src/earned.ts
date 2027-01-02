@@ -77,6 +77,16 @@ export function settledEarnedDrawCount(draws: readonly { settled: boolean }[]): 
   return draws.filter((d) => d.settled).length
 }
 
+/** Anytime Pay fee tiers. Live draws still use the standard capped 2% unless a later change wires the lower tiers. */
+export const FEE_TIERS = ['standard', 'regular', 'lender'] as const
+export type FeeTier = (typeof FEE_TIERS)[number]
+
+export const FEE_TIER_RULES: Record<FeeTier, { bps: number; cap: MinorUnits; percentLabel: string; capLabel: string; title: string }> = {
+  standard: { bps: 200, cap: 2_00, percentLabel: '2%', capLabel: '£2', title: 'Standard' },
+  regular: { bps: 150, cap: 1_50, percentLabel: '1.5%', capLabel: '£1.50', title: 'Regular on-time' },
+  lender: { bps: 100, cap: 1_00, percentLabel: '1%', capLabel: '£1', title: 'Active Kalo Pot lender' },
+}
+
 export interface ShiftLike {
   id: string
   dayIndex: number
@@ -283,6 +293,19 @@ export function earnedAccessFee(amount: MinorUnits, tier: EarnedFeeTier = 'stand
   if (amount <= 0) return 0
   const rate = EARNED_FEE_TIER[tier]
   return Math.min(rate.cap, Math.max(1, Math.floor((amount * rate.bps) / 10_000)))
+}
+
+/** Draw fee for a named Learn tier. `lender` maps to the live Kalo Pot member rate. */
+export function earnedFeeForTier(amount: MinorUnits, tier: FeeTier | EarnedFeeTier = 'standard'): MinorUnits {
+  const mapped: EarnedFeeTier = tier === 'lender' ? 'pot_member' : tier
+  return earnedAccessFee(amount, mapped)
+}
+
+/** Education helper: pot lenders see 1%; regular on-time users see 1.5%. Lower rate wins. */
+export function feeTierFromActivity(opts: { hasPotBalance: boolean; regularOnTime?: boolean }): FeeTier {
+  if (opts.hasPotBalance) return 'lender'
+  if (opts.regularOnTime) return 'regular'
+  return 'standard'
 }
 
 export function paydayPayout(
