@@ -6,7 +6,7 @@ import { WithState } from '@/components/AppBits'
 import { useToast } from '@/components/chrome'
 import { Header } from '@/components/Header'
 import { T } from '@/components/Text'
-import { Button, Chip, Glass, KV, Screen } from '@/components/ui'
+import { Button, Chip, Empty, Glass, KV, Screen } from '@/components/ui'
 import { errorMessage } from '@/lib/api'
 import { gbp, earnedPayHours } from '@/lib/format'
 import { useKaloMutation } from '@/lib/queries'
@@ -17,7 +17,7 @@ const WINDOWS: EarningsWindow[] = ['day', 'week', 'month']
 export default function TakeOut() {
   return (
     <View style={{ flex: 1 }}>
-      <Header title="Take Out" close />
+      <Header title="Get paid now" close />
       <WithState>{(s) => <Body s={s} />}</WithState>
     </View>
   )
@@ -37,6 +37,10 @@ function Body({ s }: { s: StateDTO }) {
 
   return (
     <Screen testID="take-out" padTop={false}>
+      <View style={{ gap: 4 }}>
+        <T v="title">Anytime Pay</T>
+        <T v="muted">Draw your own verified earned pay before payday. This is test money. The fee is 2%, never more than £2.</T>
+      </View>
       <Glass testID="borrower-privacy">
         <T v="h3">Your identity stays private</T>
         <T v="muted" style={{ fontSize: 14 }}>
@@ -51,6 +55,7 @@ function Body({ s }: { s: StateDTO }) {
             <T v="display" style={{ fontSize: 32 }} testID="earned-available">
               {gbp(e.availableNow)}
             </T>
+            <T v="small">This is your personal amount after caps. It is not the Kalo Pot total.</T>
             {e.unlockHint ? (
               <T v="small" testID="earned-unlock-hint">
                 {e.unlockHint}
@@ -160,12 +165,12 @@ function Body({ s }: { s: StateDTO }) {
             <Button variant="ghost" label="Employer perk" onPress={() => router.push('/employers')} />
           </>
         ) : (
-          <>
-            <T v="muted" style={{ fontSize: 14 }}>
-              Link payroll or your paycheck in this demo. Pay unlocks only after you punch in and out of a shift.
-            </T>
-            <Button testID="link-work" label="Link Work" icon="briefcase" onPress={() => router.push('/link-work')} />
-          </>
+          <Empty
+            icon="briefcase"
+            title="Link work to get paid now"
+            body="Connect demo payroll or a paycheck. Pay unlocks only after you punch in and out of a shift."
+            action={<Button testID="link-work" label="Link Work" icon="briefcase" onPress={() => router.push('/link-work')} />}
+          />
         )}
       </Glass>
       <Glass testID="take-out-learn">

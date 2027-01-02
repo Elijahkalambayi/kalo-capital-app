@@ -1,6 +1,7 @@
 /**
- * Kalō UI kit: the landing page's glass cards, pill buttons and form styles,
- * rebuilt with React Native primitives. Every pressable is at least TAP (48) high.
+ * Kalō UI kit: cards, pill buttons and form styles rebuilt with React Native
+ * primitives. Colours come from the active light or dark theme. Every pressable
+ * is at least TAP (48) high.
  */
 import { LinearGradient } from 'expo-linear-gradient'
 import * as Haptics from 'expo-haptics'
@@ -18,13 +19,96 @@ import {
   type TextInputProps,
   type ViewStyle,
 } from 'react-native'
-import { C, F, R, S, TAP } from '@/theme/tokens'
+import { useColors, useTheme } from '@/theme/ThemeProvider'
+import { F, R, S, TAP, type ThemeColors } from '@/theme/tokens'
 import { Icon, type IconName } from './Icon'
 import { T } from './Text'
 import { Backdrop } from './Brand'
 
 export const tap = () => {
   if (Platform.OS !== 'web') void Haptics.selectionAsync().catch(() => undefined)
+}
+
+function kit(C: ThemeColors) {
+  return StyleSheet.create({
+    glass: {
+      borderRadius: R.lg,
+      borderWidth: 1,
+      borderColor: C.line,
+      overflow: 'hidden',
+      backgroundColor: C.card,
+      shadowColor: C.shadow,
+      shadowOpacity: 0.06,
+      shadowRadius: 16,
+      shadowOffset: { width: 0, height: 8 },
+    },
+    glassHi: { position: 'absolute', top: 0, left: 0, right: 0, height: 1, backgroundColor: C.glassTop },
+    btn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, borderRadius: R.pill, borderWidth: 1 },
+    btnLightShadow: { shadowColor: C.shadow, shadowOpacity: 0.12, shadowRadius: 14, shadowOffset: { width: 0, height: 6 } },
+    tile: {
+      flex: 1,
+      minHeight: 84,
+      borderRadius: R.md,
+      borderWidth: 1,
+      borderColor: C.line2,
+      backgroundColor: C.ghost,
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 8,
+      paddingVertical: S.md,
+    },
+    tileIcon: {
+      width: 40,
+      height: 40,
+      borderRadius: 20,
+      backgroundColor: C.overlay,
+      borderWidth: 1,
+      borderColor: C.line,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    chip: {
+      minHeight: TAP,
+      paddingHorizontal: S.lg,
+      paddingVertical: 10,
+      borderRadius: R.md,
+      borderWidth: 1,
+      borderColor: C.line2,
+      backgroundColor: C.ghost,
+      justifyContent: 'center',
+      gap: 2,
+    },
+    chipOn: { backgroundColor: C.paper, borderColor: C.paper },
+    seg: { flexDirection: 'row', padding: 4, borderRadius: R.pill, borderWidth: 1, borderColor: C.line2, backgroundColor: C.ghost },
+    segItem: { flex: 1, minHeight: 44, borderRadius: R.pill, alignItems: 'center', justifyContent: 'center' },
+    segOn: { backgroundColor: C.paper },
+    switch: { width: 50, height: 30, borderRadius: 15, borderWidth: 1, borderColor: C.line2, backgroundColor: C.track, padding: 3 },
+    knob: { width: 22, height: 22, borderRadius: 11, backgroundColor: C.onDark2 },
+    box: { width: 24, height: 24, borderRadius: 7, borderWidth: 1.5, borderColor: C.g400, alignItems: 'center', justifyContent: 'center', marginTop: 1 },
+    input: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+      minHeight: 54,
+      paddingHorizontal: S.lg,
+      borderRadius: R.md,
+      borderWidth: 1,
+      borderColor: C.line2,
+      backgroundColor: C.ghost,
+    },
+    inputText: { flex: 1, minHeight: 52, fontFamily: F.regular, fontSize: 16.5, color: C.onDark },
+    err: { fontFamily: F.regular, fontSize: 13, lineHeight: 18, color: C.danger },
+    errIcon: {
+      width: 56,
+      height: 56,
+      borderRadius: 28,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: C.ghost,
+      borderWidth: 1,
+      borderColor: C.line2,
+    },
+  })
 }
 
 // ------------------------------------------------------------------ layout ---
@@ -41,6 +125,7 @@ export function Screen({
   testID?: string
   padTop?: boolean
 }) {
+  const C = useColors()
   return (
     <View style={{ flex: 1, backgroundColor: C.ink }} testID={testID}>
       <Backdrop />
@@ -55,11 +140,14 @@ export function Screen({
   )
 }
 
-/** The landing `.glass` card: vertical paper gradient, hairline border, inner top highlight. */
+/** Card used across the app: solid surface, hairline border, inner top highlight. */
 export function Glass({ children, style, testID, pad = S.xl }: { children: ReactNode; style?: ViewStyle; testID?: string; pad?: number }) {
+  const C = useColors()
+  const { mode } = useTheme()
+  const st = kit(C)
   return (
     <View style={[st.glass, style]} testID={testID}>
-      <LinearGradient colors={[C.glassTop, C.glassBottom]} style={StyleSheet.absoluteFill} />
+      {mode === 'dark' ? <LinearGradient colors={[C.glassTop, C.glassBottom]} style={StyleSheet.absoluteFill} /> : null}
       <View style={st.glassHi} />
       <View style={{ padding: pad, gap: S.md }}>{children}</View>
     </View>
@@ -70,7 +158,10 @@ export function Row({ children, style, gap = S.md }: { children: ReactNode; styl
   return <View style={[{ flexDirection: 'row', alignItems: 'center', gap }, style]}>{children}</View>
 }
 
-export const Divider = () => <View style={{ height: 1, backgroundColor: C.line }} />
+export function Divider() {
+  const C = useColors()
+  return <View style={{ height: 1, backgroundColor: C.line }} />
+}
 
 export function SectionTitle({ eyebrow, title, right }: { eyebrow?: string; title: string; right?: ReactNode }) {
   return (
@@ -95,21 +186,23 @@ export function KV({ k, v, strong, testID }: { k: string; v: string; strong?: bo
   )
 }
 
-export function Progress({ value, tone = C.accentHi, height = 6 }: { value: number; tone?: string; height?: number }) {
+export function Progress({ value, tone, height = 6 }: { value: number; tone?: string; height?: number }) {
+  const C = useColors()
   const w = Math.max(0, Math.min(1, value))
   return (
     <View style={{ height, borderRadius: height, backgroundColor: C.track, overflow: 'hidden' }}>
-      <View style={{ width: `${w * 100}%`, height: '100%', borderRadius: height, backgroundColor: tone }} />
+      <View style={{ width: `${w * 100}%`, height: '100%', borderRadius: height, backgroundColor: tone ?? C.accentHi }} />
     </View>
   )
 }
 
 export function Tag({ children, tone = 'neutral' }: { children: string; tone?: 'neutral' | 'good' | 'warn' | 'bad' }) {
+  const C = useColors()
   const map = {
     neutral: { bg: C.ghost, fg: C.onDark2, bd: C.line2 },
-    good: { bg: C.accentBg, fg: C.accentHi, bd: 'rgba(108,197,160,0.25)' },
-    warn: { bg: C.warnBg, fg: C.warn, bd: 'rgba(229,181,103,0.25)' },
-    bad: { bg: C.dangerBg, fg: C.danger, bd: 'rgba(232,131,111,0.25)' },
+    good: { bg: C.accentBg, fg: C.accentHi, bd: C.line2 },
+    warn: { bg: C.warnBg, fg: C.warn, bd: C.line2 },
+    bad: { bg: C.dangerBg, fg: C.danger, bd: C.line2 },
   }[tone]
   return (
     <View
@@ -153,11 +246,13 @@ export function Button({
   style?: ViewStyle
   accessibilityHint?: string
 }) {
+  const C = useColors()
+  const st = kit(C)
   const v = {
     light: { bg: C.paper, fg: C.ink, bd: 'transparent' },
-    ghost: { bg: 'rgba(245,245,242,0.03)', fg: C.onDark, bd: C.line2 },
-    dark: { bg: C.ink3, fg: C.paper, bd: C.line },
-    danger: { bg: C.dangerBg, fg: C.danger, bd: 'rgba(232,131,111,0.3)' },
+    ghost: { bg: C.ghost, fg: C.onDark, bd: C.line2 },
+    dark: { bg: C.ink3, fg: C.onDark, bd: C.line },
+    danger: { bg: C.dangerBg, fg: C.danger, bd: C.line2 },
   }[variant]
   const off = disabled || loading
   return (
@@ -202,6 +297,8 @@ export function ActionTile({
   testID?: string
   disabled?: boolean
 }) {
+  const C = useColors()
+  const st = kit(C)
   return (
     <Pressable
       testID={testID}
@@ -212,12 +309,12 @@ export function ActionTile({
         tap()
         onPress()
       }}
-      style={({ pressed }) => [st.tile, pressed && { backgroundColor: 'rgba(245,245,242,0.08)' }, disabled && { opacity: 0.45 }]}
+      style={({ pressed }) => [st.tile, pressed && { backgroundColor: C.overlay }, disabled && { opacity: 0.45 }]}
     >
       <View style={st.tileIcon}>
         <Icon name={icon} size={20} color={C.onDark} />
       </View>
-      <T v="label" style={{ color: C.onDark }}>
+      <T v="label" style={{ color: C.onDark, textAlign: 'center' }}>
         {label}
       </T>
     </Pressable>
@@ -239,6 +336,8 @@ export function Chip({
   sub?: string
   multi?: boolean
 }) {
+  const C = useColors()
+  const st = kit(C)
   return (
     <Pressable
       testID={testID}
@@ -252,7 +351,7 @@ export function Chip({
       style={({ pressed }) => [st.chip, selected && st.chipOn, pressed && { opacity: 0.85 }]}
     >
       <T style={{ fontFamily: F.medium, fontSize: 14.5, color: selected ? C.ink : C.onDark }}>{label}</T>
-      {sub ? <T style={{ fontSize: 12.5, lineHeight: 17, color: selected ? C.g500 : C.onDark3 }}>{sub}</T> : null}
+      {sub ? <T style={{ fontSize: 12.5, lineHeight: 17, color: selected ? C.ink : C.onDark3 }}>{sub}</T> : null}
     </Pressable>
   )
 }
@@ -268,6 +367,8 @@ export function Segmented<K extends string>({
   onChange: (k: K) => void
   testID?: string
 }) {
+  const C = useColors()
+  const st = kit(C)
   return (
     <View style={st.seg} testID={testID} accessibilityRole="tablist">
       {options.map((o) => (
@@ -304,6 +405,8 @@ export function Toggle({
   testID?: string
   disabled?: boolean
 }) {
+  const C = useColors()
+  const st = kit(C)
   return (
     <Pressable
       testID={testID}
@@ -324,7 +427,7 @@ export function Toggle({
         {detail ? <T v="small">{detail}</T> : null}
       </View>
       <View style={[st.switch, value && { backgroundColor: C.accent, borderColor: C.accent }]}>
-        <View style={[st.knob, value && { transform: [{ translateX: 20 }], backgroundColor: C.paper }]} />
+        <View style={[st.knob, value && { transform: [{ translateX: 20 }], backgroundColor: C.white }]} />
       </View>
     </Pressable>
   )
@@ -343,6 +446,8 @@ export function Checkbox({
   testID?: string
   error?: string
 }) {
+  const C = useColors()
+  const st = kit(C)
   return (
     <View style={{ gap: 6 }}>
       <Pressable
@@ -375,6 +480,8 @@ export const Field = forwardRef<InputRef, TextInputProps & { label: string; erro
   { label, error, hint, prefix, style, ...rest },
   ref,
 ) {
+  const C = useColors()
+  const st = kit(C)
   return (
     <View style={{ gap: 7 }}>
       <T v="label">{label}</T>
@@ -414,11 +521,12 @@ export function Notice({
   testID?: string
   action?: ReactNode
 }) {
+  const C = useColors()
   const map = {
     info: { bg: C.ghost, bd: C.line2, fg: C.onDark2, icon: 'info' as IconName },
-    good: { bg: C.accentBg, bd: 'rgba(108,197,160,0.25)', fg: C.accentHi, icon: 'check' as IconName },
-    warn: { bg: C.warnBg, bd: 'rgba(229,181,103,0.28)', fg: C.warn, icon: 'alert' as IconName },
-    bad: { bg: C.dangerBg, bd: 'rgba(232,131,111,0.3)', fg: C.danger, icon: 'alert' as IconName },
+    good: { bg: C.accentBg, bd: C.line2, fg: C.accentHi, icon: 'check' as IconName },
+    warn: { bg: C.warnBg, bd: C.line2, fg: C.warn, icon: 'alert' as IconName },
+    bad: { bg: C.dangerBg, bd: C.line2, fg: C.danger, icon: 'alert' as IconName },
   }[tone]
   return (
     <View
@@ -444,6 +552,7 @@ export function Notice({
 
 /** Shimmering placeholder blocks while the first load is in flight. */
 export function Skeleton({ height = 18, width = '100%', radius = 8 }: { height?: number; width?: number | `${number}%`; radius?: number }) {
+  const C = useColors()
   const a = useRef(new Animated.Value(0.4)).current
   useEffect(() => {
     const loop = Animated.loop(
@@ -485,6 +594,8 @@ export function LoadingScreen({ label = 'Loading your account…' }: { label?: s
 }
 
 export function ErrorState({ error, onRetry, title = 'We couldn’t load this' }: { error: unknown; onRetry?: () => void; title?: string }) {
+  const C = useColors()
+  const st = kit(C)
   const offline = (error as { offline?: boolean })?.offline
   const msg = (error as { message?: string })?.message ?? 'Something went wrong.'
   return (
@@ -508,6 +619,8 @@ export function ErrorState({ error, onRetry, title = 'We couldn’t load this' }
 }
 
 export function Empty({ icon, title, body, action }: { icon: IconName; title: string; body: string; action?: ReactNode }) {
+  const C = useColors()
+  const st = kit(C)
   return (
     <View style={{ alignItems: 'center', gap: S.sm, paddingVertical: S.xl }}>
       <View style={st.tileIcon}>
@@ -522,72 +635,11 @@ export function Empty({ icon, title, body, action }: { icon: IconName; title: st
   )
 }
 
-const st = StyleSheet.create({
-  glass: { borderRadius: R.lg, borderWidth: 1, borderColor: C.line, overflow: 'hidden', backgroundColor: 'rgba(18,18,17,0.55)' },
-  glassHi: { position: 'absolute', top: 0, left: 0, right: 0, height: 1, backgroundColor: 'rgba(245,245,242,0.06)' },
-  btn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, borderRadius: R.pill, borderWidth: 1 },
-  btnLightShadow: { shadowColor: '#f5f5f2', shadowOpacity: 0.25, shadowRadius: 18, shadowOffset: { width: 0, height: 8 } },
-  tile: {
-    flex: 1,
-    minHeight: 84,
-    borderRadius: R.md,
-    borderWidth: 1,
-    borderColor: C.line2,
-    backgroundColor: C.ghost,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    paddingVertical: S.md,
-  },
-  tileIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: 'rgba(245,245,242,0.06)',
-    borderWidth: 1,
-    borderColor: C.line,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  chip: {
-    minHeight: TAP,
-    paddingHorizontal: S.lg,
-    paddingVertical: 10,
-    borderRadius: R.md,
-    borderWidth: 1,
-    borderColor: C.line2,
-    backgroundColor: C.ghost,
-    justifyContent: 'center',
-    gap: 2,
-  },
-  chipOn: { backgroundColor: C.paper, borderColor: C.paper },
-  seg: { flexDirection: 'row', padding: 4, borderRadius: R.pill, borderWidth: 1, borderColor: C.line2, backgroundColor: C.ghost },
-  segItem: { flex: 1, minHeight: 44, borderRadius: R.pill, alignItems: 'center', justifyContent: 'center' },
-  segOn: { backgroundColor: C.paper },
-  switch: { width: 50, height: 30, borderRadius: 15, borderWidth: 1, borderColor: C.line2, backgroundColor: C.track, padding: 3 },
-  knob: { width: 22, height: 22, borderRadius: 11, backgroundColor: C.onDark2 },
-  box: { width: 24, height: 24, borderRadius: 7, borderWidth: 1.5, borderColor: C.g400, alignItems: 'center', justifyContent: 'center', marginTop: 1 },
-  input: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    minHeight: 54,
-    paddingHorizontal: S.lg,
-    borderRadius: R.md,
-    borderWidth: 1,
-    borderColor: C.line2,
-    backgroundColor: 'rgba(245,245,242,0.04)',
-  },
-  inputText: { flex: 1, minHeight: 52, fontFamily: F.regular, fontSize: 16.5, color: C.onDark },
-  err: { fontFamily: F.regular, fontSize: 13, lineHeight: 18, color: C.danger },
-  errIcon: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: C.ghost,
-    borderWidth: 1,
-    borderColor: C.line2,
-  },
-})
+/** Small labelled helper under a heading. */
+export function Helper({ children }: { children: ReactNode }) {
+  return (
+    <T v="small" style={{ marginTop: -4 }}>
+      {children}
+    </T>
+  )
+}

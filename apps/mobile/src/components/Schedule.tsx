@@ -1,7 +1,8 @@
 import type { InstalmentStatus } from '@kalo/shared'
 import { View } from 'react-native'
 import { gbp } from '@/lib/format'
-import { C, S } from '@/theme/tokens'
+import { useColors } from '@/theme/ThemeProvider'
+import { S } from '@/theme/tokens'
 import { T } from './Text'
 import { Divider, Row, Tag } from './ui'
 
@@ -19,15 +20,14 @@ export function Schedule({
   rows: { n: number; dueLabel: string; amount: number; paid?: number; status?: InstalmentStatus }[]
   testID?: string
 }) {
+  const C = useColors()
   return (
     <View testID={testID} style={{ gap: S.sm }}>
       {rows.map((r, i) => (
         <View key={r.n} style={{ gap: S.sm }}>
           {i > 0 ? <Divider /> : null}
           <Row style={{ minHeight: 40 }}>
-            <View
-              style={{ width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(245,245,242,0.05)' }}
-            >
+            <View style={{ width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: C.overlay }}>
               <T v="fine" style={{ color: C.onDark2 }}>
                 {r.n}
               </T>

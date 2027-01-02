@@ -16,6 +16,7 @@ export default function Wallet() {
             <View style={{ gap: 4 }}>
               <T v="eyebrow">Wallet and activity</T>
               <T v="title">Your test money</T>
+              <T v="muted">Add or withdraw simulated money. Nothing here is a real bank transfer.</T>
             </View>
             <Glass testID="wallet-card-tab">
               <T v="eyebrow">Available</T>
@@ -23,6 +24,7 @@ export default function Wallet() {
                 {maskable(s.balances.wallet, hide, s.currency)}
               </T>
               <T v="small">In the Kalo Pot {maskable(s.pot.myContribution, hide)}</T>
+              {s.balances.pendingWithdrawals > 0 ? <T v="small">Withdrawals in progress {gbp(s.balances.pendingWithdrawals)}</T> : null}
               <Row gap={S.sm} style={{ marginTop: S.sm }}>
                 <ActionTile testID="home-deposit" label="Add money" icon="plus" onPress={() => router.push('/deposit')} />
                 <ActionTile testID="home-withdraw" label="Withdraw" icon="arrowUpRight" onPress={() => router.push('/withdraw')} />
@@ -40,7 +42,7 @@ export default function Wallet() {
             <AdvanceMonth s={s} />
 
             <Glass testID="activity">
-              <SectionTitle title="Activity" />
+              <SectionTitle title="Activity" eyebrow="Latest movements" />
               {s.recentActivity.length === 0 ? (
                 <Empty icon="clock" title="Nothing yet" body="Put-ins, draws and payday deductions will appear here." />
               ) : (

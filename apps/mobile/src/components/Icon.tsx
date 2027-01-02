@@ -1,7 +1,7 @@
 /** Kalō line-icon set (24px grid, 1.6 stroke, round caps), shared with the landing page. */
 import type { ReactNode } from 'react'
 import Svg, { Circle, Path, Rect } from 'react-native-svg'
-import { C } from '@/theme/tokens'
+import { useColors } from '@/theme/ThemeProvider'
 
 const P: Record<string, ReactNode> = {
   arrowRight: <Path d="M5 12h14M13 6l6 6-6 6" />,
@@ -152,18 +152,27 @@ const P: Record<string, ReactNode> = {
       <Path d="M3.5 10h17" />
     </>
   ),
+  sun: (
+    <>
+      <Circle cx="12" cy="12" r="3.6" />
+      <Path d="M12 3.2v1.8M12 19v1.8M3.2 12h1.8M19 12h1.8M5.6 5.6l1.3 1.3M17.1 17.1l1.3 1.3M18.4 5.6l-1.3 1.3M6.9 17.1l-1.3 1.3" />
+    </>
+  ),
+  moon: <Path d="M15.2 4.4A7.6 7.6 0 1 0 19.6 15 6.2 6.2 0 0 1 15.2 4.4z" />,
 }
 
 export type IconName = keyof typeof P
 
-export function Icon({ name, size = 20, color = C.onDark, strokeWidth = 1.6 }: { name: string; size?: number; color?: string; strokeWidth?: number }) {
+export function Icon({ name, size = 20, color, strokeWidth = 1.6 }: { name: string; size?: number; color?: string; strokeWidth?: number }) {
+  const C = useColors()
+  const stroke = color ?? C.onDark
   return (
     <Svg
       width={size}
       height={size}
       viewBox="0 0 24 24"
       fill="none"
-      stroke={color}
+      stroke={stroke}
       strokeWidth={strokeWidth}
       strokeLinecap="round"
       strokeLinejoin="round"

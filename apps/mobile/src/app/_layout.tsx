@@ -11,7 +11,7 @@ import { LoadingScreen } from '@/components/ui'
 import { queryClient } from '@/lib/queryClient'
 import { useAppState } from '@/lib/queries'
 import { SessionProvider, useSession } from '@/lib/session'
-import { C } from '@/theme/tokens'
+import { ThemeProvider, useColors, useTheme } from '@/theme/ThemeProvider'
 
 void SplashScreen.preventAutoHideAsync().catch(() => undefined)
 
@@ -21,25 +21,35 @@ export default function RootLayout() {
   useEffect(() => {
     if (ready) void SplashScreen.hideAsync().catch(() => undefined)
   }, [ready])
-  if (!ready) return <View style={{ flex: 1, backgroundColor: C.ink }} />
+  if (!ready) return <View style={{ flex: 1, backgroundColor: '#ffffff' }} />
   return (
     <SafeAreaProvider>
-      <QueryClientProvider client={queryClient}>
-        <SessionProvider>
-          <PhoneFrame>
-            <ToastProvider>
-              <StatusBar style="light" />
-              <PrototypeBanner />
-              <OfflineBanner />
-              <ActivityLine />
-              <View style={{ flex: 1 }}>
-                <Navigator />
-              </View>
-            </ToastProvider>
-          </PhoneFrame>
-        </SessionProvider>
-      </QueryClientProvider>
+      <ThemeProvider>
+        <QueryClientProvider client={queryClient}>
+          <SessionProvider>
+            <ThemedShell />
+          </SessionProvider>
+        </QueryClientProvider>
+      </ThemeProvider>
     </SafeAreaProvider>
+  )
+}
+
+function ThemedShell() {
+  const C = useColors()
+  const { mode } = useTheme()
+  return (
+    <PhoneFrame>
+      <ToastProvider>
+        <StatusBar style={mode === 'dark' ? 'light' : 'dark'} />
+        <PrototypeBanner />
+        <OfflineBanner />
+        <ActivityLine />
+        <View style={{ flex: 1, backgroundColor: C.ink }}>
+          <Navigator />
+        </View>
+      </ToastProvider>
+    </PhoneFrame>
   )
 }
 
@@ -50,6 +60,7 @@ export default function RootLayout() {
 function Navigator() {
   const { status } = useSession()
   const state = useAppState()
+  const C = useColors()
   if (status === 'loading' || (status === 'signedIn' && state.isPending && state.fetchStatus !== 'idle')) return <LoadingScreen />
   const signedIn = status === 'signedIn'
   // If the state can't load (e.g. offline at launch) we still go to the app shell, which shows its own error/retry UI.

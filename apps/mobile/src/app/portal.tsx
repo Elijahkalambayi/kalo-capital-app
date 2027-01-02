@@ -11,7 +11,8 @@ import { Button, Chip, Glass, KV, Row, Screen } from '@/components/ui'
 import { errorMessage } from '@/lib/api'
 import { earnedPayHours, gbp, maskable } from '@/lib/format'
 import { useKaloMutation } from '@/lib/queries'
-import { C, S } from '@/theme/tokens'
+import { useColors } from '@/theme/ThemeProvider'
+import { S } from '@/theme/tokens'
 
 const WINDOWS: EarningsWindow[] = ['day', 'week', 'month']
 
@@ -25,6 +26,7 @@ export default function Portal() {
 }
 
 function Body({ s }: { s: StateDTO }) {
+  const C = useColors()
   const [window, setWindow] = useState<EarningsWindow>(s.earnedPay.window)
   const overview = s.earnedPay.windows.find((w) => w.window === window) ?? s.earnedPay.windows[0]
   const toast = useToast()

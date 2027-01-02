@@ -6,11 +6,14 @@ import { AmountInput, checkAmount } from '@/components/AmountInput'
 import { WithState } from '@/components/AppBits'
 import { useToast } from '@/components/chrome'
 import { Header } from '@/components/Header'
+import { Icon } from '@/components/Icon'
 import { T } from '@/components/Text'
 import { Button, Empty, Glass, KV, Notice, Screen } from '@/components/ui'
 import { ApiError } from '@/lib/api'
 import { gbp, earnedPayHours } from '@/lib/format'
 import { useKaloMutation } from '@/lib/queries'
+import { useColors } from '@/theme/ThemeProvider'
+import { S } from '@/theme/tokens'
 
 export default function EarnedDraw() {
   return (
@@ -38,10 +41,12 @@ export default function EarnedDraw() {
 
 function Draw({ s }: { s: StateDTO }) {
   const toast = useToast()
+  const C = useColors()
   const e = s.earnedPay
   const [raw, setRaw] = useState('')
   const [error, setError] = useState<string | undefined>()
   const [form, setForm] = useState<string | null>(null)
+  const [confirming, setConfirming] = useState(false)
   const [done, setDone] = useState<{ amount: number; fee: number; remaining: number; deduction: number } | null>(null)
   const m = useKaloMutation<{ amount: number; currency: 'GBP' }, { amount: number; fee: number; paydayRemaining: number; paydayDeduction: number }>(
     'POST',
@@ -51,11 +56,16 @@ function Draw({ s }: { s: StateDTO }) {
   const previewDraw = parsed.ok ? parsed.amount : 0
   const previewFee = previewDraw ? earnedAccessFee(previewDraw) : 0
   const remainingAfter = Math.max(0, e.expectedPay - e.drawn - e.feesOwed - previewDraw - previewFee)
+  const checked = checkAmount(raw, s.limits.minEarnedDraw, e.availableNow, 'That’s more than your earned pay available now')
 
   const submit = () => {
     setForm(null)
     const v = checkAmount(raw, s.limits.minEarnedDraw, e.availableNow, 'That’s more than your earned pay available now')
     if (!v.ok) return setError(v.error)
+    if (!confirming) {
+      setConfirming(true)
+      return
+    }
     m.run(
       { amount: v.amount, currency: 'GBP' },
       {
@@ -73,7 +83,13 @@ function Draw({ s }: { s: StateDTO }) {
     return (
       <Screen testID="earned-draw-done" padTop={false}>
         <Glass>
-          <T v="h3">Drawn instantly</T>
+          <View style={{ alignItems: 'center', gap: S.md, paddingVertical: S.md }}>
+            <Icon name="check" size={32} color={C.accentHi} />
+            <T v="h2">Drawn instantly</T>
+            <T v="muted" style={{ textAlign: 'center' }}>
+              Test money is in your wallet. The draw and fee come off payday.
+            </T>
+          </View>
           <KV k="Added to wallet" v={gbp(done.amount)} strong />
           <KV k="Draw fee" v={gbp(done.fee)} testID="earned-confirm-fee" />
           <KV k="Deducted on payday" v={gbp(done.deduction)} />
@@ -84,8 +100,32 @@ function Draw({ s }: { s: StateDTO }) {
     )
   }
 
+  if (confirming && checked.ok) {
+    return (
+      <Screen testID="earned-draw-confirm" padTop={false}>
+        <Glass>
+          <T v="eyebrow">Check this draw</T>
+          <T v="h2">Draw {gbp(checked.amount)}?</T>
+          <T v="muted">The fee is shown up front. This prototype does not move real wages.</T>
+          <KV k="Amount" v={gbp(checked.amount)} strong />
+          <KV k="Draw fee (2%, max £2)" v={gbp(earnedAccessFee(checked.amount))} testID="earned-fee" />
+          <KV k="Added to wallet" v={gbp(checked.amount)} />
+          <KV k="Coming off payday" v={gbp(checked.amount + earnedAccessFee(checked.amount))} />
+          <KV k="Left on payday after this" v={gbp(Math.max(0, e.expectedPay - e.drawn - e.feesOwed - checked.amount - earnedAccessFee(checked.amount)))} />
+        </Glass>
+        {form ? <Notice tone="bad">{form}</Notice> : null}
+        <Button testID="earned-confirm-submit" label="Confirm draw" icon="arrowRight" loading={m.isPending} onPress={submit} />
+        <Button variant="ghost" label="Change amount" onPress={() => setConfirming(false)} />
+      </Screen>
+    )
+  }
+
   return (
     <Screen testID="earned-draw-screen" padTop={false}>
+      <View style={{ gap: 4 }}>
+        <T v="title">Get paid now</T>
+        <T v="muted">Enter how much of your available earned pay to draw. You will see the fee before you confirm.</T>
+      </View>
       <Glass>
         <T v="eyebrow">Available to Draw Now</T>
         <T v="display" style={{ fontSize: 32 }} testID="earned-draw-available">
@@ -121,15 +161,15 @@ function Draw({ s }: { s: StateDTO }) {
       <AmountInput
         testID="earned-amount"
         value={raw}
-        onChange={(t) => (setRaw(t), setError(undefined))}
+        onChange={(t) => (setRaw(t), setError(undefined), setConfirming(false))}
         error={error}
         quick={[500, 1000, 2500, e.availableNow].filter((v, i, a) => v <= e.availableNow && a.indexOf(v) === i)}
-        hint={`From ${gbp(s.limits.minEarnedDraw)}. Instant from the Kalo Pot.`}
+        hint={`From ${gbp(s.limits.minEarnedDraw)}. Instant from the Kalo Pot. Fee is 2%, never more than £2.`}
       />
       {form ? <Notice tone="bad">{form}</Notice> : null}
       <Button
         testID="earned-submit"
-        label="Draw Now"
+        label="Review draw"
         icon="arrowRight"
         loading={m.isPending}
         onPress={submit}

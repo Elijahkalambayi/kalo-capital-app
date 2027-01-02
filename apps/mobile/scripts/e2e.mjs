@@ -259,8 +259,13 @@ async function main() {
         .waitFor()
       await id('withdraw-amount').fill('16.66')
       await id('withdraw-submit').click()
+      await id('withdraw-confirm-submit').waitFor({ timeout: 10000 })
+      await id('withdraw-confirm-submit').click()
       await page.waitForFunction(
-        () => !document.querySelector('[data-testid="withdraw-screen"]') || document.querySelector('[data-testid="withdraw-tracking"]'),
+        () =>
+          document.querySelector('[data-testid="withdraw-success"]') ||
+          document.querySelector('[data-testid="withdraw-tracking"]') ||
+          !document.querySelector('[data-testid="withdraw-confirm"]'),
         null,
         { timeout: 30000 },
       )
@@ -270,6 +275,12 @@ async function main() {
           .catch(() => false)
       )
         await id('tracking-done').click()
+      if (
+        await id('withdraw-success-done')
+          .isVisible()
+          .catch(() => false)
+      )
+        await id('withdraw-success-done').click()
       await page.waitForFunction(() => document.querySelector('[data-testid="wallet-tab-balance"]')?.textContent?.includes('150'), null, { timeout: 30000 })
     })
 
@@ -400,6 +411,8 @@ async function main() {
       await id('earned-amount').fill('15')
       await id('earned-fee').waitFor()
       await id('earned-submit').click()
+      await id('earned-confirm-submit').waitFor({ timeout: 10000 })
+      await id('earned-confirm-submit').click()
       await id('earned-confirm-remaining').waitFor({ timeout: 15000 })
       await id('earned-confirm-fee').waitFor()
       await clearToast()
