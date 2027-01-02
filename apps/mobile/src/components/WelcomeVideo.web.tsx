@@ -1,18 +1,20 @@
-import { createElement, useEffect, useRef, useState } from 'react'
-import { Animated, Image, StyleSheet, View } from 'react-native'
+import { createElement, useCallback, useEffect, useRef, useState } from 'react'
+import { Image, StyleSheet, View } from 'react-native'
 import { useReducedMotion } from '@/lib/reducedMotion'
 import { assetUri } from '@/welcome/assetUri'
-import { WELCOME_CLIPS } from '@/welcome/clips'
+import { WELCOME_CLIPS, WELCOME_CROSSFADE_MS } from '@/welcome/clips'
 import { useClipCycle } from '@/welcome/useClipCycle'
 
-type VideoEl = {
-  muted: boolean
-  defaultMuted: boolean
-  playsInline: boolean
-  loop: boolean
-  play: () => Promise<void>
-  pause: () => void
-  currentTime: number
+type VideoEl = HTMLVideoElement
+
+const layerFill = {
+  position: 'absolute' as const,
+  top: 0,
+  right: 0,
+  bottom: 0,
+  left: 0,
+  transition: `opacity ${WELCOME_CROSSFADE_MS}ms ease-in-out`,
+  willChange: 'opacity',
 }
 
 const videoFill = {
@@ -34,9 +36,28 @@ function arm(el: VideoEl | null) {
   el.loop = true
 }
 
+async function tryPlay(el: VideoEl | null) {
+  if (!el) return false
+  arm(el)
+  try {
+    await el.play()
+    return true
+  } catch {
+    return false
+  }
+}
+
 /**
- * Web welcome background: muted HTML video layers that crossfade through WELCOME_CLIPS.
- * Shows the matching poster while a clip loads, and cycles posters if autoplay is blocked.
+ * Web welcome background: two persistent, stacked <video> layers (A/B) that crossfade
+ * through WELCOME_CLIPS.
+ *
+ * - The hidden layer always holds the next clip, preloaded and parked on its first frame.
+ * - It starts playing a moment before the crossfade (preroll), so the fade never waits on
+ *   a seek or a cold decoder. The visible layer's src is never swapped mid-fade: after a
+ *   fade the roles flip and only the now-hidden layer loads the clip after next.
+ * - Opacity is a CSS transition (compositor), not a per-frame JS animation.
+ * - Each scene is fitted to the clip's real length (see useClipCycle), so short clips
+ *   don't visibly loop. Posters cover loading, and cycle alone if autoplay is blocked.
  */
 export function WelcomeVideo() {
   const reduced = useReducedMotion()
@@ -44,7 +65,9 @@ export function WelcomeVideo() {
   const [posterOnly, setPosterOnly] = useState(false)
   const [ready, setReady] = useState(false)
   const playVideo = !reduced && !posterOnly
-  const { index, incoming, fade, nextIndex } = useClipCycle(clips.length > 1)
+  const durations = useRef<Record<string, number>>({})
+  const getDurationMs = useCallback((i: number) => durations.current[clips[i]?.id ?? ''], [clips])
+  const { index, incoming, preroll, started, nextIndex } = useClipCycle(clips.length > 1, playVideo ? getDurationMs : undefined)
   const aRef = useRef<VideoEl | null>(null)
   const bRef = useRef<VideoEl | null>(null)
 
@@ -53,83 +76,71 @@ export function WelcomeVideo() {
   const aFront = index % 2 === 0
   const aClip = aFront ? current : next
   const bClip = aFront ? next : current
+  const front = () => (aFront ? aRef.current : bRef.current)
+  const back = () => (aFront ? bRef.current : aRef.current)
 
-  const tryPlay = async (el: VideoEl | null) => {
-    if (!el) return false
-    arm(el)
-    try {
-      await el.play()
-      return true
-    } catch {
-      return false
-    }
-  }
-
+  // First scene: start the opening clip from its first frame once the intro has finished.
   useEffect(() => {
-    if (!playVideo) return
-    const front = aFront ? aRef.current : bRef.current
-    const back = aFront ? bRef.current : aRef.current
-    if (incoming !== null) {
-      if (back) back.currentTime = 0
-      void tryPlay(back)
-    } else {
-      back?.pause()
-    }
-    void tryPlay(front).then((ok) => {
-      if (!ok) setPosterOnly(true)
-      else setReady(true)
-    })
-  }, [aFront, incoming, playVideo])
+    if (!playVideo || !started) return
+    const el = front()
+    if (!el) return
+    if (el.currentTime > 0.05) el.currentTime = 0
+    void tryPlay(el).then((ok) => (ok ? setReady(true) : setPosterOnly(true)))
+  }, [playVideo, started])
+
+  // Preroll: the hidden next clip starts playing just before the fade (no seek during the fade).
+  useEffect(() => {
+    if (!playVideo || !preroll) return
+    const el = back()
+    if (!el) return
+    if (el.currentTime > 0.05) el.currentTime = 0
+    void tryPlay(el)
+  }, [playVideo, preroll])
+
+  // After the swap: keep the visible clip playing, park the hidden layer on the clip after next.
+  useEffect(() => {
+    if (!playVideo || incoming !== null) return
+    const el = back()
+    if (el && !el.paused) el.pause()
+    if (started) void tryPlay(front())
+  }, [playVideo, index, incoming])
 
   if (!current || !aClip || !bClip) return <View style={[StyleSheet.absoluteFill, { backgroundColor: '#000' }]} />
 
-  const aOpacity =
-    incoming !== null && aFront ? fade.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }) : incoming !== null && !aFront ? fade : aFront ? 1 : 0
-  const bOpacity =
-    incoming !== null && !aFront ? fade.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }) : incoming !== null && aFront ? fade : !aFront ? 1 : 0
+  const fading = incoming !== null
+  const aOpacity = aFront ? (fading ? 0 : 1) : fading ? 1 : 0
+  const bOpacity = aFront ? (fading ? 1 : 0) : fading ? 0 : 1
+
+  const layer = (key: 'a' | 'b', clip: typeof current, opacity: number, ref: typeof aRef) =>
+    createElement(
+      'div',
+      { key, style: { ...layerFill, opacity } },
+      createElement('video', {
+        ref: (node: VideoEl | null) => {
+          ref.current = node
+          arm(node)
+        },
+        src: assetUri(clip.video),
+        muted: true,
+        playsInline: true,
+        loop: true,
+        preload: 'auto',
+        controls: false,
+        disablePictureInPicture: true,
+        style: videoFill,
+        onLoadedMetadata: (e: { currentTarget: VideoEl }) => {
+          const d = e.currentTarget.duration
+          if (Number.isFinite(d) && d > 0) durations.current[clip.id] = d * 1000
+        },
+        onLoadedData: () => setReady(true),
+      }),
+    )
 
   return (
     <View testID="welcome-video" style={[StyleSheet.absoluteFill, { backgroundColor: '#000' }]} pointerEvents="none">
       <Image source={current.poster} resizeMode="cover" style={StyleSheet.absoluteFill} accessibilityIgnoresInvertColors />
-      {playVideo ? (
-        <Animated.View style={[StyleSheet.absoluteFill, { opacity: aOpacity }]}>
-          {createElement('video', {
-            ref: (node: VideoEl | null) => {
-              aRef.current = node
-              arm(node)
-            },
-            src: assetUri(aClip.video),
-            poster: assetUri(aClip.poster),
-            muted: true,
-            autoPlay: aFront,
-            playsInline: true,
-            loop: true,
-            preload: 'auto',
-            controls: false,
-            style: videoFill,
-            onLoadedData: () => setReady(true),
-          })}
-        </Animated.View>
-      ) : null}
-      {playVideo ? (
-        <Animated.View style={[StyleSheet.absoluteFill, { opacity: bOpacity }]}>
-          {createElement('video', {
-            ref: (node: VideoEl | null) => {
-              bRef.current = node
-              arm(node)
-            },
-            src: assetUri(bClip.video),
-            poster: assetUri(bClip.poster),
-            muted: true,
-            autoPlay: !aFront,
-            playsInline: true,
-            loop: true,
-            preload: 'auto',
-            controls: false,
-            style: videoFill,
-          })}
-        </Animated.View>
-      ) : null}
+      {playVideo ? layer('a', aClip, aOpacity, aRef) : null}
+      {playVideo ? layer('b', bClip, bOpacity, bRef) : null}
       {!ready && playVideo ? <Image source={current.poster} resizeMode="cover" style={StyleSheet.absoluteFill} accessibilityIgnoresInvertColors /> : null}
     </View>
   )

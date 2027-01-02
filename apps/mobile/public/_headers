@@ -6,6 +6,10 @@
 /_expo/static/*
   Cache-Control: public, max-age=31536000, immutable
 
+# Metro hashes asset file names (e.g. manchester.<hash>.mp4), so they never change in place.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
 /manifest.webmanifest
   Content-Type: application/manifest+json
   Cache-Control: public, max-age=3600
