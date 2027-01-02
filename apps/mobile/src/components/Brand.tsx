@@ -5,6 +5,7 @@ import paths from '@/theme/logoPaths.json'
 import { useColors, useTheme } from '@/theme/ThemeProvider'
 import { F } from '@/theme/tokens'
 import { T } from './Text'
+import { tr } from '@/i18n'
 
 /** Kalō / CAPITAL wordmark — the exact outlined paths used on the landing page. */
 export function Logo({ height = 30, color }: { height?: number; color?: string }) {
@@ -12,7 +13,7 @@ export function Logo({ height = 30, color }: { height?: number; color?: string }
   const fill = color ?? C.onDark
   const [, , w, h] = paths.viewBox.split(' ').map(Number)
   return (
-    <Svg viewBox={paths.viewBox} height={height} width={(height * w) / h} fill={fill} accessibilityLabel="Kalō Capital">
+    <Svg viewBox={paths.viewBox} height={height} width={(height * w) / h} fill={fill} accessibilityLabel={tr('Kalō Capital')}>
       <Path d={paths.kalo} />
       <Path d={paths.capital} />
     </Svg>
@@ -113,7 +114,7 @@ export function ScoreRing({
   value,
   size = 180,
   stroke = 10,
-  sub = 'out of 100',
+  sub = tr('out of 100'),
   testID = 'score-ring',
 }: {
   value: number
@@ -135,7 +136,7 @@ export function ScoreRing({
   }, [value, prog])
   const offset = prog.interpolate({ inputRange: [0, 100], outputRange: [c, 0] })
   return (
-    <View style={{ width: size, height: size }} testID={testID} accessibilityLabel={`Kalo score: ${value} out of 100`}>
+    <View style={{ width: size, height: size }} testID={testID} accessibilityLabel={tr('Kalo score: {{1}} out of 100', { '1': value })}>
       <Svg width={size} height={size}>
         <Defs>
           <SvgLinear id="ringG" x1="0" y1="0" x2="1" y2="1">

@@ -9,8 +9,10 @@ import { Button, Field, Notice, Screen, type InputRef } from '@/components/ui'
 import { serverErrors, validate } from '@/lib/forms'
 import { useSession } from '@/lib/session'
 import { S } from '@/theme/tokens'
+import { tr, useLanguage } from '@/i18n'
 
 export default function Login() {
+  useLanguage()
   const { login } = useSession()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -38,15 +40,15 @@ export default function Login() {
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <Header title="Log in" />
+      <Header title={tr('Log in')} />
       <Screen testID="login" padTop={false}>
         <View style={{ gap: S.sm }}>
-          <T v="title">Welcome back</T>
-          <T v="muted">Log in to your Kalo demo. Test money only.</T>
+          <T v="title">{tr('Welcome back')}</T>
+          <T v="muted">{tr('Log in to your Kalo demo. Test money only.')}</T>
         </View>
         <Field
           testID="login-email"
-          label="Email"
+          label={tr('Email')}
           value={email}
           onChangeText={setEmail}
           error={fields.email}
@@ -60,7 +62,7 @@ export default function Login() {
         <Field
           ref={pw}
           testID="login-password"
-          label="Password"
+          label={tr('Password')}
           value={password}
           onChangeText={setPassword}
           error={fields.password}
@@ -75,8 +77,8 @@ export default function Login() {
             {form}
           </Notice>
         ) : null}
-        <Button testID="login-submit" label="Log in" icon="arrowRight" loading={busy} onPress={submit} />
-        <Button label="Try the demo" variant="ghost" onPress={() => router.replace('/signup')} />
+        <Button testID="login-submit" label={tr('Log in')} icon="arrowRight" loading={busy} onPress={submit} />
+        <Button label={tr('Try the demo')} variant="ghost" onPress={() => router.replace('/signup')} />
         <TermsLink testID="login-terms-link" />
       </Screen>
     </KeyboardAvoidingView>

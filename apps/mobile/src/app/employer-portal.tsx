@@ -12,11 +12,13 @@ import { api, errorMessage } from '@/lib/api'
 import { earnedPayHours, gbp } from '@/lib/format'
 import { useKaloMutation } from '@/lib/queries'
 import { S } from '@/theme/tokens'
+import { tr, tx, useLanguage } from '@/i18n'
 
 export default function EmployerPortal() {
+  useLanguage()
   return (
     <View style={{ flex: 1 }}>
-      <Header title="Employer Pilot Portal" close />
+      <Header title={tr('Employer Pilot Portal')} close />
       <WithState>{(s) => <Portal s={s} />}</WithState>
     </View>
   )
@@ -43,7 +45,7 @@ function Portal({ s }: { s: StateDTO }) {
   if (!overview.data) {
     return (
       <Screen testID="employer-portal" padTop={false}>
-        <T v="muted">Loading the pilot portal…</T>
+        <T v="muted">{tr('Loading the pilot portal…')}</T>
       </Screen>
     )
   }
@@ -100,7 +102,7 @@ function Body({
     try {
       if (Platform.OS === 'web' && navigator.clipboard) await navigator.clipboard.writeText(overview.employer.inviteCode)
       else await Share.share({ message: overview.employer.inviteCode })
-      toast('Invite code copied.')
+      toast(tr('Invite code copied.'))
     } catch {
       toast(overview.employer.inviteCode, 'info')
     }
@@ -117,49 +119,49 @@ function Body({
       a.click()
       setTimeout(() => URL.revokeObjectURL(url), 1000)
     } else await Share.share({ title: filename, message: text })
-    toast('Payday deduction sheet ready.')
+    toast(tr('Payday deduction sheet ready.'))
   }
 
   return (
     <Screen testID="employer-portal" padTop={false}>
       <Glass testID="employer-overview">
-        <T v="eyebrow">For employers</T>
+        <T v="eyebrow">{tr('For employers')}</T>
         <T v="h3">{overview.employer.name}</T>
-        <Tag tone="warn">{overview.employer.statusBadge}</Tag>
+        <Tag tone="warn">{tx(overview.employer.statusBadge)}</Tag>
         <View style={{ flexDirection: 'row', gap: S.sm, flexWrap: 'wrap' }}>
           {employers.map((e) => (
             <Chip key={e.id} testID={`portal-employer-${e.inviteCode}`} label={e.name} selected={e.id === employerId} onPress={() => onEmployer(e.id)} />
           ))}
         </View>
-        <KV k="Pay cycle" v={overview.employer.payCycleLabel} />
-        <KV k="Invite code" v={overview.employer.inviteCode} testID="portal-invite-code" />
-        <Button testID="copy-invite-code" small variant="ghost" label="Copy invite code" onPress={() => void copyCode()} />
+        <KV k={tr('Pay cycle')} v={tx(overview.employer.payCycleLabel)} />
+        <KV k={tr('Invite code')} v={overview.employer.inviteCode} testID="portal-invite-code" />
+        <Button testID="copy-invite-code" small variant="ghost" label={tr('Copy invite code')} onPress={() => void copyCode()} />
         <T v="small">{overview.notice}</T>
       </Glass>
 
       <Glass testID="staff-roster">
-        <T v="eyebrow">Staff roster</T>
-        <T v="h3">Linked staff</T>
-        {overview.staff.length === 0 ? <T v="small">No staff yet. Share the invite code so people can Connect Your Job.</T> : null}
+        <T v="eyebrow">{tr('Staff roster')}</T>
+        <T v="h3">{tr('Linked staff')}</T>
+        {overview.staff.length === 0 ? <T v="small">{tr('No staff yet. Share the invite code so people can Connect Your Job.')}</T> : null}
         {overview.staff.map((person) => (
           <View key={person.userId} style={{ gap: 4 }} testID={`staff-${person.email}`}>
             <T v="body">{person.name}</T>
             <T v="small">
-              {person.email} · {person.verified ? 'Verified' : 'Pending'} · {gbp(person.hourlyRate)}/h
+              {person.email} · {person.verified ? tr('Verified') : tr('Pending')} · {gbp(person.hourlyRate)}/h
             </T>
-            <KV k="Synced hours this period" v={earnedPayHours(person.hoursHundredths)} />
-            <KV k="Anytime Pay draws" v={gbp(person.drawn)} />
+            <KV k={tr('Synced hours this period')} v={earnedPayHours(person.hoursHundredths)} />
+            <KV k={tr('Anytime Pay draws')} v={gbp(person.drawn)} />
           </View>
         ))}
       </Glass>
 
       <Glass testID="shift-sync">
-        <T v="eyebrow">Shift hours</T>
-        <T v="h3">Sync or upload</T>
-        <T v="small">Tap sync to pretend Deputy or Xero just sent today’s hours, or paste a simple CSV.</T>
+        <T v="eyebrow">{tr('Shift hours')}</T>
+        <T v="h3">{tr('Sync or upload')}</T>
+        <T v="small">{tr('Tap sync to pretend Deputy or Xero just sent today’s hours, or paste a simple CSV.')}</T>
         <Button
           testID="sync-sample-shifts"
-          label="Sync sample shifts"
+          label={tr('Sync sample shifts')}
           loading={sync.isPending}
           onPress={() =>
             sync.run(
@@ -176,7 +178,7 @@ function Body({
         />
         <Field
           testID="shift-csv"
-          label="Shift CSV"
+          label={tr('Shift CSV')}
           value={csvText}
           onChangeText={setCsvText}
           multiline
@@ -186,7 +188,7 @@ function Body({
         <Button
           testID="upload-shift-csv"
           variant="ghost"
-          label="Upload shift CSV"
+          label={tr('Upload shift CSV')}
           loading={csv.isPending}
           onPress={() =>
             csv.run(
@@ -204,42 +206,50 @@ function Body({
       </Glass>
 
       <Glass testID="payday-sheet">
-        <T v="eyebrow">Payday</T>
-        <T v="h3">Deduction sheet</T>
-        <T v="small">One-click CSV for payroll. Draws plus the capped fee come off on {overview.payday.payDate}.</T>
-        {overview.payday.rows.length === 0 ? <T v="small">No linked staff yet.</T> : null}
+        <T v="eyebrow">{tr('Payday')}</T>
+        <T v="h3">{tr('Deduction sheet')}</T>
+        <T v="small">
+          {tr('One-click CSV for payroll. Draws plus the capped fee come off on')} {overview.payday.payDate}.
+        </T>
+        {overview.payday.rows.length === 0 ? <T v="small">{tr('No linked staff yet.')}</T> : null}
         {overview.payday.rows.map((row) => (
           <View key={row.email} style={{ gap: 2 }} testID={`payday-row-${row.email}`}>
             <T v="body">{row.employeeName}</T>
-            <KV k="Draws" v={String(row.drawsCount)} />
-            <KV k="Gross drawn" v={gbp(row.grossDrawn)} />
-            <KV k="Fee total" v={gbp(row.feeTotal)} />
-            <KV k="Payroll deduction" v={gbp(row.totalPayrollDeduction)} />
+            <KV k={tr('Draws')} v={String(row.drawsCount)} />
+            <KV k={tr('Gross drawn')} v={gbp(row.grossDrawn)} />
+            <KV k={tr('Fee total')} v={gbp(row.feeTotal)} />
+            <KV k={tr('Payroll deduction')} v={gbp(row.totalPayrollDeduction)} />
           </View>
         ))}
-        <Button testID="download-payday-csv" label="Download payday CSV" icon="download" onPress={() => void downloadCsv()} />
+        <Button testID="download-payday-csv" label={tr('Download payday CSV')} icon="download" onPress={() => void downloadCsv()} />
       </Glass>
 
       <Glass testID="employer-edit">
-        <T v="eyebrow">Pilot setup</T>
-        <T v="h3">Add or update an employer</T>
-        <Field testID="employer-name" label="Company name" value={name} onChangeText={setName} />
-        <Field testID="employer-invite" label="Invite code" value={inviteCode} onChangeText={setInviteCode} autoCapitalize="characters" />
-        <Field testID="employer-domain" label="Work email domain" value={domain} onChangeText={setDomain} autoCapitalize="none" />
+        <T v="eyebrow">{tr('Pilot setup')}</T>
+        <T v="h3">{tr('Add or update an employer')}</T>
+        <Field testID="employer-name" label={tr('Company name')} value={name} onChangeText={setName} />
+        <Field testID="employer-invite" label={tr('Invite code')} value={inviteCode} onChangeText={setInviteCode} autoCapitalize="characters" />
+        <Field testID="employer-domain" label={tr('Work email domain')} value={domain} onChangeText={setDomain} autoCapitalize="none" />
         <View style={{ flexDirection: 'row', gap: S.sm, flexWrap: 'wrap' }}>
           {PAY_CYCLES.map((cycle) => (
-            <Chip key={cycle} testID={`pay-cycle-${cycle}`} label={PAY_CYCLE_LABEL[cycle]} selected={payCycle === cycle} onPress={() => setPayCycle(cycle)} />
+            <Chip
+              key={cycle}
+              testID={`pay-cycle-${cycle}`}
+              label={tx(PAY_CYCLE_LABEL[cycle])}
+              selected={payCycle === cycle}
+              onPress={() => setPayCycle(cycle)}
+            />
           ))}
         </View>
-        <Field testID="employer-rate" label="Hourly rate (£)" value={rate} onChangeText={setRate} keyboardType="decimal-pad" />
+        <Field testID="employer-rate" label={tr('Hourly rate (£)')} value={rate} onChangeText={setRate} keyboardType="decimal-pad" />
         {formError ? <Notice tone="bad">{formError}</Notice> : null}
         <Button
           testID="save-employer"
-          label="Save employer"
+          label={tr('Save employer')}
           loading={save.isPending}
           onPress={() => {
             const hourlyRate = Math.round(Number(rate) * 100)
-            if (!Number.isSafeInteger(hourlyRate) || hourlyRate <= 0) return setFormError('Enter an hourly rate like 13.50.')
+            if (!Number.isSafeInteger(hourlyRate) || hourlyRate <= 0) return setFormError(tr('Enter an hourly rate like 13.50.'))
             setFormError(null)
             save.run(
               { id: overview.employer.id, name, inviteCode, workEmailDomain: domain, payCycle, hourlyRate },
@@ -256,11 +266,11 @@ function Body({
         <Button
           testID="create-employer"
           variant="ghost"
-          label="Create as new employer"
+          label={tr('Create as new employer')}
           loading={save.isPending}
           onPress={() => {
             const hourlyRate = Math.round(Number(rate) * 100)
-            if (!Number.isSafeInteger(hourlyRate) || hourlyRate <= 0) return setFormError('Enter an hourly rate like 13.50.')
+            if (!Number.isSafeInteger(hourlyRate) || hourlyRate <= 0) return setFormError(tr('Enter an hourly rate like 13.50.'))
             setFormError(null)
             save.run(
               { name, inviteCode, workEmailDomain: domain, payCycle, hourlyRate },

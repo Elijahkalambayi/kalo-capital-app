@@ -7,6 +7,7 @@ import { Icon } from './Icon'
 import { T } from './Text'
 import { TermsScreen } from './TermsScreen'
 import { tap } from './ui'
+import { intlLocale, tr, tx } from '@/i18n'
 
 interface TermsCtx {
   open: boolean
@@ -44,7 +45,7 @@ export function useTerms() {
 }
 
 /** Tappable “Terms & Conditions” text used on signup, settings, and money flows. */
-export function TermsLink({ testID = 'terms-link', label = 'Terms & Conditions' }: { testID?: string; label?: string }) {
+export function TermsLink({ testID = 'terms-link', label = tr('Terms & Conditions') }: { testID?: string; label?: string }) {
   const { show } = useTerms()
   const C = useColors()
   return (
@@ -65,11 +66,11 @@ export function TermsLink({ testID = 'terms-link', label = 'Terms & Conditions' 
 }
 
 /** Subtle reminder on Anytime Pay and Kalo Pot confirmation surfaces. */
-export function TermsReminder({ testID, children }: { testID: string; children: string }) {
+export function TermsReminder({ testID, children }: { testID: string; children: ReactNode }) {
   return (
     <View testID={testID} style={{ gap: 6 }}>
-      <T v="fine">{children}</T>
-      <TermsLink testID={`${testID}-link`} label="Read the full Terms & Conditions" />
+      <T v="fine">{typeof children === 'string' ? tx(children) : children}</T>
+      <TermsLink testID={`${testID}-link`} label={tr('Read the full Terms & Conditions')} />
     </View>
   )
 }
@@ -78,13 +79,13 @@ export function TermsRow({ acceptedAt, version }: { acceptedAt: number | null; v
   const { show } = useTerms()
   const C = useColors()
   const status = acceptedAt
-    ? `Agreed ${formatAcceptedAt(acceptedAt)} · Version ${version ?? TERMS_VERSION}`
-    : 'Not recorded on this older demo account. You can still read the current Terms.'
+    ? tr('Agreed {{1}} · Version {{2}}', { '1': formatAcceptedAt(acceptedAt), '2': version ?? TERMS_VERSION })
+    : tr('Not recorded on this older demo account. You can still read the current Terms.')
   return (
     <Pressable
       testID="open-terms"
       accessibilityRole="button"
-      accessibilityLabel="Terms & Conditions"
+      accessibilityLabel={tr('Terms & Conditions')}
       onPress={() => {
         tap()
         show()
@@ -94,7 +95,8 @@ export function TermsRow({ acceptedAt, version }: { acceptedAt: number | null; v
       <Icon name="file" size={20} color={C.accentHi} />
       <View style={{ flex: 1, gap: 2 }}>
         <T v="h3" style={{ fontSize: 15.5 }}>
-          Terms & Conditions
+          {' '}
+          {tr('Terms & Conditions')}{' '}
         </T>
         <T v="small" testID="terms-status">
           {status}
@@ -107,8 +109,8 @@ export function TermsRow({ acceptedAt, version }: { acceptedAt: number | null; v
 
 function formatAcceptedAt(ms: number): string {
   try {
-    return new Date(ms).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+    return new Date(ms).toLocaleDateString(intlLocale(), { day: 'numeric', month: 'short', year: 'numeric' })
   } catch {
-    return 'at signup'
+    return tr('at signup')
   }
 }

@@ -14,7 +14,7 @@
     "dev": "concurrently -k -n api,cron,app -c green,gray,cyan \"npm:dev:api\" \"npm:dev:cron\" \"npm:dev:mobile\"",
     "dev:api": "npm run dev -w @kalo/api",
     "dev:mobile": "npm run start -w @kalo/mobile",
-    "test": "npm run test -w @kalo/shared && npm run test -w @kalo/api",
+    "test": "npm run test -w @kalo/shared && npm run test -w @kalo/api && node --experimental-strip-types --test apps/mobile/scripts/i18n.test.mjs",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "lint": "eslint . --max-warnings=0",
     "format": "prettier --write .",

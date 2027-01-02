@@ -23,10 +23,12 @@ import { validate } from '@/lib/forms'
 import { queryClient } from '@/lib/queryClient'
 import { qk } from '@/lib/queries'
 import { S } from '@/theme/tokens'
+import { tr, tx, useLanguage } from '@/i18n'
 
 const DEMO_CODES = ['DEMO-INVEST', 'DEMO-NEST', 'DEMO-COVER', 'DEMO-SHIELD']
 
 export default function PartnerListings() {
+  useLanguage()
   const [code, setCode] = useState('DEMO-INVEST')
   const [partner, setPartner] = useState<MarketplacePartnerDTO | null>(null)
   const [products, setProducts] = useState<MarketplaceProductDTO[]>([])
@@ -36,7 +38,7 @@ export default function PartnerListings() {
 
   const unlock = async () => {
     const v = validate(partnerUnlockBody, { code })
-    if (!v.ok) return setFormError(v.fields.code ?? 'Enter the demo partner code.')
+    if (!v.ok) return setFormError(v.fields.code ?? tr('Enter the demo partner code.'))
     setBusy(true)
     setFormError(null)
     try {
@@ -53,15 +55,24 @@ export default function PartnerListings() {
 
   return (
     <View style={{ flex: 1 }}>
-      <Header title="Partner listings" close />
+      <Header title={tr('Partner listings')} close />
       <Screen testID="partner-listings" padTop={false}>
-        <Notice>Demo partner desk. Use a made-up partner code. Listings must stay in plain English, with no real brand names.</Notice>
+        <Notice>{tr('Demo partner desk. Use a made-up partner code. Listings must stay in plain English, with no real brand names.')}</Notice>
         {!partner ? (
           <Glass>
-            <T v="h3">Open a partner desk</T>
-            <T v="small">Demo codes: {DEMO_CODES.join(', ')}</T>
-            <Field testID="partner-code" label="Partner code" value={code} onChangeText={setCode} autoCapitalize="characters" error={formError ?? undefined} />
-            <Button testID="partner-unlock" label="Open desk" loading={busy} onPress={() => void unlock()} />
+            <T v="h3">{tr('Open a partner desk')}</T>
+            <T v="small">
+              {tr('Demo codes:')} {DEMO_CODES.join(', ')}
+            </T>
+            <Field
+              testID="partner-code"
+              label={tr('Partner code')}
+              value={code}
+              onChangeText={setCode}
+              autoCapitalize="characters"
+              error={formError ?? undefined}
+            />
+            <Button testID="partner-unlock" label={tr('Open desk')} loading={busy} onPress={() => void unlock()} />
           </Glass>
         ) : editing ? (
           <Editor
@@ -82,11 +93,13 @@ export default function PartnerListings() {
                 <PartnerLogo initials={partner.logoInitials} />
                 <View style={{ flex: 1 }}>
                   <T v="h3">{partner.name}</T>
-                  <T v="small">Demo partner · {partner.demoCodeHint}</T>
+                  <T v="small">
+                    {tr('Demo partner ·')} {partner.demoCodeHint}
+                  </T>
                 </View>
               </Row>
-              <Button testID="partner-new" label="Add a listing" onPress={() => setEditing('new')} />
-              <Button variant="ghost" label="Use another code" onPress={() => (setPartner(null), setProducts([]))} />
+              <Button testID="partner-new" label={tr('Add a listing')} onPress={() => setEditing('new')} />
+              <Button variant="ghost" label={tr('Use another code')} onPress={() => (setPartner(null), setProducts([]))} />
             </Glass>
             {products.map((p) => (
               <Glass key={p.id} testID={`partner-listing-${p.id}`}>
@@ -94,12 +107,12 @@ export default function PartnerListings() {
                   <T v="h3" style={{ flex: 1 }}>
                     {p.name}
                   </T>
-                  <Tag>{p.status === 'published' ? 'Live' : 'Draft'}</Tag>
+                  <Tag>{p.status === 'published' ? tr('Live') : tr('Draft')}</Tag>
                 </Row>
                 <T v="small">
-                  {MARKETPLACE_CATEGORY_LABEL[p.category]} · {p.costLabel}
+                  {tx(MARKETPLACE_CATEGORY_LABEL[p.category])} · {tx(p.costLabel)}
                 </T>
-                <Button testID={`partner-edit-${p.id}`} small variant="ghost" label="Edit listing" onPress={() => setEditing(p)} />
+                <Button testID={`partner-edit-${p.id}`} small variant="ghost" label={tr('Edit listing')} onPress={() => setEditing(p)} />
               </Glass>
             ))}
           </>
@@ -128,7 +141,7 @@ function Editor({
   const [minPounds, setMinPounds] = useState(product ? (product.minAmount / 100).toFixed(2) : '1.00')
   const [feeFlatPounds, setFeeFlatPounds] = useState(product ? (product.feeFlat / 100).toFixed(2) : '0.00')
   const [feeBps, setFeeBps] = useState(String(product?.feeBps ?? 0))
-  const [terms, setTerms] = useState((product?.keyTerms ?? ['Demo listing only.']).join('\n'))
+  const [terms, setTerms] = useState((product?.keyTerms ?? [tr('Demo listing only.')]).join('\n'))
   const [badge, setBadge] = useState<MarketplaceBadge>(product?.badge ?? 'Partner')
   const [note, setNote] = useState(product?.illustrativeNote ?? '')
   const [status, setStatus] = useState<MarketplaceListingStatus>(product?.status ?? 'published')
@@ -178,20 +191,26 @@ function Editor({
 
   return (
     <Glass testID="partner-editor">
-      <T v="h3">{product ? 'Edit listing' : 'New listing'}</T>
+      <T v="h3">{product ? tr('Edit listing') : tr('New listing')}</T>
       <T v="small">{partner.name}</T>
-      <Field testID="partner-name" label="Product name" value={name} onChangeText={setName} error={err.name} />
-      <Field testID="partner-description" label="Short description" value={description} onChangeText={setDescription} error={err.description} />
-      <T v="label">Category</T>
+      <Field testID="partner-name" label={tr('Product name')} value={name} onChangeText={setName} error={err.name} />
+      <Field testID="partner-description" label={tr('Short description')} value={description} onChangeText={setDescription} error={err.description} />
+      <T v="label">{tr('Category')}</T>
       <Row gap={S.sm} style={{ flexWrap: 'wrap' }}>
         {MARKETPLACE_CATEGORIES.map((key) => (
-          <Chip key={key} testID={`partner-cat-${key}`} label={MARKETPLACE_CATEGORY_LABEL[key]} selected={category === key} onPress={() => setCategory(key)} />
+          <Chip
+            key={key}
+            testID={`partner-cat-${key}`}
+            label={tx(MARKETPLACE_CATEGORY_LABEL[key])}
+            selected={category === key}
+            onPress={() => setCategory(key)}
+          />
         ))}
       </Row>
-      <Field testID="partner-min" label="Minimum (£)" value={minPounds} onChangeText={setMinPounds} keyboardType="decimal-pad" error={err.minAmount} />
+      <Field testID="partner-min" label={tr('Minimum (£)')} value={minPounds} onChangeText={setMinPounds} keyboardType="decimal-pad" error={err.minAmount} />
       <Field
         testID="partner-fee-flat"
-        label="Flat fee (£)"
+        label={tr('Flat fee (£)')}
         value={feeFlatPounds}
         onChangeText={setFeeFlatPounds}
         keyboardType="decimal-pad"
@@ -199,15 +218,15 @@ function Editor({
       />
       <Field
         testID="partner-fee-bps"
-        label="Fee (basis points)"
+        label={tr('Fee (basis points)')}
         value={feeBps}
         onChangeText={setFeeBps}
         keyboardType="number-pad"
         hint="50 = 0.5%"
         error={err.feeBps}
       />
-      <Field testID="partner-terms" label="Key terms (one per line)" value={terms} onChangeText={setTerms} error={err.keyTerms} />
-      <T v="label">Label</T>
+      <Field testID="partner-terms" label={tr('Key terms (one per line)')} value={terms} onChangeText={setTerms} error={err.keyTerms} />
+      <T v="label">{tr('Label')}</T>
       <Row gap={S.sm}>
         {MARKETPLACE_BADGES.map((b) => (
           <Chip key={b} testID={`partner-badge-${b}`} label={b} selected={badge === b} onPress={() => setBadge(b)} />
@@ -216,24 +235,25 @@ function Editor({
       {category === 'investment' ? (
         <Field
           testID="partner-note"
-          label="Illustrative note (optional)"
+          label={tr('Illustrative note (optional)')}
           value={note}
           onChangeText={setNote}
-          hint="Must say illustrative only. Never promise a return."
+          hint={tr('Must say illustrative only. Never promise a return.')}
         />
       ) : null}
       <Row gap={S.sm}>
-        <Chip testID="partner-status-published" label="Show in marketplace" selected={status === 'published'} onPress={() => setStatus('published')} />
-        <Chip testID="partner-status-draft" label="Keep as draft" selected={status === 'draft'} onPress={() => setStatus('draft')} />
+        <Chip testID="partner-status-published" label={tr('Show in marketplace')} selected={status === 'published'} onPress={() => setStatus('published')} />
+        <Chip testID="partner-status-draft" label={tr('Keep as draft')} selected={status === 'draft'} onPress={() => setStatus('draft')} />
       </Row>
       <T v="fine">
-        Cost line will read{' '}
-        {marketplaceCostLabel(Math.round(Number(minPounds || '0') * 100) || 100, Number(feeBps) || 0, Math.round(Number(feeFlatPounds || '0') * 100))}. Wallet
-        amounts stay in pence on the server. Example minimum {gbp(100)}.
+        {tr('Cost line will read {{1}}. Wallet amounts stay in pence on the server. Example minimum {{2}}.', {
+          '1': tx(marketplaceCostLabel(Math.round(Number(minPounds || '0') * 100) || 100, Number(feeBps) || 0, Math.round(Number(feeFlatPounds || '0') * 100))),
+          '2': gbp(100),
+        })}
       </T>
       {form ? <Notice tone="bad">{form}</Notice> : null}
-      <Button testID="partner-save" label="Save listing" loading={busy} onPress={() => void save()} />
-      <Button variant="ghost" label="Cancel" onPress={onCancel} />
+      <Button testID="partner-save" label={tr('Save listing')} loading={busy} onPress={() => void save()} />
+      <Button variant="ghost" label={tr('Cancel')} onPress={onCancel} />
     </Glass>
   )
 }

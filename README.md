@@ -200,3 +200,22 @@ eas submit --profile production --platform ios|android
 - **Not FCA-authorised.** No real money, credit or partner. Payment, KYC and lending decisions come from a simulated provider behind ports. The [partner template](apps/api/src/adapters/partner-template) is where a licensed provider would plug in.
 - USD is modelled end to end in the ledger. Only GBP is enabled.
 - Web sessions are kept in `sessionStorage` (see [SECURITY.md](SECURITY.md)). Native sessions use the Keychain or Keystore through expo-secure-store.
+
+## Languages
+
+The app ships in English, French and Simplified Chinese. People can switch with the globe button (globe + current language code). It sits on the welcome screen and in the prototype banner on every other screen, including log in and sign up. Profile → Settings also lists Language first.
+
+The choice is saved on the device (`kalo.language.v1`). If nothing is saved, the app uses the device or browser language when that language is shipped, otherwise English. Traditional Chinese falls back to English. Switching is instant and does not need a restart.
+
+Translation keys are the English text. Files live in `apps/mobile/src/i18n/locales/`.
+
+To add a language:
+
+1. Copy `apps/mobile/src/i18n/locales/en.json` to a new file, for example `es.json`.
+2. Translate the values. Keep every `{{1}}`, `{{2}}` placeholder.
+3. Add the language to `LANGUAGES` in `apps/mobile/src/i18n/languages.ts`, with its native name, the short code shown next to the globe, and an Intl locale.
+4. Import the JSON in `apps/mobile/src/i18n/index.ts` and add it to `resources`.
+5. Map the device language in `matchLanguage`.
+6. Run `npm test` so the locale key check stays green.
+
+French and Chinese copy should be reviewed by a native speaker before launch.

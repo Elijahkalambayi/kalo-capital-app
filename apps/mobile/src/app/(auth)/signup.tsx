@@ -9,8 +9,10 @@ import { Button, Checkbox, Field, Notice, Screen, type InputRef } from '@/compon
 import { serverErrors, validate } from '@/lib/forms'
 import { useSession } from '@/lib/session'
 import { S } from '@/theme/tokens'
+import { tr, useLanguage } from '@/i18n'
 
 export default function Signup() {
+  useLanguage()
   const { signup } = useSession()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -40,15 +42,15 @@ export default function Signup() {
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <Header title="Create account" />
+      <Header title={tr('Create account')} />
       <Screen testID="signup" padTop={false}>
         <View style={{ gap: S.sm }}>
-          <T v="title">Start with £100 of test money</T>
-          <T v="muted">Takes under a minute. Use any email — nothing is sent to it. This is a demo.</T>
+          <T v="title">{tr('Start with £100 of test money')}</T>
+          <T v="muted">{tr('Takes under a minute. Use any email — nothing is sent to it. This is a demo.')}</T>
         </View>
         <Field
           testID="signup-email"
-          label="Email"
+          label={tr('Email')}
           value={email}
           onChangeText={(t) => (setEmail(t), fields.email && setFields({ ...fields, email: '' }))}
           error={fields.email}
@@ -58,16 +60,16 @@ export default function Signup() {
           textContentType="emailAddress"
           returnKeyType="next"
           onSubmitEditing={() => pw.current?.focus()}
-          placeholder="you@example.com"
+          placeholder={tr('you@example.com')}
         />
         <Field
           ref={pw}
           testID="signup-password"
-          label="Password"
+          label={tr('Password')}
           value={password}
           onChangeText={(t) => (setPassword(t), fields.password && setFields({ ...fields, password: '' }))}
           error={fields.password}
-          hint="At least 10 characters. A short phrase works well."
+          hint={tr('At least 10 characters. A short phrase works well.')}
           secureTextEntry
           autoComplete="new-password"
           textContentType="newPassword"
@@ -76,14 +78,14 @@ export default function Signup() {
         />
         <Checkbox
           testID="signup-accept"
-          label="I understand this is a demo using test money only. Kalo Capital is not authorised by the FCA and no real money or credit is offered."
+          label={tr('I understand this is a demo using test money only. Kalo Capital is not authorised by the FCA and no real money or credit is offered.')}
           value={accept}
           onChange={(v) => (setAccept(v), setFields({ ...fields, acceptPrototypeTerms: '' }))}
           error={fields.acceptPrototypeTerms}
         />
         <Checkbox
           testID="signup-accept-terms"
-          label="I've read and agree to Kalo Capital's Terms & Conditions"
+          label={tr("I've read and agree to Kalo Capital's Terms & Conditions")}
           value={acceptTerms}
           onChange={(v) => (setAcceptTerms(v), setFields({ ...fields, acceptTerms: '' }))}
           error={fields.acceptTerms}
@@ -94,8 +96,8 @@ export default function Signup() {
             {form}
           </Notice>
         ) : null}
-        <Button testID="signup-submit" label="Create demo account" icon="arrowRight" loading={busy} onPress={submit} />
-        <Button label="I already have an account" variant="ghost" onPress={() => router.replace('/login')} />
+        <Button testID="signup-submit" label={tr('Create demo account')} icon="arrowRight" loading={busy} onPress={submit} />
+        <Button label={tr('I already have an account')} variant="ghost" onPress={() => router.replace('/login')} />
       </Screen>
     </KeyboardAvoidingView>
   )

@@ -6,6 +6,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { PROTOTYPE_BANNER } from '@/lib/config'
 import { useColors, useTheme } from '@/theme/ThemeProvider'
 import { F, R, S } from '@/theme/tokens'
+import { LanguageButton } from './LanguagePicker'
+import { tr, tx } from '@/i18n'
 import { Icon } from './Icon'
 import { T } from './Text'
 
@@ -20,7 +22,7 @@ export function PrototypeBanner() {
       style={{
         flexDirection: 'row',
         gap: 8,
-        alignItems: 'flex-start',
+        alignItems: 'center',
         paddingHorizontal: S.lg,
         paddingBottom: 7,
         paddingTop: insets.top + 6,
@@ -30,7 +32,8 @@ export function PrototypeBanner() {
       }}
     >
       <Icon name="info" size={14} color={C.warn} />
-      <T style={{ flex: 1, fontFamily: F.medium, fontSize: 11.5, lineHeight: 15.5, color: C.bannerFg }}>{PROTOTYPE_BANNER}</T>
+      <T style={{ flex: 1, fontFamily: F.medium, fontSize: 11.5, lineHeight: 15.5, color: C.bannerFg }}>{tr(PROTOTYPE_BANNER)}</T>
+      <LanguageButton testID="language-button-banner" />
     </View>
   )
 }
@@ -57,7 +60,8 @@ export function OfflineBanner() {
     >
       <Icon name="globe" size={14} color={C.ink} />
       <T style={{ fontFamily: F.medium, fontSize: 12.5, color: C.ink, flex: 1 }}>
-        You’re offline. {pending ? 'We’ll send your request when you reconnect.' : 'Showing your last known balances.'}
+        {' '}
+        {tr('You’re offline.')} {pending ? tr('We’ll send your request when you reconnect.') : tr('Showing your last known balances.')}
       </T>
     </View>
   )
@@ -156,7 +160,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             }}
           >
             <Icon name={toast.tone === 'bad' ? 'alert' : toast.tone === 'info' ? 'info' : 'check'} size={18} color={color} />
-            <T style={{ fontFamily: F.medium, fontSize: 14.5, color: C.onDark, flex: 1 }}>{toast.msg}</T>
+            <T style={{ fontFamily: F.medium, fontSize: 14.5, color: C.onDark, flex: 1 }}>{tx(toast.msg)}</T>
           </Pressable>
         </Animated.View>
       ) : null}
@@ -215,7 +219,8 @@ export function PhoneFrame({ children }: { children: ReactNode }) {
         <View style={{ flex: 1, borderRadius: w / 7.2 - pad, overflow: 'hidden', backgroundColor: C.frameInner }}>{children}</View>
       </View>
       <T v="fine" style={{ marginTop: 18, color: C.onDark3 }}>
-        Kalō Capital · demo · test money only
+        {' '}
+        {tr('Kalō Capital · demo · test money only')}{' '}
       </T>
     </View>
   )

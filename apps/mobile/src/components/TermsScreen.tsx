@@ -7,6 +7,7 @@ import { T } from '@/components/Text'
 import { Divider, Glass, Row, Screen, Tag, tap } from '@/components/ui'
 import { useColors } from '@/theme/ThemeProvider'
 import { S } from '@/theme/tokens'
+import { tr, tx, txMonth } from '@/i18n'
 
 export function TermsScreen({ onClose }: { onClose: () => void }) {
   const C = useColors()
@@ -14,29 +15,30 @@ export function TermsScreen({ onClose }: { onClose: () => void }) {
 
   return (
     <View style={{ flex: 1, backgroundColor: C.ink }}>
-      <Header title="Terms & Conditions" close onBack={onClose} />
+      <Header title={tr('Terms & Conditions')} close onBack={onClose} />
       <Screen testID="terms" padTop={false}>
         <View style={{ gap: S.sm }}>
-          <T v="eyebrow">Kalō Capital</T>
-          <T v="title">Terms & Conditions</T>
+          <T v="eyebrow">{tr('Kalō Capital')}</T>
+          <T v="title">{tr('Terms & Conditions')}</T>
           <Row gap={S.sm} style={{ flexWrap: 'wrap' }}>
-            <Tag>{`Version ${TERMS_VERSION}`}</Tag>
-            <Tag>{`Effective ${TERMS_EFFECTIVE_LABEL}`}</Tag>
+            <Tag>{tr('Version {{1}}', { '1': TERMS_VERSION })}</Tag>
+            <Tag>{tr('Effective {{1}}', { '1': txMonth(TERMS_EFFECTIVE_LABEL) })}</Tag>
           </Row>
-          <T v="muted">Plain everyday English. Tap a section to open or close it.</T>
+          <T v="muted">{tr('Plain everyday English. Tap a section to open or close it.')}</T>
           <T v="small" testID="terms-operator">
-            Run by {TERMS_OPERATOR_LABEL}.
+            {' '}
+            {tr('Run by')} {TERMS_OPERATOR_LABEL}.
           </T>
         </View>
 
         <Glass testID="terms-summary">
-          <T v="eyebrow">The short version</T>
-          <T v="h3">Plain-English Summary</T>
+          <T v="eyebrow">{tr('The short version')}</T>
+          <T v="h3">{tr('Plain-English Summary')}</T>
           {TERMS_SUMMARY.map((line) => (
             <Row key={line} gap={S.sm} style={{ alignItems: 'flex-start' }}>
               <Icon name="check" size={16} color={C.accentHi} />
               <T v="muted" style={{ flex: 1, fontSize: 14 }}>
-                {line}
+                {tx(line)}
               </T>
             </Row>
           ))}
@@ -50,7 +52,7 @@ export function TermsScreen({ onClose }: { onClose: () => void }) {
                 testID={`terms-toggle-${section.id}`}
                 accessibilityRole="button"
                 accessibilityState={{ expanded }}
-                accessibilityLabel={section.title}
+                accessibilityLabel={tx(section.title)}
                 onPress={() => {
                   tap()
                   setOpen((current) => ({ ...current, [section.id]: !current[section.id] }))
@@ -59,7 +61,7 @@ export function TermsScreen({ onClose }: { onClose: () => void }) {
               >
                 <Row style={{ justifyContent: 'space-between' }}>
                   <T v="h3" style={{ flex: 1, paddingRight: S.sm }}>
-                    {section.title}
+                    {tx(section.title)}
                   </T>
                   <Icon name={expanded ? 'minus' : 'plus'} size={18} color={C.onDark2} />
                 </Row>
@@ -69,7 +71,7 @@ export function TermsScreen({ onClose }: { onClose: () => void }) {
                   <Divider />
                   {section.paragraphs.map((p) => (
                     <T key={p} v="muted" style={{ fontSize: 14 }}>
-                      {p}
+                      {tx(p)}
                     </T>
                   ))}
                 </View>

@@ -6,11 +6,13 @@ import { Header } from '@/components/Header'
 import { T } from '@/components/Text'
 import { Glass, KV, Screen } from '@/components/ui'
 import { gbp } from '@/lib/format'
+import { tr, tx, useLanguage } from '@/i18n'
 
 export default function CreditBuilder() {
+  useLanguage()
   return (
     <View style={{ flex: 1 }}>
-      <Header title="My Kalo score" close />
+      <Header title={tr('My Kalo score')} close />
       <WithState>{(s) => <Body s={s} />}</WithState>
     </View>
   )
@@ -21,23 +23,26 @@ function Body({ s }: { s: StateDTO }) {
   return (
     <Screen testID="credit-builder" padTop={false}>
       <View style={{ gap: 4 }}>
-        <T v="title">Credit-builder</T>
-        <T v="muted">Simple habits and your prototype Trust Score. This is educational only.</T>
+        <T v="title">{tr('Credit-builder')}</T>
+        <T v="muted">{tr('Simple habits and your prototype Trust Score. This is educational only.')}</T>
       </View>
       <Glass>
-        <T v="eyebrow">Your Kalo score</T>
-        <T v="h3">Simple habits, a clearer score</T>
+        <T v="eyebrow">{tr('Your Kalo score')}</T>
+        <T v="h3">{tr('Simple habits, a clearer score')}</T>
         <T v="muted" style={{ fontSize: 14 }}>
-          Paying on time, keeping early pay modest, and checking this page each month are simple habits. This is a demo score, not a credit-file decision.
+          {' '}
+          {tr(
+            'Paying on time, keeping early pay modest, and checking this page each month are simple habits. This is a demo score, not a credit-file decision.',
+          )}{' '}
         </T>
-        <KV k="Kalo score" v={String(s.trust.score)} testID="credit-score" />
-        <KV k="On-time repayments" v={String(paid)} />
-        <KV k="Anytime Pay taken this period" v={gbp(s.earnedPay.drawn)} />
+        <KV k={tr('Kalo score')} v={String(s.trust.score)} testID="credit-score" />
+        <KV k={tr('On-time repayments')} v={String(paid)} />
+        <KV k={tr('Anytime Pay taken this period')} v={gbp(s.earnedPay.drawn)} />
       </Glass>
       <Glass testID="credit-learn">
-        <T v="eyebrow">Learn</T>
-        <T v="h3">{lessonById('credit').title}</T>
-        <T v="small">{lessonById('credit').body}</T>
+        <T v="eyebrow">{tr('Learn')}</T>
+        <T v="h3">{tx(lessonById('credit').title)}</T>
+        <T v="small">{tx(lessonById('credit').body)}</T>
       </Glass>
     </Screen>
   )

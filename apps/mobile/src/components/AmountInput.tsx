@@ -4,6 +4,7 @@ import { useColors } from '@/theme/ThemeProvider'
 import { S } from '@/theme/tokens'
 import { Chip, Field } from './ui'
 import { gbp } from '@/lib/format'
+import { tr } from '@/i18n'
 
 /** £ amount field with quick-pick chips. Parses with string arithmetic into integer pence. */
 export function AmountInput({
@@ -11,7 +12,7 @@ export function AmountInput({
   onChange,
   error,
   quick = [500, 1000, 2500, 5000],
-  label = 'Amount',
+  label = tr('Amount'),
   hint,
   testID = 'amount',
 }: {
@@ -60,7 +61,7 @@ export function AmountInput({
 export function checkAmount(raw: string, min: number, max: number, maxReason: string): { ok: true; amount: number } | { ok: false; error: string } {
   const p = parseAmount(raw)
   if (!p.ok) return { ok: false, error: p.error }
-  if (p.amount < min) return { ok: false, error: `The minimum is ${gbp(min)}.` }
-  if (p.amount > max) return { ok: false, error: max <= 0 ? maxReason : `${maxReason} (max ${gbp(max)}).` }
+  if (p.amount < min) return { ok: false, error: tr('The minimum is {{1}}.', { '1': gbp(min) }) }
+  if (p.amount > max) return { ok: false, error: max <= 0 ? maxReason : tr('{{1}} (max {{2}}).', { '1': maxReason, '2': gbp(max) }) }
   return { ok: true, amount: p.amount }
 }
