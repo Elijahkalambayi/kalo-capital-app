@@ -171,6 +171,7 @@ export default function Home() {
               ) : null}
               {credit ? <Button testID="home-credit" label="Credit-builder" variant="ghost" onPress={() => router.push('/credit')} /> : null}
               <Button testID="home-portal" label="Financial Portal" variant="ghost" onPress={() => router.push('/portal')} />
+              <Button testID="home-marketplace" label="Grow & Protect" variant="ghost" onPress={() => router.push('/marketplace')} />
               {borrower ? <Button testID="home-employers" label="Employer perk" variant="ghost" onPress={() => router.push('/employers')} /> : null}
             </View>
 

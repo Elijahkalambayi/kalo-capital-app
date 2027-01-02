@@ -10,6 +10,7 @@ export const LIMITS = {
   minInvestment: 1_00, // invest from £1
   minDrawdown: 5_00,
   minEarnedDraw: 5_00,
+  minMarketplace: 1_00,
   nameMin: 2,
   nameMax: 40,
   passwordMin: 10,

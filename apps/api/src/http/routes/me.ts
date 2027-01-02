@@ -8,7 +8,11 @@ import {
   emptyBody,
   identityCheckBody,
   investBody,
+  marketplaceListingBody,
+  marketplaceListingPatchBody,
+  marketplacePayBody,
   moneyMovementBody,
+  partnerUnlockBody,
   potTopUpBody,
   workLinkBody,
   connectJobBody,
@@ -21,6 +25,16 @@ import {
 import { deleteAccount, exportAccount, resetDemo } from '../../domain/services/account'
 import { applyForCredit, drawCredit, repayCredit, settleCredit } from '../../domain/services/credit'
 import { invest, listOpportunities } from '../../domain/services/investing'
+import {
+  createPartnerListing,
+  findPartnerByCode,
+  getPublishedProduct,
+  listPartnerProducts,
+  listPublishedProducts,
+  payMarketplace,
+  toPartnerDTO,
+  updatePartnerListing,
+} from '../../domain/services/marketplace'
 import { topUpPot } from '../../domain/services/pot'
 import { completeShift, drawEarned, linkWork, previewEmptyShifts, setDemoRate, setEarnedPrefs } from '../../domain/services/earned'
 import { connectJob, unlinkJob } from '../../domain/services/employer'
@@ -87,6 +101,38 @@ meRoutes.post('/investments', async (c) => {
   const body = await parseBody(c, investBody)
   return mutate(c, body, MONEY, (d, idem) => invest(d, uid(c), body, meta(c), idem!))
 })
+meRoutes.get('/marketplace', async (c) => {
+  const category = c.req.query('category')
+  return c.json({ products: await listPublishedProducts(deps(c), category || undefined) })
+})
+meRoutes.get('/marketplace/products/:id', async (c) => c.json({ product: await getPublishedProduct(deps(c), c.req.param('id')) }))
+meRoutes.post('/marketplace/pay', async (c) => {
+  const body = await parseBody(c, marketplacePayBody)
+  return mutate(c, body, MONEY, (d, idem) => payMarketplace(d, uid(c), body, meta(c), idem!))
+})
+
+const partnerCode = (c: { req: { header(name: string): string | undefined } }) => c.req.header('X-Partner-Code') ?? ''
+
+meRoutes.post('/partner/unlock', async (c) => {
+  const body = await parseBody(c, partnerUnlockBody)
+  const partner = await findPartnerByCode(deps(c), body.code)
+  return c.json({ partner: toPartnerDTO(partner), products: await listPartnerProducts(deps(c), partner.id) })
+})
+meRoutes.get('/partner/listings', async (c) => {
+  const partner = await findPartnerByCode(deps(c), partnerCode(c))
+  return c.json({ partner: toPartnerDTO(partner), products: await listPartnerProducts(deps(c), partner.id) })
+})
+meRoutes.post('/partner/listings', async (c) => {
+  const partner = await findPartnerByCode(deps(c), partnerCode(c))
+  const body = await parseBody(c, marketplaceListingBody)
+  return mutate(c, body, OPTIONAL, (d, idem) => createPartnerListing(d, uid(c), partner, body, meta(c), idem))
+})
+meRoutes.patch('/partner/listings/:id', async (c) => {
+  const partner = await findPartnerByCode(deps(c), partnerCode(c))
+  const body = await parseBody(c, marketplaceListingPatchBody)
+  return mutate(c, body, OPTIONAL, (d, idem) => updatePartnerListing(d, uid(c), partner, c.req.param('id'), body, meta(c), idem))
+})
+
 meRoutes.post('/pot/top-up', async (c) => {
   const body = await parseBody(c, potTopUpBody)
   return mutate(c, body, MONEY, (d, idem) => topUpPot(d, uid(c), body, meta(c), idem!))

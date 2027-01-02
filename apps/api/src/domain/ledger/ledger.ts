@@ -20,7 +20,17 @@ import { newId } from '../../infra/ids'
 
 export type UserAccountKind = 'wallet' | 'invested' | 'credit'
 export type SystemAccountName =
-  'promotions' | 'interest_income' | 'borrower_interest' | 'payouts_in_flight' | 'demo_reset' | 'kalo_pot' | 'loan_book' | 'pot_claims' | 'pot_reserve'
+  | 'promotions'
+  | 'interest_income'
+  | 'borrower_interest'
+  | 'payouts_in_flight'
+  | 'demo_reset'
+  | 'kalo_pot'
+  | 'loan_book'
+  | 'pot_claims'
+  | 'pot_reserve'
+  | 'marketplace_partners'
+  | 'marketplace_fees'
 
 export const userAccount = (userId: string, kind: UserAccountKind, currency: Currency) => `user:${userId}:${kind}:${currency}`
 export const systemAccount = (name: SystemAccountName, currency: Currency) => `system:${name}:${currency}`
@@ -46,6 +56,7 @@ export type EntryKind =
   | 'credit_settlement'
   | 'demo_reset'
   | 'account_closure'
+  | 'marketplace_payin'
 
 export interface Posting {
   account: string

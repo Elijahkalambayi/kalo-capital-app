@@ -4,6 +4,7 @@ import type { CapPercent, EarnedFeeTier, EarningsWindow, ShiftStatus, WorkConnec
 import type { PayCycle, ShiftSyncMethod } from './employer'
 import type { UserRole } from './roles'
 import type { PotMix, PotStats } from './pot'
+import type { MarketplaceBadge, MarketplaceCategory, MarketplaceListingStatus } from './marketplace'
 import type { BasisPoints, Currency, MinorUnits } from './money'
 import type { InstalmentStatus, TrustBreakdown } from './trust'
 
@@ -351,6 +352,7 @@ export type ActivityKind =
   | 'payday'
   | 'month'
   | 'identity'
+  | 'marketplace_payin'
   | 'reset'
 
 export interface ActivityDTO {
@@ -377,6 +379,47 @@ export interface PaymentDTO {
   createdAt: number
 }
 
+export interface MarketplaceProductDTO {
+  id: string
+  partnerId: string
+  partnerName: string
+  logoInitials: string
+  category: MarketplaceCategory
+  categoryLabel: string
+  name: string
+  description: string
+  minAmount: MinorUnits
+  feeBps: number
+  feeFlat: MinorUnits
+  costLabel: string
+  keyTerms: string[]
+  badge: MarketplaceBadge
+  demo: true
+  disclaimers: string[]
+  illustrativeNote: string | null
+  status: MarketplaceListingStatus
+}
+
+export interface MarketplaceHoldingDTO {
+  id: string
+  productId: string
+  productName: string
+  partnerName: string
+  category: MarketplaceCategory
+  categoryLabel: string
+  amountPaid: MinorUnits
+  feesPaid: MinorUnits
+  payments: number
+  lastPaidAt: number
+}
+
+export interface MarketplacePartnerDTO {
+  id: string
+  name: string
+  logoInitials: string
+  demoCodeHint: string
+}
+
 export interface StateDTO {
   user: UserDTO
   settings: { autopay: boolean; hideBalances: boolean }
@@ -399,6 +442,10 @@ export interface StateDTO {
     projectedInterest: MinorUnits
   }
   pendingPayments: PaymentDTO[]
+  marketplace: {
+    holdings: MarketplaceHoldingDTO[]
+    paidIn: MinorUnits
+  }
   recentActivity: ActivityDTO[]
   provider: { mode: 'sandbox' | 'partner'; label: string }
   limits: {
@@ -408,6 +455,7 @@ export interface StateDTO {
     minInvestment: MinorUnits
     minDrawdown: MinorUnits
     minEarnedDraw: MinorUnits
+    minMarketplace: MinorUnits
     welcomeGrant: MinorUnits
   }
 }

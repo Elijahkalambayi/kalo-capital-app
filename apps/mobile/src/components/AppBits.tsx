@@ -57,6 +57,7 @@ const ICON: Record<ActivityKind, IconName> = {
   payday: 'calendar',
   month: 'calendar',
   identity: 'passport',
+  marketplace_payin: 'chart',
   reset: 'repeat',
 }
 

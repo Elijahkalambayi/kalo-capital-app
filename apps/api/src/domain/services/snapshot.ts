@@ -1,5 +1,6 @@
 import type { Currency, InstalmentStatus, TrustInput } from '@kalo/shared'
 import { userAccount } from '../ledger/ledger'
+import type { MarketplaceHoldingRow } from './marketplace'
 
 /** Raw rows as stored in D1 (integers for booleans and money). */
 export interface UserRow {
@@ -185,6 +186,7 @@ export interface UserSnapshot {
   earnedDraws: EarnedDrawRow[]
   scoreHistory: { month: number; score: number }[]
   activity: ActivityRow[]
+  marketplaceHoldings: MarketplaceHoldingRow[]
 }
 
 /**
@@ -213,6 +215,13 @@ export async function loadSnapshot(db: D1Database, userId: string, options: { fu
     q('SELECT * FROM work_shifts WHERE user_id = ? ORDER BY sim_month, day_index, start_time'),
     q('SELECT * FROM earned_draws WHERE user_id = ? ORDER BY created_at'),
     q(`SELECT e.* FROM employers e JOIN work_links w ON w.employer_id = e.id WHERE w.user_id = ?`),
+    q(
+      `SELECT h.id, h.product_id, p.name AS product_name, pt.name AS partner_name, p.category, h.amount, h.fee, h.created_at
+       FROM marketplace_holdings h
+       JOIN marketplace_products p ON p.id = h.product_id
+       JOIN marketplace_partners pt ON pt.id = p.partner_id
+       WHERE h.user_id = ? ORDER BY h.created_at DESC`,
+    ),
   ]
   if (options.full) {
     statements.push(
@@ -243,8 +252,9 @@ export async function loadSnapshot(db: D1Database, userId: string, options: { fu
     employer: rows<EmployerRow>(11)[0] ?? null,
     shifts: rows<WorkShiftRow>(9),
     earnedDraws: rows<EarnedDrawRow>(10),
-    scoreHistory: options.full ? rows<{ month: number; score: number }>(12) : [],
-    activity: options.full ? rows<ActivityRow>(13) : [],
+    marketplaceHoldings: rows<MarketplaceHoldingRow>(12),
+    scoreHistory: options.full ? rows<{ month: number; score: number }>(13) : [],
+    activity: options.full ? rows<ActivityRow>(14) : [],
   }
 }
 

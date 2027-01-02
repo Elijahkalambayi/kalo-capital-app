@@ -35,6 +35,13 @@ export default function Account() {
           </View>
           <Profile s={s} />
           <JobAndEmployers s={s} />
+          <Glass testID="account-marketplace">
+            <SectionTitle title="Grow & Protect" />
+            <T v="small">Browse demo investment and insurance listings, or open a partner desk to edit a listing.</T>
+            <Button testID="account-marketplace-open" variant="ghost" label="Open marketplace" onPress={() => router.push('/marketplace')} />
+            <Button testID="account-mine" variant="ghost" label="My investments and cover" onPress={() => router.push('/marketplace/mine')} />
+            <Button testID="account-partner" variant="ghost" label="Partner listings" onPress={() => router.push('/partner-listings')} />
+          </Glass>
           <Settings s={s} />
           <Legal s={s} />
           <Data />

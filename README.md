@@ -149,7 +149,7 @@ The landing page is a separate Pages project: https://kalo-capital.pages.dev.
 
 ### API: Workers + D1 (deployed)
 
-The API is live at **https://kalo-capital-api.kalocapital.workers.dev** (first deployed 4 Nov 2026). Apply any new D1 migrations, including `0008_employer_pilot.sql`, before relying on Connect Your Job in a deployed environment:
+The API is live at **https://kalo-capital-api.kalocapital.workers.dev** (first deployed 4 Nov 2026). Apply any new D1 migrations, including `0008_terms_acceptance.sql`, `0009_employer_pilot.sql` and `0010_partner_marketplace.sql`, before relying on Connect Your Job in a deployed environment:
 
 | Item                | Value                                                                                                                                        |
 | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |

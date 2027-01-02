@@ -89,6 +89,10 @@ function Navigator() {
         <Stack.Screen name="portal" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
         <Stack.Screen name="credit" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
         <Stack.Screen name="employers" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
+        <Stack.Screen name="marketplace/index" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
+        <Stack.Screen name="marketplace/[id]" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
+        <Stack.Screen name="marketplace/mine" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
+        <Stack.Screen name="partner-listings" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
         <Stack.Screen name="activity" options={{ animation: 'slide_from_right' }} />
       </Stack.Protected>
     </Stack>
