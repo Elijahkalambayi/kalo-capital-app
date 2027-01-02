@@ -64,6 +64,7 @@ export async function resetDemo(deps: Deps, userId: string, meta: RequestMeta, i
       'work_links',
       'employer_staff',
       'marketplace_holdings',
+      'family_notices',
     ])
       batch.add(`DELETE FROM ${table} WHERE user_id = ?`, userId)
     batch.add('UPDATE users SET sim_month = 0, sim_epoch = ? WHERE id = ?', now, userId)

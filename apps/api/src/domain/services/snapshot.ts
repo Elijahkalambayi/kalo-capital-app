@@ -127,6 +127,8 @@ export interface WorkLinkRow {
   pay_cycle: 'weekly' | 'fortnightly' | 'monthly' | null
   shift_sync_method: 'invite_code' | 'work_email' | 'sample_sync' | 'csv_upload' | 'demo_connector' | null
   work_email: string | null
+  /** Family Pot: share of finished shifts moved to the family pot, owed at payday. */
+  family_shared?: number
 }
 
 export interface EmployerRow {

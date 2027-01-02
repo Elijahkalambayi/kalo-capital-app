@@ -105,6 +105,7 @@ function JobAndEmployers({ s }: { s: StateDTO }) {
         onPress={() => router.push('/connect-job')}
       />
       <Button testID="account-employer-portal" variant="ghost" label="Employer Pilot Portal" onPress={() => router.push('/employer-portal')} />
+      <Button testID="account-family" variant="ghost" label="Family Pot" onPress={() => router.push('/family')} />
     </Glass>
   )
 }
