@@ -203,11 +203,11 @@ eas submit --profile production --platform ios|android
 
 ## Languages
 
-The app ships in 35 languages: English, French, Simplified Chinese, Traditional Chinese, Spanish, Portuguese (Brazil), German, Italian, Dutch, Polish, Romanian, Turkish, Russian, Ukrainian, Hindi, Bengali, Punjabi, Tamil, Gujarati, Swahili, Lingala, Yoruba, Igbo, Hausa, Amharic, Somali, Zulu, Afrikaans, Twi, Tagalog, Vietnamese, Indonesian, Japanese, Korean and Thai.
+The app ships in 36 languages: English, French, Simplified Chinese, Traditional Chinese, Spanish, Portuguese (Brazil), German, Italian, Dutch, Polish, Romanian, Turkish, Russian, Ukrainian, Hindi, Bengali, Punjabi, Tamil, Gujarati, Swahili, Lingala, Tshiluba, Yoruba, Igbo, Hausa, Amharic, Somali, Zulu, Afrikaans, Twi, Tagalog, Vietnamese, Indonesian, Japanese, Korean and Thai.
 
 People can switch with the globe button (globe + current language code). It sits on the welcome screen and in the prototype banner on every other screen, including log in and sign up. Profile → Settings also lists Language first.
 
-The language sheet has a search box at the top. Typing a language name in English or in its own script (for example “Lingala”, “Lingála” or “français”), or a country (for example “Congo”, “DRC”, “Nigeria”, “Brazil” or “China”), filters the list. Country names are mapped in `COUNTRY_LANGUAGES` in `apps/mobile/src/i18n/languages.ts` (DR Congo, Congo and DRC include Lingala, French and Swahili; Nigeria includes English, Yoruba, Igbo and Hausa). Each row shows the language in its own script, with the English name underneath. Recently used languages and the device language are shown at the top when the search box is empty.
+The language sheet has a search box at the top. Typing a language name in English or in its own script (for example “Lingala”, “Lingála” or “français”), or a country (for example “Congo”, “DRC”, “Nigeria”, “Brazil” or “China”), filters the list. Country names are mapped in `COUNTRY_LANGUAGES` in `apps/mobile/src/i18n/languages.ts` (DR Congo, Congo and DRC include Lingala, Tshiluba, French and Swahili; Kasai includes Tshiluba and French; Nigeria includes English, Yoruba, Igbo and Hausa). Each row shows the language in its own script, with the English name underneath. Recently used languages and the device language are shown at the top when the search box is empty.
 
 The choice is saved on the device (`kalo.language.v1`), and recently used languages are saved in `kalo.language.recent.v1`. If nothing is saved, the app uses the device or browser language when that language is shipped, otherwise English. Traditional Chinese (`zh-TW`, `zh-HK`, `zh-MO`, `zh-Hant`) uses Traditional Chinese. Switching is instant and does not need a restart.
 
@@ -228,4 +228,4 @@ To add a language:
 5. Map the device language in `matchLanguage`, and add country names to `COUNTRY_LANGUAGES` if useful.
 6. Run `npm test` so the locale key check stays green.
 
-These translations were produced by machine translation and still need review by a native speaker before they are treated as final copy: French, Simplified Chinese, Traditional Chinese, Spanish, Portuguese (Brazil), German, Italian, Dutch, Polish, Romanian, Turkish, Russian, Ukrainian, Hindi, Bengali, Punjabi, Tamil, Gujarati, Swahili, Lingala, Yoruba, Igbo, Hausa, Amharic, Somali, Zulu, Afrikaans, Twi, Tagalog, Vietnamese, Indonesian, Japanese, Korean and Thai.
+These translations were produced by machine translation and still need review by a native speaker before they are treated as final copy: French, Simplified Chinese, Traditional Chinese, Spanish, Portuguese (Brazil), German, Italian, Dutch, Polish, Romanian, Turkish, Russian, Ukrainian, Hindi, Bengali, Punjabi, Tamil, Gujarati, Swahili, Lingala, Tshiluba, Yoruba, Igbo, Hausa, Amharic, Somali, Zulu, Afrikaans, Twi, Tagalog, Vietnamese, Indonesian, Japanese, Korean and Thai.

@@ -29,6 +29,7 @@ const LOADERS: Record<Exclude<LanguageCode, 'en'>, () => Promise<unknown>> = {
   gu: () => import('./locales/gu.json'),
   sw: () => import('./locales/sw.json'),
   ln: () => import('./locales/ln.json'),
+  lua: () => import('./locales/lua.json'),
   yo: () => import('./locales/yo.json'),
   ig: () => import('./locales/ig.json'),
   ha: () => import('./locales/ha.json'),
