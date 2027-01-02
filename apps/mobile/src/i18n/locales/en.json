@@ -929,5 +929,10 @@
   "month": "month",
   "pay period": "pay period",
   "Prototype — test money only. Kalo Capital is not authorised by the FCA; no real money or credit is offered.": "Prototype — test money only. Kalo Capital is not authorised by the FCA; no real money or credit is offered.",
-  "Home": "Home"
+  "Home": "Home",
+  "Search language or country": "Search language or country",
+  "Recently used": "Recently used",
+  "Device language": "Device language",
+  "All languages": "All languages",
+  "No languages match that search.": "No languages match that search."
 }

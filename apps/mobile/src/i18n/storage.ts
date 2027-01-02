@@ -9,21 +9,45 @@ import { isLanguageCode, type LanguageCode } from './languages'
  *    screen is already in the right language.
  */
 const KEY = 'kalo.language.v1'
+const RECENT_KEY = 'kalo.language.recent.v1'
 
-export function loadSavedLanguage(): LanguageCode | null {
+function readRaw(key: string): string | null {
   try {
-    const raw = Platform.OS === 'web' ? globalThis.localStorage?.getItem(KEY) : SecureStore.getItem(KEY)
-    return isLanguageCode(raw) ? raw : null
+    return Platform.OS === 'web' ? (globalThis.localStorage?.getItem(key) ?? null) : SecureStore.getItem(key)
   } catch {
     return null
   }
 }
 
-export function saveLanguage(code: LanguageCode): void {
+function writeRaw(key: string, value: string): void {
   try {
-    if (Platform.OS === 'web') globalThis.localStorage?.setItem(KEY, code)
-    else SecureStore.setItem(KEY, code)
+    if (Platform.OS === 'web') globalThis.localStorage?.setItem(key, value)
+    else SecureStore.setItem(key, value)
   } catch {
     // Storage unavailable: the choice still applies for this session.
+  }
+}
+
+export function loadSavedLanguage(): LanguageCode | null {
+  const raw = readRaw(KEY)
+  return isLanguageCode(raw) ? raw : null
+}
+
+export function saveLanguage(code: LanguageCode): void {
+  writeRaw(KEY, code)
+  const recent = loadRecentLanguages().filter((c) => c !== code)
+  recent.unshift(code)
+  writeRaw(RECENT_KEY, JSON.stringify(recent.slice(0, 5)))
+}
+
+export function loadRecentLanguages(): LanguageCode[] {
+  try {
+    const raw = readRaw(RECENT_KEY)
+    if (!raw) return []
+    const parsed = JSON.parse(raw) as unknown
+    if (!Array.isArray(parsed)) return []
+    return parsed.filter(isLanguageCode)
+  } catch {
+    return []
   }
 }

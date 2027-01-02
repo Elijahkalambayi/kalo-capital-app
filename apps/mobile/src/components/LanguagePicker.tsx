@@ -1,6 +1,6 @@
 import { createContext, useContext, useState, type ReactNode } from 'react'
-import { Modal, Pressable, View } from 'react-native'
-import { LANGUAGES, languageInfo, setLanguage, tr, useLanguage, type LanguageCode } from '@/i18n'
+import { Modal, Pressable, ScrollView, TextInput, View } from 'react-native'
+import { LANGUAGES, deviceLanguage, languageInfo, loadRecentLanguages, searchLanguages, setLanguage, tr, useLanguage, type LanguageCode } from '@/i18n'
 import { useColors } from '@/theme/ThemeProvider'
 import { F, R, S, TAP } from '@/theme/tokens'
 import { Icon } from './Icon'
@@ -114,11 +114,53 @@ export function LanguageSettingRow() {
 function LanguageSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
   const C = useColors()
   const lang = useLanguage()
+  const [query, setQuery] = useState('')
   const choose = (code: LanguageCode) => {
     tap()
     void setLanguage(code)
+    setQuery('')
     onClose()
   }
+  const searching = query.trim().length > 0
+  const matches = searchLanguages(query)
+  const recent = loadRecentLanguages().filter((code) => code !== lang)
+  const device = deviceLanguage()
+  const byCode = (code: LanguageCode) => LANGUAGES.find((l) => l.code === code)!
+
+  const row = (code: LanguageCode, prefix: string) => {
+    const l = byCode(code)
+    const selected = l.code === lang
+    return (
+      <Pressable
+        key={`${prefix}-${l.code}`}
+        testID={prefix === 'all' ? `language-option-${l.code}` : `language-option-${prefix}-${l.code}`}
+        accessibilityRole="radio"
+        accessibilityState={{ selected, checked: selected }}
+        accessibilityLabel={`${l.nativeName}, ${l.englishName}`}
+        onPress={() => choose(l.code)}
+        style={({ pressed }) => ({
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: S.md,
+          minHeight: 56,
+          paddingHorizontal: S.lg,
+          paddingVertical: 6,
+          borderRadius: R.md,
+          borderWidth: 1,
+          borderColor: selected ? C.onDark : C.line,
+          backgroundColor: selected ? C.ink3 : 'transparent',
+          opacity: pressed ? 0.85 : 1,
+        })}
+      >
+        <View style={{ flex: 1 }}>
+          <T style={{ fontFamily: F.medium, fontSize: 17, lineHeight: 24, color: C.onDark }}>{l.nativeName}</T>
+          <T style={{ fontFamily: F.regular, fontSize: 13, lineHeight: 18, color: C.onDark3 }}>{l.englishName}</T>
+        </View>
+        {selected ? <Icon name="check" size={20} color={C.onDark} /> : null}
+      </Pressable>
+    )
+  }
+
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <Pressable
@@ -133,17 +175,18 @@ function LanguageSheet({ visible, onClose }: { visible: boolean; onClose: () => 
           style={{
             width: '100%',
             maxWidth: 440,
+            maxHeight: '88%',
             backgroundColor: C.ink2 ?? C.ink,
             borderTopLeftRadius: R.lg,
             borderTopRightRadius: R.lg,
             padding: S.xl,
-            paddingBottom: S.xxl,
+            paddingBottom: S.lg,
             gap: S.sm,
             borderWidth: 1,
             borderColor: C.line,
           }}
         >
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: S.sm, marginBottom: S.sm }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: S.sm }}>
             <Icon name="globe" size={22} color={C.onDark} />
             <View style={{ flex: 1 }}>
               <T v="h3" testID="language-sheet-title">
@@ -165,35 +208,52 @@ function LanguageSheet({ visible, onClose }: { visible: boolean; onClose: () => 
               <Icon name="close" size={20} color={C.onDark} />
             </Pressable>
           </View>
-          {LANGUAGES.map((l) => {
-            const selected = l.code === lang
-            return (
-              <Pressable
-                key={l.code}
-                testID={`language-option-${l.code}`}
-                accessibilityRole="radio"
-                accessibilityState={{ selected, checked: selected }}
-                accessibilityLabel={l.nativeName}
-                onPress={() => choose(l.code)}
-                style={({ pressed }) => ({
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  gap: S.md,
-                  minHeight: 56,
-                  paddingHorizontal: S.lg,
-                  borderRadius: R.md,
-                  borderWidth: 1,
-                  borderColor: selected ? C.onDark : C.line,
-                  backgroundColor: selected ? C.ink3 : 'transparent',
-                  opacity: pressed ? 0.85 : 1,
-                })}
-              >
-                <T style={{ fontFamily: F.semibold, fontSize: 12, color: C.onDark3, width: 34 }}>{l.short}</T>
-                <T style={{ flex: 1, fontFamily: F.medium, fontSize: 17, lineHeight: 24, color: C.onDark }}>{l.nativeName}</T>
-                {selected ? <Icon name="check" size={20} color={C.onDark} /> : null}
-              </Pressable>
-            )
-          })}
+          <TextInput
+            testID="language-search"
+            value={query}
+            onChangeText={setQuery}
+            placeholder={tr('Search language or country')}
+            placeholderTextColor={C.onDark3}
+            autoCorrect={false}
+            autoCapitalize="none"
+            accessibilityLabel={tr('Search language or country')}
+            style={{
+              minHeight: 46,
+              borderRadius: R.md,
+              borderWidth: 1,
+              borderColor: C.line2,
+              paddingHorizontal: S.lg,
+              color: C.onDark,
+              fontFamily: F.regular,
+              fontSize: 16,
+              backgroundColor: C.ink3,
+            }}
+          />
+          <ScrollView keyboardShouldPersistTaps="handled" style={{ flexGrow: 0 }} contentContainerStyle={{ gap: S.sm, paddingBottom: S.lg }}>
+            {!searching && recent.length ? (
+              <T v="eyebrow" testID="language-recent-label">
+                {tr('Recently used')}
+              </T>
+            ) : null}
+            {!searching ? recent.map((code) => row(code, 'recent')) : null}
+            {!searching && device ? (
+              <T v="eyebrow" testID="language-device-label">
+                {tr('Device language')}
+              </T>
+            ) : null}
+            {!searching && device ? row(device, 'device') : null}
+            {!searching ? (
+              <T v="eyebrow" testID="language-all-label">
+                {tr('All languages')}
+              </T>
+            ) : null}
+            {(searching ? matches : LANGUAGES.map((l) => l.code)).map((code) => row(code, 'all'))}
+            {searching && matches.length === 0 ? (
+              <T v="muted" testID="language-search-empty">
+                {tr('No languages match that search.')}
+              </T>
+            ) : null}
+          </ScrollView>
         </Pressable>
       </Pressable>
     </Modal>

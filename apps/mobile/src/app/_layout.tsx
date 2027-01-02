@@ -9,7 +9,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { ActivityLine, OfflineBanner, PhoneFrame, PrototypeBanner, ToastProvider } from '@/components/chrome'
 import { IntroSplash } from '@/components/IntroSplash'
 import { LanguageProvider } from '@/components/LanguagePicker'
-import { useLanguage } from '@/i18n'
+import { prepareLanguage, useLanguage } from '@/i18n'
 import { TermsProvider } from '@/components/TermsBits'
 import { LoadingScreen } from '@/components/ui'
 import { queryClient } from '@/lib/queryClient'
@@ -21,7 +21,11 @@ void SplashScreen.preventAutoHideAsync().catch(() => undefined)
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({ Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold })
-  const ready = fontsLoaded || !!fontError
+  const [languageReady, setLanguageReady] = useState(false)
+  useEffect(() => {
+    void prepareLanguage().finally(() => setLanguageReady(true))
+  }, [])
+  const ready = (fontsLoaded || !!fontError) && languageReady
   useEffect(() => {
     if (ready) void SplashScreen.hideAsync().catch(() => undefined)
   }, [ready])

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Post-process `expo export -p web`: ensure SPA fallback + headers are present and the
 // prototype banner shipped in the bundle. Fails the build if anything is missing.
-import { copyFileSync, existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -46,6 +46,14 @@ const headTags = [
   '<meta name="application-name" content="Kalo" />',
   '<meta name="apple-mobile-web-app-status-bar-style" content="black" />',
 ]
+
+// Script fallbacks for languages Inter does not cover. Copied from public/fonts.
+const fontSrc = join(root, 'public', 'fonts')
+const fontDst = join(dist, 'fonts')
+if (existsSync(fontSrc)) {
+  mkdirSync(fontDst, { recursive: true })
+  for (const name of readdirSync(fontSrc)) copyFileSync(join(fontSrc, name), join(fontDst, name))
+}
 const indexPath = join(dist, 'index.html')
 let html = readFileSync(indexPath, 'utf8')
 const missing = headTags.filter((t) => !html.includes(t))
@@ -53,5 +61,13 @@ if (missing.length) {
   html = html.replace('</head>', `${missing.join('')}</head>`)
   writeFileSync(indexPath, html)
 }
+
+if (!html.includes('/fonts/noto-fallbacks.css')) {
+  html = html.replace('</head>', '<link rel="stylesheet" href="/fonts/noto-fallbacks.css" /></head>')
+  writeFileSync(indexPath, html)
+}
 for (const t of headTags) if (!readFileSync(indexPath, 'utf8').includes(t)) throw new Error(`index.html is missing ${t}`)
+if (!readFileSync(indexPath, 'utf8').includes('/fonts/noto-fallbacks.css')) throw new Error('index.html is missing script font fallbacks')
+if (!existsSync(join(dist, 'fonts', 'noto-devanagari.woff2'))) throw new Error('script font subsets missing')
+
 console.log(`postexport ok: ${dist} has _redirects, _headers, home-screen icons + manifest tags and the prototype banner`)

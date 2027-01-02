@@ -929,5 +929,10 @@
   "month": "月",
   "pay period": "工资周期",
   "Prototype — test money only. Kalo Capital is not authorised by the FCA; no real money or credit is offered.": "原型——仅为测试资金。Kalo Capital 未获得 FCA 授权；不提供真实资金或信贷。",
-  "Home": "首页"
+  "Home": "首页",
+  "Search language or country": "搜索语言或国家",
+  "Recently used": "最近使用",
+  "Device language": "设备语言",
+  "All languages": "所有语言",
+  "No languages match that search.": "没有符合搜索的语言。"
 }

@@ -1,45 +1,43 @@
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
 import { fileURLToPath } from 'node:url'
 import i18next from 'i18next'
-import { LANGUAGES, matchLanguage } from '../src/i18n/languages.ts'
+import { LANGUAGES, matchLanguage, searchLanguages } from '../src/i18n/languages.ts'
 
 const dir = join(dirname(fileURLToPath(import.meta.url)), '../src/i18n/locales')
 const load = (name) => JSON.parse(readFileSync(join(dir, name), 'utf8'))
-
 const en = load('en.json')
-const fr = load('fr.json')
-const zh = load('zh-Hans.json')
-
 const placeholders = (s) => (s.match(/\{\{[^}]+\}\}/g) ?? []).sort().join(',')
 
 describe('locale files', () => {
-  it('ships English, French and Simplified Chinese', () => {
-    assert.deepEqual(
-      LANGUAGES.map((l) => l.code),
-      ['en', 'fr', 'zh-Hans'],
-    )
-    assert.deepEqual(
-      LANGUAGES.map((l) => l.nativeName),
-      ['English', 'Français', '中文'],
-    )
+  it('includes Lingala and the requested languages', () => {
+    const codes = LANGUAGES.map((l) => l.code)
+    for (const code of ['en', 'fr', 'zh-Hans', 'zh-Hant', 'es', 'pt-BR', 'ln', 'sw', 'yo']) {
+      assert.ok(codes.includes(code), code)
+    }
+    assert.equal(new Set(codes).size, codes.length)
   })
 
   it('has the same keys in every language', () => {
     const keys = Object.keys(en).sort()
     assert.ok(keys.length > 500)
-    assert.deepEqual(Object.keys(fr).sort(), keys)
-    assert.deepEqual(Object.keys(zh).sort(), keys)
+    const files = readdirSync(dir).filter((f) => f.endsWith('.json'))
+    assert.equal(files.length, LANGUAGES.length)
+    for (const file of files) {
+      const dict = load(file)
+      assert.deepEqual(Object.keys(dict).sort(), keys, file)
+    }
   })
 
   it('keeps English values equal to their keys and preserves placeholders', () => {
     for (const [key, value] of Object.entries(en)) assert.equal(value, key)
-    for (const dict of [fr, zh]) {
+    for (const file of readdirSync(dir).filter((f) => f.endsWith('.json'))) {
+      const dict = load(file)
       for (const [key, value] of Object.entries(dict)) {
-        assert.ok(value.length > 0)
-        assert.equal(placeholders(value), placeholders(key))
+        assert.ok(String(value).length > 0, `${file} ${key}`)
+        assert.equal(placeholders(String(value)), placeholders(key), `${file}: ${key}`)
       }
     }
   })
@@ -53,15 +51,28 @@ describe('locale files', () => {
 })
 
 describe('language matching and switching', () => {
-  it('maps device languages and falls back for Traditional Chinese', () => {
+  it('maps device languages, including Traditional Chinese', () => {
     assert.equal(matchLanguage('fr-CA'), 'fr')
     assert.equal(matchLanguage('zh-CN'), 'zh-Hans')
     assert.equal(matchLanguage('zh-Hans'), 'zh-Hans')
-    assert.equal(matchLanguage('zh-TW'), null)
-    assert.equal(matchLanguage('de-DE'), null)
+    assert.equal(matchLanguage('zh-TW'), 'zh-Hant')
+    assert.equal(matchLanguage('de-DE'), 'de')
+    assert.equal(matchLanguage('ln-CD'), 'ln')
+  })
+
+  it('finds Lingala when searching Congo', () => {
+    const hits = searchLanguages('Congo')
+    assert.ok(hits.includes('ln'))
+    assert.ok(hits.includes('fr'))
+    assert.ok(searchLanguages('DRC').includes('ln'))
+    assert.ok(searchLanguages('Nigeria').includes('yo'))
+    assert.ok(searchLanguages('Lingála').includes('ln'))
+    assert.ok(searchLanguages('français').includes('fr'))
   })
 
   it('switches language immediately', async () => {
+    const fr = load('fr.json')
+    const zh = load('zh-Hans.json')
     const i18n = i18next.createInstance()
     await i18n.init({
       lng: 'en',

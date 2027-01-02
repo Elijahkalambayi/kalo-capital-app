@@ -2,10 +2,10 @@ import { getLocales } from 'expo-localization'
 import i18n from 'i18next'
 import { initReactI18next, useTranslation } from 'react-i18next'
 import { Platform } from 'react-native'
-import { DEFAULT_LANGUAGE, isLanguageCode, languageInfo, matchLanguage, type LanguageCode } from './languages'
+import { DEFAULT_LANGUAGE, isLanguageCode, isRtlLanguage, languageInfo, matchLanguage, LANGUAGES, type LanguageCode } from './languages'
 import * as enModule from './locales/en.json'
-import * as frModule from './locales/fr.json'
-import * as zhHansModule from './locales/zh-Hans.json'
+import { loadLocale } from './loaders'
+import { I18nManager } from 'react-native'
 
 /** Metro may expose JSON as the module itself or under `.default`. */
 function localeDict(mod: unknown): Record<string, string> {
@@ -13,8 +13,6 @@ function localeDict(mod: unknown): Record<string, string> {
   return (m.default ?? m) as Record<string, string>
 }
 const en = localeDict(enModule)
-const fr = localeDict(frModule)
-const zhHans = localeDict(zhHansModule)
 import { loadSavedLanguage, saveLanguage } from './storage'
 import { PATTERN_ROWS } from './patterns'
 
@@ -29,8 +27,6 @@ export type TranslationKey = keyof typeof en
 
 const resources = {
   en: { translation: en },
-  fr: { translation: fr },
-  'zh-Hans': { translation: zhHans },
 }
 
 /** Languages the device or browser prefers, best first. */
@@ -43,6 +39,14 @@ function deviceLanguages(): string[] {
   }
   if (Platform.OS === 'web' && typeof navigator !== 'undefined') return [...(navigator.languages ?? []), navigator.language].filter(Boolean)
   return []
+}
+
+export function deviceLanguage(): LanguageCode | null {
+  for (const tag of deviceLanguages()) {
+    const match = matchLanguage(tag)
+    if (match) return match
+  }
+  return null
 }
 
 export function detectLanguage(): LanguageCode {
@@ -59,7 +63,8 @@ void i18n.use(initReactI18next).init({
   resources,
   lng: detectLanguage(),
   fallbackLng: DEFAULT_LANGUAGE,
-  supportedLngs: Object.keys(resources),
+  supportedLngs: LANGUAGES.map((l) => l.code),
+  partialBundledLanguages: true,
   keySeparator: false,
   nsSeparator: false,
   returnNull: false,
@@ -76,16 +81,43 @@ export function currentLanguage(): LanguageCode {
 export const intlLocale = () => languageInfo(currentLanguage()).intl
 
 function applyDocumentLanguage(code: LanguageCode) {
-  if (Platform.OS === 'web' && typeof document !== 'undefined') document.documentElement.lang = code
+  const rtl = isRtlLanguage(code)
+  if (Platform.OS === 'web' && typeof document !== 'undefined') {
+    document.documentElement.lang = code
+    document.documentElement.dir = rtl ? 'rtl' : 'ltr'
+  }
+  try {
+    I18nManager.allowRTL(true)
+    if (I18nManager.isRTL !== rtl) I18nManager.forceRTL(rtl)
+  } catch {
+    // Some platforms ignore RTL changes until reload.
+  }
 }
-applyDocumentLanguage(currentLanguage())
+
+async function ensureLocale(code: LanguageCode) {
+  if (code === 'en' || i18n.hasResourceBundle(code, 'translation')) return
+  const dict = await loadLocale(code)
+  if (dict) i18n.addResourceBundle(code, 'translation', dict, true, true)
+}
+
+/** Load the saved or device language before the first screen, without bundling every locale. */
+export async function prepareLanguage(): Promise<void> {
+  const code = detectLanguage()
+  await ensureLocale(code)
+  if (i18n.language !== code) await i18n.changeLanguage(code)
+  applyDocumentLanguage(code)
+}
 
 /** Switch language straight away (no restart) and remember it on this device. */
 export async function setLanguage(code: LanguageCode): Promise<void> {
+  await ensureLocale(code)
   saveLanguage(code)
   await i18n.changeLanguage(code)
   applyDocumentLanguage(code)
 }
+
+export { loadRecentLanguages } from './storage'
+export { searchLanguages, isRtlLanguage } from './languages'
 
 type Vars = Record<string, string | number>
 
