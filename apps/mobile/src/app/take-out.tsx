@@ -86,7 +86,11 @@ function Body({ s }: { s: StateDTO }) {
                 Tip: keep at least half of daily or weekly earnings for payday. You can take up to 75%, but 50% is the safer default.
               </T>
             ) : null}
-            <T v="small">Linked with {e.connectorLabel} (demo). Anytime Pay only counts pay from finished shifts.</T>
+            <T v="small">
+              {e.connectedJob
+                ? `Connected to ${e.connectedJob.employerName} · ${e.connectedJob.payCycleLabel} pay. Anytime Pay only counts pay from finished shifts.`
+                : `Linked via ${e.connectorLabel} (demo). Anytime Pay only counts pay from finished shifts.`}
+            </T>
             <View style={{ gap: S.sm }}>
               <T v="eyebrow">Your own lower limit</T>
               <View style={{ flexDirection: 'row', gap: S.sm, flexWrap: 'wrap' }}>
@@ -161,15 +165,15 @@ function Body({ s }: { s: StateDTO }) {
               }
             />
             <Button testID="earned-draw" label="Take pay now" icon="arrowRight" onPress={() => router.push('/earned-draw')} disabled={e.availableNow < 500} />
-            <Button variant="ghost" label="Change work link" onPress={() => router.push('/link-work')} />
+            <Button testID="take-out-connect-job" variant="ghost" label="Connected Job" onPress={() => router.push('/connect-job')} />
             <Button variant="ghost" label="Workplace perk" onPress={() => router.push('/employers')} />
           </>
         ) : (
           <Empty
             icon="briefcase"
-            title="Link work to get paid now"
-            body="Connect demo payroll or a paycheck. Pay unlocks only after you finish a shift."
-            action={<Button testID="link-work" label="Link work" icon="briefcase" onPress={() => router.push('/link-work')} />}
+            title="Connect your job to get paid now"
+            body="Use an employer invite code or work email. Pay unlocks only after you finish a shift."
+            action={<Button testID="link-work" label="Connect Your Job" icon="briefcase" onPress={() => router.push('/connect-job')} />}
           />
         )}
       </Glass>

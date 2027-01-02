@@ -89,12 +89,13 @@ export default function Home() {
                     </T>
                     {s.earnedPay.unlockHint ? <T v="small">{s.earnedPay.unlockHint}</T> : null}
                     <T v="small">{s.earnedPay.feeLabel}</T>
+                    {s.earnedPay.connectedJob ? <T v="small">Connected to {s.earnedPay.connectedJob.employerName}.</T> : null}
                   </>
                 ) : (
                   <>
                     <T v="h3">Finish a shift. Take some of your pay.</T>
                     <T v="small">Standard fee is 2%, max £2. Regular use drops it to 1.5%. Money in the Kalo Pot drops it to 1%. It comes off payday.</T>
-                    <Button small label="Link work" onPress={() => router.push('/link-work')} />
+                    <Button small label="Connect Your Job" onPress={() => router.push('/connect-job')} />
                   </>
                 )}
               </Glass>
@@ -160,6 +161,14 @@ export default function Home() {
             </Glass>
 
             <View style={{ gap: S.sm }}>
+              {borrower ? (
+                <Button
+                  testID="home-connect-job"
+                  label={s.earnedPay.connectedJob ? 'Connected Job' : 'Connect Your Job'}
+                  variant="ghost"
+                  onPress={() => router.push('/connect-job')}
+                />
+              ) : null}
               {credit ? <Button testID="home-credit" label="Credit-builder" variant="ghost" onPress={() => router.push('/credit')} /> : null}
               <Button testID="home-portal" label="Financial Portal" variant="ghost" onPress={() => router.push('/portal')} />
               {borrower ? <Button testID="home-employers" label="Employer perk" variant="ghost" onPress={() => router.push('/employers')} /> : null}

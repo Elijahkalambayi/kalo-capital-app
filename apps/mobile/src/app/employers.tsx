@@ -1,8 +1,9 @@
 import { lessonById } from '@kalo/shared'
+import { router } from 'expo-router'
 import { View } from 'react-native'
 import { Header } from '@/components/Header'
 import { T } from '@/components/Text'
-import { Glass, Screen } from '@/components/ui'
+import { Button, Glass, Screen } from '@/components/ui'
 
 export default function Employers() {
   return (
@@ -21,6 +22,7 @@ export default function Employers() {
             off payday. The employer may pay a perk fee so workers are not left carrying the cost.
           </T>
         </Glass>
+        <Button testID="employers-portal" label="Open Employer Pilot Portal" onPress={() => router.push('/employer-portal')} />
         <Glass testID="employers-learn">
           <T v="eyebrow">Learn</T>
           <T v="h3">{lessonById('employer').title}</T>

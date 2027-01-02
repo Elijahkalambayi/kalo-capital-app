@@ -29,8 +29,8 @@ export default function EarnedDraw() {
               <Empty
                 icon="briefcase"
                 title="Link work first"
-                body="Link a demo payroll or paycheck so Kalo can see finished shifts."
-                action={<Button small label="Link work" onPress={() => router.replace('/link-work')} />}
+                body="Connect your job with an employer invite code so Kalo can see finished shifts."
+                action={<Button small label="Connect Your Job" onPress={() => router.replace('/connect-job')} />}
               />
             </Screen>
           )

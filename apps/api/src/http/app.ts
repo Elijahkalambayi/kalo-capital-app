@@ -10,6 +10,7 @@ import { requestContext } from './middleware/context'
 import { authRoutes } from './routes/auth'
 import { learnRoutes } from './routes/learn'
 import { meRoutes } from './routes/me'
+import { pilotRoutes } from './routes/pilot'
 import { systemRoutes } from './routes/system'
 
 const BODY_LIMIT = 16 * 1024
@@ -57,6 +58,7 @@ export function createApp() {
   app.route('/v1/me', meRoutes)
   app.route('/api/learn', learnRoutes)
   app.route('/v1/learn', learnRoutes)
+  app.route('/v1/pilot', pilotRoutes)
 
   app.notFound((c) => {
     const body: ApiErrorBody = { error: { code: 'not_found', message: 'No such endpoint.', requestId: c.get('requestId') } }

@@ -11,6 +11,7 @@ import {
   moneyMovementBody,
   potTopUpBody,
   workLinkBody,
+  connectJobBody,
   onboardingCompleteBody,
   profilePatchBody,
   resetBody,
@@ -22,6 +23,7 @@ import { applyForCredit, drawCredit, repayCredit, settleCredit } from '../../dom
 import { invest, listOpportunities } from '../../domain/services/investing'
 import { topUpPot } from '../../domain/services/pot'
 import { completeShift, drawEarned, linkWork, previewEmptyShifts, setDemoRate, setEarnedPrefs } from '../../domain/services/earned'
+import { connectJob, unlinkJob } from '../../domain/services/employer'
 import { completeOnboarding, identityCheck, updateProfile, updateSettings } from '../../domain/services/profile'
 import { advanceMonth } from '../../domain/services/simulation'
 import { toPaymentDTO } from '../../domain/services/stateView'
@@ -92,6 +94,14 @@ meRoutes.post('/pot/top-up', async (c) => {
 meRoutes.post('/work/link', async (c) => {
   const body = await parseBody(c, workLinkBody)
   return mutate(c, body, OPTIONAL, (d, idem) => linkWork(d, uid(c), body, meta(c), idem))
+})
+meRoutes.post('/work/connect', async (c) => {
+  const body = await parseBody(c, connectJobBody)
+  return mutate(c, body, OPTIONAL, (d, idem) => connectJob(d, uid(c), body, meta(c), idem))
+})
+meRoutes.post('/work/unlink', async (c) => {
+  const body = await parseBody(c, emptyBody)
+  return mutate(c, body, OPTIONAL, (d, idem) => unlinkJob(d, uid(c), meta(c), idem))
 })
 meRoutes.post('/earned/draw', async (c) => {
   const body = await parseBody(c, earnedDrawBody)
