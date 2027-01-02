@@ -1,6 +1,6 @@
 import type { CreditTier } from './credit'
 import type { RiskAppetite, Goal, RiskBand } from './investing'
-import type { CapPercent, EarningsWindow, ShiftStatus, WorkConnector } from './earned'
+import type { CapPercent, EarnedFeeTier, EarningsWindow, ShiftStatus, WorkConnector } from './earned'
 import type { UserRole } from './roles'
 import type { PotMix, PotStats } from './pot'
 import type { BasisPoints, Currency, MinorUnits } from './money'
@@ -248,6 +248,13 @@ export interface EarnedPayDTO {
   shifts: ShiftDTO[]
   draws: EarnedDrawDTO[]
   windows: WindowOverviewDTO[]
+  feeTier: EarnedFeeTier
+  feeBps: number
+  feeCap: MinorUnits
+  feeLabel: string
+  feeRule: string
+  feeNudge: string | null
+  settledDrawCount: number
 }
 
 export interface PotDTO extends PotStats {

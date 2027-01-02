@@ -39,7 +39,7 @@ export default function Home() {
               <T v="title" testID="home-greeting">
                 {s.user.name}
               </T>
-              <T v="muted">Your test money, earned pay and recent activity in one place.</T>
+              <T v="muted">Finish a shift and take some earned pay. Or put money in from £1 and aim to earn a small share of draw fees over 1–2 months.</T>
             </View>
 
             <Glass testID="wallet-card">
@@ -50,7 +50,7 @@ export default function Home() {
               <T v="small">This is your wallet balance. It is simulated money for the prototype.</T>
               <Row gap={S.lg} style={{ marginTop: S.xs }}>
                 <View style={{ flex: 1, gap: 2 }}>
-                  <T v="fine">In the Kalo Pot</T>
+                  <T v="fine">You put in</T>
                   <T v="num">{maskable(s.pot.myContribution, hide)}</T>
                 </View>
                 {borrower ? (
@@ -84,12 +84,16 @@ export default function Home() {
                     <T v="display" style={{ fontSize: 32, lineHeight: 36 }}>
                       {gbp(s.earnedPay.availableNow)}
                     </T>
-                    <T v="small">This is your own earned pay, after your {s.earnedPay.capPercent}% cap.</T>
+                    <T v="small">
+                      This is your own earned pay, after your {s.earnedPay.capPercent}% cap. It is not the Kalo Pot total.
+                    </T>
                     {s.earnedPay.unlockHint ? <T v="small">{s.earnedPay.unlockHint}</T> : null}
+                    <T v="small">{s.earnedPay.feeLabel}</T>
                   </>
                 ) : (
                   <>
-                    <T v="small">Link demo work to see how much of your own pay you can draw. Pay unlocks after a punched shift.</T>
+                    <T v="h3">Finish a shift. Take some of your pay.</T>
+                    <T v="small">Standard fee is 2%, max £2. Regular use drops it to 1.5%. Money in the Kalo Pot drops it to 1%. It comes off payday.</T>
                     <Button small label="Link work" onPress={() => router.push('/link-work')} />
                   </>
                 )}
@@ -102,13 +106,17 @@ export default function Home() {
                   <T v="eyebrow">Your Kalo Pot</T>
                   <T v="small">{s.pot.myMix === 'earned_core' ? 'Earned-Wage Core' : 'Balanced'}</T>
                 </Row>
-                <T v="h3">Money you have put in</T>
+                <T v="h3">Your money in the private pot</T>
                 <T v="num" testID="pot-mine">
                   {maskable(s.pot.myContribution, hide)}
                 </T>
-                <KV k="Target return" v={`${formatBps(s.pot.targetRateMinBps)}–${formatBps(s.pot.targetRateMaxBps)} a year`} testID="pot-target-range" />
+                <KV k="Illustrative yearly target" v={`${formatBps(s.pot.targetRateMinBps)}–${formatBps(s.pot.targetRateMaxBps)}`} testID="pot-target-range" />
+                <T v="small">
+                  Your money goes into Kalo’s private community pot. Aim to earn a small share of draw fees over {s.pot.returnWindow}, as paychecks settle.
+                  While your money is in, Anytime Pay is 1% (max £1).
+                </T>
                 <T v="fine">
-                  Illustrative {s.pot.lenderFeeSharePercent}% lender share over {s.pot.returnWindow}. Not guaranteed. Capital at risk.
+                  Private pot — nobody sees names or employers. Illustrative {s.pot.lenderFeeSharePercent}% lender share. Not guaranteed. Capital at risk.
                 </T>
               </Glass>
             ) : null}

@@ -93,7 +93,7 @@ export async function applyPaymentTransition(deps: Deps, req: TransitionRequest)
         postings: transfer(external, wallet, payment.amount),
       })
       batch.add('INSERT OR IGNORE INTO saving_months (user_id, month) VALUES (?, ?)', payment.user_id, month)
-      activity.add(month, 'deposit', 'Added test money', `${amountText} from the sandbox provider`, payment.amount, entry)
+      activity.add(month, 'deposit', 'Added test money', `${amountText} from the demo money service`, payment.amount, entry)
       enqueueNotification(batch, payment, 'deposit_settled', 'Test money added', `${amountText} is in your wallet.`, now)
     } else if (req.to === 'failed') {
       activity.add(month, 'deposit', 'Deposit failed', req.reason ?? 'The provider declined the test deposit.', null)

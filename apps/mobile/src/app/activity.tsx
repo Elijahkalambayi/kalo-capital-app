@@ -15,7 +15,7 @@ export default function Activity() {
             <Glass>
               <T v="muted">A clean list of your demo movements. Amounts are test money only.</T>
               {s.recentActivity.length === 0 ? (
-                <Empty icon="clock" title="Nothing yet" body="Your activity will appear here." />
+                <Empty icon="clock" title="Nothing yet" body="Money you put in, pay you take early, and payday amounts will show up here." />
               ) : (
                 s.recentActivity.map((a, i) => (
                   <View key={a.id} style={{ gap: S.md }}>

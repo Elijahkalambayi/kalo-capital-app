@@ -90,7 +90,7 @@ export async function identityCheck(deps: Deps, userId: string, body: IdentityCh
       now,
     )
     const activity = new ActivityWriter(batch, userId, now, snap.user.currency)
-    const title = status === 'passed' ? 'Identity verified (simulated)' : status === 'review' ? 'Identity check needs review' : 'Identity check not passed'
+    const title = status === 'passed' ? 'ID check passed (demo)' : status === 'review' ? 'ID check needs a closer look' : 'ID check did not pass'
     activity.add(snap.user.sim_month, 'identity', title, reasons.join(' ') || null)
     audit(batch, {
       actorType: 'user',
@@ -103,10 +103,10 @@ export async function identityCheck(deps: Deps, userId: string, body: IdentityCh
     })
     const message =
       status === 'passed'
-        ? 'Simulated identity check passed.'
+        ? 'Demo ID check passed.'
         : status === 'review'
-          ? 'Your simulated check needs a manual review. You can try again with your legal name.'
-          : 'The simulated check did not pass. Check the name and try again.'
+          ? 'This demo check needs a closer look. You can try again with your legal name.'
+          : 'The demo check did not pass. Check the name and try again.'
     return { result: { status, reasons }, message }
   })
 }

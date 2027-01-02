@@ -41,7 +41,7 @@ export default function Login() {
       <Screen testID="login" padTop={false}>
         <View style={{ gap: S.sm }}>
           <T v="title">Welcome back</T>
-          <T v="muted">Log in to your Kalo demo account.</T>
+          <T v="muted">Log in to your Kalo demo. Test money only.</T>
         </View>
         <Field
           testID="login-email"
@@ -75,7 +75,7 @@ export default function Login() {
           </Notice>
         ) : null}
         <Button testID="login-submit" label="Log in" icon="arrowRight" loading={busy} onPress={submit} />
-        <Button label="Create a demo account" variant="ghost" onPress={() => router.replace('/signup')} />
+        <Button label="Try the demo" variant="ghost" onPress={() => router.replace('/signup')} />
       </Screen>
     </KeyboardAvoidingView>
   )

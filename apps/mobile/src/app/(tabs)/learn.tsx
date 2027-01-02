@@ -24,8 +24,8 @@ export default function Learn() {
         <Screen testID="learn" onRefresh={refetch} refreshing={refreshing}>
           <View style={{ gap: 4 }}>
             <T v="eyebrow">Learn</T>
-            <T v="title">How Anytime Pay works</T>
-            <T v="muted">Short lessons in plain English. You can also open them from Put In or Get paid now. This prototype uses test money only.</T>
+            <T v="title">How Kalo works</T>
+            <T v="muted">Short, plain lessons. Finish a shift and take some earned pay, or put £1 in the private pot. This prototype uses test money only. Educational only.</T>
           </View>
           {LESSONS.map((lesson, i) => (
             <Glass key={lesson.id} testID={`lesson-${lesson.id}`}>
@@ -56,7 +56,7 @@ export default function Learn() {
             <Row style={{ alignItems: 'flex-start' }}>
               <Icon name="alert" size={18} color={C.warn} />
               <T v="small" style={{ flex: 1 }}>
-                Capital at risk. Kalo Capital is not authorised by the FCA. No real money, credit or wages move in this prototype.
+                Capital at risk. Kalo Capital is not authorised by the FCA. No real money, credit or wages move in this demo.
               </T>
             </Row>
           </Glass>

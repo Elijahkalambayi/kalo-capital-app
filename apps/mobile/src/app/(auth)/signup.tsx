@@ -42,7 +42,7 @@ export default function Signup() {
       <Screen testID="signup" padTop={false}>
         <View style={{ gap: S.sm }}>
           <T v="title">Start with £100 of test money</T>
-          <T v="muted">A demo account takes under a minute. Use any email — nothing is sent to it.</T>
+          <T v="muted">Takes under a minute. Use any email — nothing is sent to it. This is a demo.</T>
         </View>
         <Field
           testID="signup-email"
@@ -74,7 +74,7 @@ export default function Signup() {
         />
         <Checkbox
           testID="signup-accept"
-          label="I understand this is a prototype using test money only. Kalo Capital is not authorised by the FCA and no real money or credit is offered."
+          label="I understand this is a demo using test money only. Kalo Capital is not authorised by the FCA and no real money or credit is offered."
           value={accept}
           onChange={(v) => (setAccept(v), setFields({ ...fields, acceptPrototypeTerms: '' }))}
           error={fields.acceptPrototypeTerms}
@@ -84,7 +84,7 @@ export default function Signup() {
             {form}
           </Notice>
         ) : null}
-        <Button testID="signup-submit" label="Create account" icon="arrowRight" loading={busy} onPress={submit} />
+        <Button testID="signup-submit" label="Create demo account" icon="arrowRight" loading={busy} onPress={submit} />
         <Button label="I already have an account" variant="ghost" onPress={() => router.replace('/login')} />
       </Screen>
     </KeyboardAvoidingView>
