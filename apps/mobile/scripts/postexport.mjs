@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Post-process `expo export -p web`: ensure SPA fallback + headers are present and the
 // prototype banner shipped in the bundle. Fails the build if anything is missing.
-import { copyFileSync, existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { copyFileSync, existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -14,6 +14,20 @@ const js = join(dist, '_expo/static/js/web')
 const banner = 'Kalo Capital is not authorised by the FCA; no real money or credit is offered.'
 const found = readdirSync(js).some((f) => readFileSync(join(js, f), 'utf8').includes(banner))
 if (!found) throw new Error('Prototype banner text not found in the web bundle')
+
+function walk(dir, acc = []) {
+  for (const name of readdirSync(dir)) {
+    const p = join(dir, name)
+    if (statSync(p).isDirectory()) walk(p, acc)
+    else acc.push(p)
+  }
+  return acc
+}
+const exported = walk(dist)
+const mp4s = exported.filter((f) => f.endsWith('.mp4'))
+if (mp4s.length < 3) throw new Error(`web export is missing welcome mp4 files (found ${mp4s.length})`)
+const posters = exported.filter((f) => /poster-(taxi|cafe|nurse).*\.jpg$/.test(f) || /poster-(taxi|cafe|nurse)\.jpg$/.test(f))
+if (posters.length < 3) throw new Error(`web export is missing welcome poster jpg files (found ${posters.length})`)
 
 // Home-screen / PWA tags. `web.output: "single"` ignores +html.tsx, so inject into the exported index.html.
 for (const f of ['apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'manifest.webmanifest'])
