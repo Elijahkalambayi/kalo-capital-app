@@ -1,17 +1,25 @@
 import { useEffect, useRef, useState } from 'react'
 import { Animated } from 'react-native'
+import { whenIntroDone } from '@/components/IntroSplash'
 import { WELCOME_CLIPS, WELCOME_CROSSFADE_MS, WELCOME_HOLD_MS } from './clips'
 
-/** Advances the welcome playlist: hold, then a one-second crossfade to the next clip. */
+/**
+ * Advances the welcome playlist: hold, then a one-second crossfade to the next clip.
+ * The first clip's hold only starts once the intro splash has finished, so the
+ * opening clip (Manchester) is actually seen rather than playing behind the splash.
+ */
 export function useClipCycle(enabled: boolean) {
   const count = WELCOME_CLIPS.length
   const [index, setIndex] = useState(0)
   const [incoming, setIncoming] = useState<number | null>(null)
   const fade = useRef(new Animated.Value(0)).current
   const busy = useRef(false)
+  const [introDone, setIntroDone] = useState(false)
+
+  useEffect(() => whenIntroDone(() => setIntroDone(true)), [])
 
   useEffect(() => {
-    if (!enabled || count < 2) return
+    if (!enabled || !introDone || count < 2) return
     const hold = setTimeout(() => {
       if (busy.current) return
       busy.current = true
@@ -27,7 +35,7 @@ export function useClipCycle(enabled: boolean) {
       })
     }, WELCOME_HOLD_MS)
     return () => clearTimeout(hold)
-  }, [count, enabled, fade, index])
+  }, [count, enabled, introDone, fade, index])
 
   return { index, incoming, fade, nextIndex: count ? (index + 1) % count : 0 }
 }
