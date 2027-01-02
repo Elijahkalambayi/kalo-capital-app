@@ -16,6 +16,20 @@ export function hasIntroPlayed() {
   return introPlayed
 }
 
+const introListeners = new Set<() => void>()
+
+/** Calls cb once the intro has finished (immediately if it already has). Returns an unsubscribe. */
+export function whenIntroDone(cb: () => void): () => void {
+  if (introPlayed) {
+    cb()
+    return () => undefined
+  }
+  introListeners.add(cb)
+  return () => {
+    introListeners.delete(cb)
+  }
+}
+
 /**
  * First-open / page-load splash: black, then the Kalō logo fades in, holds, and
  * the overlay fades out onto the welcome (or restored) screen.
@@ -53,6 +67,8 @@ export function IntroSplash({ onDone }: { onDone: () => void }) {
       introPlayed = true
       setVisible(false)
       onDone()
+      for (const cb of [...introListeners]) cb()
+      introListeners.clear()
     })
 
     return () => timeline.stop()

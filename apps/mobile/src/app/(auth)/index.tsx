@@ -1,8 +1,11 @@
 import { router } from 'expo-router'
 import { LinearGradient } from 'expo-linear-gradient'
-import { Pressable, StyleSheet, View } from 'react-native'
+import { useEffect, useRef } from 'react'
+import { Animated, Easing, Pressable, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Logo } from '@/components/Brand'
+import { whenIntroDone } from '@/components/IntroSplash'
+import { useReducedMotion } from '@/lib/reducedMotion'
 import { WelcomeVideo } from '@/components/WelcomeVideo'
 import { API_URL } from '@/lib/config'
 import { useHealth } from '@/lib/queries'
@@ -12,9 +15,41 @@ import { tap } from '@/components/ui'
 
 const C = darkColors
 
+/** Slogan lines fade in one after another once the welcome screen is showing. */
+const SLOGAN_STAGGER_MS = 500
+const SLOGAN_FADE_MS = 700
+
+function useSloganFade(count: number) {
+  const reduced = useReducedMotion()
+  const values = useRef(Array.from({ length: count }, () => new Animated.Value(0))).current
+
+  useEffect(() => {
+    let anim: Animated.CompositeAnimation | null = null
+    const unsubscribe = whenIntroDone(() => {
+      if (reduced) {
+        values.forEach((v) => v.setValue(1))
+        return
+      }
+      anim = Animated.stagger(
+        SLOGAN_STAGGER_MS,
+        values.map((v) => Animated.timing(v, { toValue: 1, duration: SLOGAN_FADE_MS, easing: Easing.out(Easing.quad), useNativeDriver: true })),
+      )
+      anim.start()
+    })
+    return () => {
+      unsubscribe()
+      anim?.stop()
+    }
+  }, [reduced, values])
+
+  return values
+}
+
 export default function Welcome() {
   const health = useHealth()
   const insets = useSafeAreaInsets()
+  const [payIn, timeIn, subIn] = useSloganFade(3)
+  const sloganStyle = { fontFamily: F.medium, fontSize: 24, lineHeight: 30, letterSpacing: -0.4, color: C.onDark, textAlign: 'center' as const }
 
   return (
     <View testID="welcome" style={{ flex: 1, backgroundColor: '#000' }}>
@@ -35,9 +70,25 @@ export default function Welcome() {
       >
         <View style={{ alignItems: 'center', gap: S.md, marginTop: S.xxxl }}>
           <Logo height={42} color={C.onDark} />
-          <T testID="welcome-tagline" style={{ fontFamily: F.medium, fontSize: 22, lineHeight: 28, letterSpacing: -0.4, color: C.onDark, textAlign: 'center' }}>
-            Your pay, when you need it.
-          </T>
+          <View
+            testID="welcome-tagline"
+            accessible
+            accessibilityRole="header"
+            accessibilityLabel="Your pay. Your time."
+            style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: 7 }}
+          >
+            <Animated.View style={{ opacity: payIn }}>
+              <T style={sloganStyle}>Your pay.</T>
+            </Animated.View>
+            <Animated.View style={{ opacity: timeIn }}>
+              <T style={sloganStyle}>Your time.</T>
+            </Animated.View>
+          </View>
+          <Animated.View style={{ opacity: subIn, marginTop: -S.xs }}>
+            <T testID="welcome-subline" style={{ fontFamily: F.regular, fontSize: 15, lineHeight: 20, color: C.onDark2, textAlign: 'center' }}>
+              Built for everyone.
+            </T>
+          </Animated.View>
         </View>
 
         <View style={{ gap: S.sm }}>
