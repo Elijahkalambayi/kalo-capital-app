@@ -1,11 +1,10 @@
 import { router } from 'expo-router'
 import { LinearGradient } from 'expo-linear-gradient'
-import { useState } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Logo } from '@/components/Brand'
 import { WelcomeVideo } from '@/components/WelcomeVideo'
-import { API_URL, PROTOTYPE_BANNER } from '@/lib/config'
+import { API_URL } from '@/lib/config'
 import { useHealth } from '@/lib/queries'
 import { darkColors, F, R, S, TAP } from '@/theme/tokens'
 import { T } from '@/components/Text'
@@ -16,7 +15,6 @@ const C = darkColors
 export default function Welcome() {
   const health = useHealth()
   const insets = useSafeAreaInsets()
-  const [learnMore, setLearnMore] = useState(false)
 
   return (
     <View testID="welcome" style={{ flex: 1, backgroundColor: '#000' }}>
@@ -92,50 +90,8 @@ export default function Welcome() {
           >
             <T style={{ fontFamily: F.medium, fontSize: 15, color: C.onDark }}>Log in</T>
           </Pressable>
-
-          <T testID="welcome-legal" style={{ fontFamily: F.regular, fontSize: 11, lineHeight: 15, color: 'rgba(245,245,242,0.62)', textAlign: 'center' }}>
-            Prototype · test money only · Capital at risk
-          </T>
-          <Pressable
-            testID="welcome-learn-more"
-            accessibilityRole="button"
-            accessibilityLabel="Learn more"
-            onPress={() => {
-              tap()
-              setLearnMore(true)
-            }}
-            style={{ minHeight: TAP, alignItems: 'center', justifyContent: 'center' }}
-          >
-            <T style={{ fontFamily: F.medium, fontSize: 12, color: 'rgba(245,245,242,0.72)', textDecorationLine: 'underline' }}>Learn more</T>
-          </Pressable>
         </View>
       </View>
-
-      {learnMore ? (
-        <View
-          testID="welcome-learn-more-sheet"
-          style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.72)', justifyContent: 'flex-end', padding: S.xl }]}
-        >
-          <View style={{ backgroundColor: C.ink2, borderRadius: R.lg, padding: S.xl, gap: S.md, borderWidth: 1, borderColor: C.line2 }}>
-            <T style={{ fontFamily: F.semibold, fontSize: 16, color: C.onDark }}>About this demo</T>
-            <T testID="prototype-banner" style={{ fontFamily: F.regular, fontSize: 14, lineHeight: 20, color: C.onDark2 }}>
-              {PROTOTYPE_BANNER}
-            </T>
-            <Pressable
-              testID="welcome-learn-more-close"
-              accessibilityRole="button"
-              accessibilityLabel="Close"
-              onPress={() => {
-                tap()
-                setLearnMore(false)
-              }}
-              style={({ pressed }) => [styles.primary, pressed && { opacity: 0.9 }]}
-            >
-              <T style={{ fontFamily: F.semibold, fontSize: 16, color: '#111111' }}>Close</T>
-            </Pressable>
-          </View>
-        </View>
-      ) : null}
     </View>
   )
 }
