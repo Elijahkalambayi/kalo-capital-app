@@ -13,7 +13,8 @@ const layerFill = {
   right: 0,
   bottom: 0,
   left: 0,
-  transition: `opacity ${WELCOME_CROSSFADE_MS}ms ease-in-out`,
+  // Finishes a little before the cycle's swap, so the outgoing layer is fully hidden before its src changes.
+  transition: `opacity ${WELCOME_CROSSFADE_MS - 120}ms ease-in-out`,
   willChange: 'opacity',
 }
 
@@ -66,10 +67,20 @@ export function WelcomeVideo() {
   const [ready, setReady] = useState(false)
   const playVideo = !reduced && !posterOnly
   const durations = useRef<Record<string, number>>({})
-  const getDurationMs = useCallback((i: number) => durations.current[clips[i]?.id ?? ''], [clips])
-  const { index, incoming, preroll, started, nextIndex } = useClipCycle(clips.length > 1, playVideo ? getDurationMs : undefined)
   const aRef = useRef<VideoEl | null>(null)
   const bRef = useRef<VideoEl | null>(null)
+  // Read the real length from whichever layer holds the clip; fall back to what loadedmetadata recorded.
+  const getDurationMs = useCallback(
+    (i: number) => {
+      const id = clips[i]?.id ?? ''
+      for (const el of [aRef.current, bRef.current]) {
+        if (el && el.dataset.clip === id && Number.isFinite(el.duration) && el.duration > 0) return el.duration * 1000
+      }
+      return durations.current[id]
+    },
+    [clips],
+  )
+  const { index, incoming, preroll, started, nextIndex } = useClipCycle(clips.length > 1, playVideo ? getDurationMs : undefined)
 
   const current = clips[index] ?? clips[0]
   const next = clips[incoming ?? nextIndex] ?? current
@@ -121,6 +132,7 @@ export function WelcomeVideo() {
           arm(node)
         },
         src: assetUri(clip.video),
+        'data-clip': clip.id,
         muted: true,
         playsInline: true,
         loop: true,
@@ -128,7 +140,7 @@ export function WelcomeVideo() {
         controls: false,
         disablePictureInPicture: true,
         style: videoFill,
-        onLoadedMetadata: (e: { currentTarget: VideoEl }) => {
+        onDurationChange: (e: { currentTarget: VideoEl }) => {
           const d = e.currentTarget.duration
           if (Number.isFinite(d) && d > 0) durations.current[clip.id] = d * 1000
         },
