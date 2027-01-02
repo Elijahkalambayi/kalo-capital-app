@@ -104,6 +104,7 @@ function Navigator() {
         <Stack.Screen name="marketplace/mine" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
         <Stack.Screen name="partner-listings" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
         <Stack.Screen name="activity" options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen name="family" options={{ animation: 'slide_from_right' }} />
       </Stack.Protected>
     </Stack>
   )

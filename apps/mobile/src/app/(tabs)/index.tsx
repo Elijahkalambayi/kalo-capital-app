@@ -10,6 +10,7 @@ import { ActionTile, Button, Divider, Empty, Glass, KV, Row, Screen } from '@/co
 import { gbp, maskable } from '@/lib/format'
 import { useColors } from '@/theme/ThemeProvider'
 import { S } from '@/theme/tokens'
+import { FamilyEntry } from '@/family/FamilyEntry'
 
 export default function Home() {
   const C = useColors()
@@ -61,6 +62,8 @@ export default function Home() {
                 ) : null}
               </Row>
             </Glass>
+
+            <FamilyEntry />
 
             <View style={{ gap: S.sm }}>
               <T v="eyebrow">Move money</T>

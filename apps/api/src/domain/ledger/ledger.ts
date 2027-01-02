@@ -31,6 +31,7 @@ export type SystemAccountName =
   | 'pot_reserve'
   | 'marketplace_partners'
   | 'marketplace_fees'
+  | 'family_spend'
 
 export const userAccount = (userId: string, kind: UserAccountKind, currency: Currency) => `user:${userId}:${kind}:${currency}`
 export const systemAccount = (name: SystemAccountName, currency: Currency) => `system:${name}:${currency}`
@@ -57,6 +58,9 @@ export type EntryKind =
   | 'demo_reset'
   | 'account_closure'
   | 'marketplace_payin'
+  | 'family_contribution'
+  | 'family_spend'
+  | 'family_payday'
 
 export interface Posting {
   account: string

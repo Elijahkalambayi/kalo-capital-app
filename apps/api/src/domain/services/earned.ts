@@ -46,6 +46,7 @@ import { postEntry, systemAccount, userAccount } from '../ledger/ledger'
 import { ActivityWriter, audit } from './journal'
 import type { IdempotencyContext, MutationOutcome, RequestMeta } from './mutation'
 import { runUserMutation } from './mutation'
+import { applyFamilySharesToEarnedPay, contributeFamilyShare, familySharesThisMonth, settleFamilySharePayday } from './family'
 import { loadPotStats } from './pot'
 import type { EarnedDrawRow, EmployerRow, WorkLinkRow, WorkShiftRow } from './snapshot'
 
@@ -384,7 +385,7 @@ export async function setDemoRate(deps: Deps, userId: string, body: DemoRateBody
 
 /** Demo control: punch out of a shift so its verified base pay unlocks immediately. */
 export async function completeShift(deps: Deps, userId: string, body: ShiftCompleteBody, meta: RequestMeta, idem: IdempotencyContext | null) {
-  return runUserMutation(deps, userId, idem, (snap, batch, now): MutationOutcome<{ shiftId: string; earnedAmount: number }> => {
+  return runUserMutation(deps, userId, idem, async (snap, batch, now): Promise<MutationOutcome<{ shiftId: string; earnedAmount: number }>> => {
     if (!snap.workLink) throw invalidState('Link your work before completing a shift.')
     const shift = snap.shifts.find((s) => s.id === body.shiftId && s.user_id === userId)
     if (!shift) throw notFound('Shift')
@@ -412,6 +413,7 @@ export async function completeShift(deps: Deps, userId: string, body: ShiftCompl
       'Shift finished',
       `${shift.label} is finished. ${formatMoney(earned, snap.user.currency)} of base pay is now ready. Tips and bonuses wait for payday.`,
     )
+    await contributeFamilyShare(deps, batch, snap, { id: shift.id, dayIndex: shift.day_index, earned, label: shift.label }, now)
     audit(batch, {
       actorType: 'user',
       actorId: userId,
@@ -450,7 +452,10 @@ export async function drawEarned(deps: Deps, userId: string, body: EarnedDrawBod
       if (body.amount < LIMITS.minEarnedDraw)
         throw new AppError('limit_exceeded', `The smallest amount you can take is ${formatMoney(LIMITS.minEarnedDraw, cur)}.`)
       const pot = await loadPotStats(deps.db, cur)
-      const view = toEarnedPayDTO(link, snap.shifts, snap.earnedDraws, u.sim_month, snap.balances.invested, snap.employer)
+      const view = applyFamilySharesToEarnedPay(
+        toEarnedPayDTO(link, snap.shifts, snap.earnedDraws, u.sim_month, snap.balances.invested, snap.employer),
+        await familySharesThisMonth(deps.db, userId, u.sim_month),
+      )
       if (view.completedShifts === 0) throw new AppError('limit_exceeded', 'Pay unlocks only after you finish a shift.')
       if (body.amount > pot.availableCash) throw new AppError('limit_exceeded', "We can't fund that amount right now. Try a smaller amount.")
       if (body.amount > view.availableNow)
@@ -532,7 +537,12 @@ export function settleEarnedPayday(
   batch.add('UPDATE earned_draws SET settled = 1 WHERE user_id = ? AND settled = 0', userId)
   seedShifts(batch, userId, month + 1, true, now, link.hourly_rate)
   batch.add('UPDATE work_links SET sim_day = ?, preview_empty = 0, earned = 0, expected_pay = 0, hours_hundredths = 0 WHERE user_id = ?', DEMO_SIM_DAY, userId)
-  if (link.drawn <= 0 && link.fees_owed <= 0) return 0
+  const familyShared = link.family_shared ?? 0
+  if (familyShared > 0) {
+    settleFamilySharePayday(batch, link, userId, currency, month, now)
+    activity.add(month, 'payday', 'Family Pot share settled', formatMoney(familyShared, currency) + ' shared with your Family Pot came off this payday.')
+  }
+  if (link.drawn <= 0 && link.fees_owed <= 0) return familyShared
   const drawn = link.drawn
   const fee = link.fees_owed
   batch.add('UPDATE work_links SET drawn = 0, fees_owed = 0 WHERE user_id = ?', userId)

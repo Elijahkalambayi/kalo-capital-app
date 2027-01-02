@@ -58,6 +58,7 @@ const ICON: Record<ActivityKind, IconName> = {
   month: 'calendar',
   identity: 'passport',
   marketplace_payin: 'chart',
+  family: 'users',
   reset: 'repeat',
 }
 

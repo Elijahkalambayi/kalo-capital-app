@@ -90,7 +90,7 @@ export function toStateDTO(s: UserSnapshot, provider: Pick<ProviderBundle, 'name
     balances: {
       wallet: s.balances.wallet,
       invested: s.balances.invested,
-      creditOutstanding: Math.max(0, -s.balances.credit - (s.workLink?.drawn ?? 0)),
+      creditOutstanding: Math.max(0, -s.balances.credit - (s.workLink?.drawn ?? 0) - (s.workLink?.family_shared ?? 0)),
       pendingWithdrawals: pendingWithdrawals(s),
     },
     trust: { ...breakdown, history },

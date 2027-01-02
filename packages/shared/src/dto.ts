@@ -353,6 +353,7 @@ export type ActivityKind =
   | 'month'
   | 'identity'
   | 'marketplace_payin'
+  | 'family'
   | 'reset'
 
 export interface ActivityDTO {
